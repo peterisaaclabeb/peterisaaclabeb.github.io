@@ -7,6 +7,15 @@
   function $(sel, ctx) { return (ctx || document).querySelector(sel); }
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
 
+  /* ---------- email links, assembled at runtime to keep the address out of the page source ---------- */
+  $$('.js-email').forEach(function (a) {
+    var addr = a.getAttribute('data-u') + '@' + a.getAttribute('data-d');
+    var subject = a.getAttribute('data-subject');
+    a.href = 'mailto:' + addr + (subject ? '?subject=' + encodeURIComponent(subject) : '');
+    var text = $('.js-email-text', a);
+    if (text) text.textContent = addr;
+  });
+
   /* ---------- footer year ---------- */
   var year = $('#year');
   if (year) year.textContent = String(new Date().getFullYear());
