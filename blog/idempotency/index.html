@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Idempotency: how to make &ldquo;try again&rdquo; safe | Peter Isaac</title>
+  <meta name="description" content="Retries are the only honest answer to a timeout, and also how customers get charged twice. A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.">
+  <meta name="author" content="Peter Isaac">
+  <!-- DRAFT: keep out of search engines until published. Change to "index, follow" when it goes live. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0c0b09">
+  <link rel="canonical" href="https://peterisaaclabeb.github.io/blog/idempotency/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Peter Isaac">
+  <meta property="og:title" content="Idempotency: how to make &ldquo;try again&rdquo; safe">
+  <meta property="og:description" content="A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.">
+  <meta property="og:url" content="https://peterisaaclabeb.github.io/blog/idempotency/">
+  <meta property="og:image" content="https://peterisaaclabeb.github.io/assets/og-card.png">
+  <meta property="article:author" content="Peter Isaac">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230c0b09'/%3E%3Cpath d='M14 20l14 12-14 12' fill='none' stroke='%23ffb340' stroke-width='6' stroke-linecap='square'/%3E%3Crect x='32' y='41' width='18' height='6' fill='%23ffb340'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../blog.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Idempotency: how to make “try again” safe",
+    "description": "A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.",
+    "datePublished": "2026-12-10",
+    "author": { "@type": "Person", "name": "Peter Isaac", "url": "https://peterisaaclabeb.github.io/" },
+    "mainEntityOfPage": "https://peterisaaclabeb.github.io/blog/idempotency/",
+    "image": "https://peterisaaclabeb.github.io/assets/og-card.png"
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="crt" aria-hidden="true"></div>
+
+  <header class="tmux">
+    <div class="wrap bar">
+      <a class="session" href="../../"><span class="sr-only">Peter Isaac, home</span><span aria-hidden="true">peter</span></a>
+      <nav class="nav" aria-label="Main">
+        <ul class="windows">
+          <li><a href="../../"><span class="n" aria-hidden="true">0:</span>home</a></li>
+          <li><a href="../" aria-current="true"><span class="n" aria-hidden="true">8:</span>blog</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="blog-main" tabindex="-1">
+    <article class="blog-wrap">
+      <p class="crumb"><a href="../"><span class="ps" aria-hidden="true">$</span>cd ../blog</a></p>
+
+      <p class="draft-banner" role="note"><strong>Draft.</strong> Not published yet: hidden from search engines and not linked from the live site.</p>
+
+      <header class="post-header">
+        <h1>Idempotency: how to make &ldquo;try again&rdquo; safe</h1>
+        <p class="lede">Retries are the only honest answer to a timeout, and they're also how customers get charged twice. This post is about the property that lets you have the first without the second.</p>
+        <p class="post-meta">
+          <span>Peter Isaac</span>
+          <time datetime="2026-12-10">Dec 10, 2026</time>
+          <span>10 min read</span>
+          <span class="badge draft">draft</span>
+        </p>
+      </header>
+
+      <div class="article">
+        <p>A customer taps <em>Pay</em>. Your service calls the payment processor, and the call times out after ten seconds. What happened?</p>
+        <p>You don't know, and you can't know. Maybe the request never arrived. Maybe the processor charged the card and the response got lost on the way back. From where you're standing, those two worlds look exactly the same.</p>
+        <p>So you have two options, and both are bad. Give up, and you might drop a payment that actually went through. Retry, and you might charge the customer twice. Most systems retry, because retrying is almost always the right call, and that is exactly why <strong>idempotency</strong> is one of the most important properties a backend can have. It's what makes the retry safe.</p>
+
+        <h2 id="what">What idempotent means</h2>
+        <p>An operation is idempotent if doing it many times has the same effect as doing it once. In maths, <code>f(f(x)) = f(x)</code>. Pressing an elevator's call button is idempotent: press it five times and you still get one elevator. Adding 10 to a balance is not.</p>
+        <p>For APIs, the precise version is: <strong>sending the same request N times leaves the system in the same state as sending it once.</strong> Notice it's about the <em>effect</em> on the server, not the response. Deleting an order twice might return <code>200</code> and then <code>404</code>; the order is still deleted exactly once, so it's idempotent.</p>
+        <p>HTTP already defines which methods should behave this way:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Method</th><th scope="col">Idempotent?</th><th scope="col">Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>GET</code></td><td>Yes</td><td>Reads don't change state.</td></tr>
+              <tr><td><code>PUT</code></td><td>Yes</td><td>&ldquo;Set this resource to X&rdquo; twice still ends at X.</td></tr>
+              <tr><td><code>DELETE</code></td><td>Yes</td><td>Gone is gone.</td></tr>
+              <tr><td><code>POST</code></td><td>No</td><td>&ldquo;Create a new thing&rdquo; twice creates two things.</td></tr>
+              <tr><td><code>PATCH</code></td><td>Not necessarily</td><td>&ldquo;Set name&rdquo; is; &ldquo;increment counter&rdquo; isn't.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The trouble is that the operations we care most about, like <em>create a payment</em>, <em>place an order</em>, or <em>send a transfer</em>, are naturally <code>POST</code>s. Those are the ones we have to make idempotent on purpose.</p>
+
+        <h2 id="exactly-once">Exactly-once delivery doesn't exist</h2>
+        <p>Duplicates aren't an edge case. They come from everywhere:</p>
+        <ul>
+          <li>Clients and SDKs that retry on timeouts and <code>5xx</code> errors.</li>
+          <li>Users who double-click, refresh, or hit <em>Back</em> and submit again.</li>
+          <li>Load balancers and proxies that retry a request on another host.</li>
+          <li>Message queues that deliver <em>at least once</em>, so a consumer that crashes before acknowledging a message gets it again.</li>
+          <li>Your own retry logic, and the retry logic of every service between you and the user.</li>
+        </ul>
+        <p>Over an unreliable network you cannot guarantee a message is delivered exactly once. What you <em>can</em> get is exactly-once <strong>effect</strong>:</p>
+        <blockquote><p>at-least-once delivery + idempotent processing = exactly-once effect</p></blockquote>
+        <p>Retry until you're sure the message got through, and make sure that processing it again does nothing new. That's the whole trick. The rest of this post is about the second half.</p>
+
+        <h2 id="keys">Idempotency keys</h2>
+        <p>The standard way to make a <code>POST</code> idempotent is an <strong>idempotency key</strong>: a unique ID that the <em>client</em> generates for one logical operation and sends with every attempt of it, usually in a header.</p>
+        <pre><code>POST /payments
+Idempotency-Key: 4f9c2b1e-8a7d-4e3f-9b6a-2d1c0e5f7a88
+Content-Type: application/json
+
+{ "amount": 4999, "currency": "EGP", "source": "card_123" }</code></pre>
+        <p>Stripe, Adyen, PayPal, and most serious payment APIs work this way, and there's an IETF draft that standardises the <code>Idempotency-Key</code> header. The server's promise is simple: <em>the first request with a given key does the work; every later request with that key gets the same result back without doing the work again.</em></p>
+        <p>To keep that promise, the server stores each key alongside what happened:</p>
+        <pre><code>CREATE TABLE idempotency_keys (
+  client_id      TEXT        NOT NULL,
+  idem_key       TEXT        NOT NULL,
+  request_hash   TEXT        NOT NULL,  <span class="c">-- fingerprint of the request body</span>
+  status         TEXT        NOT NULL,  <span class="c">-- IN_PROGRESS | COMPLETED</span>
+  response_code  INT,
+  response_body  JSONB,
+  locked_until   TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (client_id, idem_key)
+);</code></pre>
+        <p>And the request handler follows four steps:</p>
+        <ol>
+          <li><strong>Claim the key atomically.</strong> Insert a row in <code>IN_PROGRESS</code>. If the insert succeeds, this request owns the operation.</li>
+          <li><strong>If the key already exists, don't execute.</strong> If it's <code>COMPLETED</code>, return the stored response. If it's still <code>IN_PROGRESS</code>, tell the client to try again shortly.</li>
+          <li><strong>Do the work.</strong></li>
+          <li><strong>Save the result</strong> and mark the key <code>COMPLETED</code>, so every retry replays it.</li>
+        </ol>
+        <figure>
+<pre><code><span class="k">public</span> Response createPayment(String clientId, String key, PaymentRequest req) {
+    String hash = sha256(canonicalJson(req));
+
+    <span class="c">// 1. Claim the key. The primary key does the locking for us.</span>
+    <span class="k">if</span> (!store.insertIfAbsent(clientId, key, hash, IN_PROGRESS, now().plus(LEASE))) {
+        IdempotencyRecord rec = store.get(clientId, key);
+
+        <span class="k">if</span> (!rec.requestHash().equals(hash)) {
+            <span class="k">return</span> Response.status(422, <span class="s">"Idempotency-Key reused with a different request"</span>);
+        }
+        <span class="k">if</span> (rec.status() == COMPLETED) {
+            <span class="k">return</span> rec.storedResponse();          <span class="c">// 2. replay, don't re-execute</span>
+        }
+        <span class="k">if</span> (rec.lockedUntil().isAfter(now())
+                || !store.takeOver(clientId, key, rec.lockedUntil(), now().plus(LEASE))) {
+            <span class="k">return</span> Response.status(409, <span class="s">"A request with this key is in progress"</span>);
+        }
+        <span class="c">// The previous attempt died mid-flight and its lease expired: we take over.</span>
+    }
+
+    Response res;
+    <span class="k">try</span> {
+        res = processor.charge(req, key);          <span class="c">// 3. do the work, passing the key on</span>
+    } <span class="k">catch</span> (TransientException e) {
+        store.release(clientId, key);              <span class="c">// let a retry genuinely retry</span>
+        <span class="k">throw</span> e;
+    }
+
+    store.complete(clientId, key, res);            <span class="c">// 4. remember the outcome</span>
+    <span class="k">return</span> res;
+}</code></pre>
+          <figcaption>A simplified idempotent handler. Each line here hides a decision, covered below.</figcaption>
+        </figure>
+        <p>It looks simple. The interesting part is everything that can go wrong around it.</p>
+
+        <h2 id="details">The details that bite</h2>
+
+        <h3>1. Check-then-insert is a race</h3>
+        <p>The most common bug is to <code>SELECT</code> the key, see that it's missing, and then <code>INSERT</code> it. Two retries that arrive a millisecond apart both see &ldquo;missing&rdquo;, and both charge the card. The claim has to be a single atomic operation that the database arbitrates:</p>
+        <pre><code>INSERT INTO idempotency_keys (client_id, idem_key, request_hash, status, locked_until)
+VALUES ($1, $2, $3, 'IN_PROGRESS', now() + interval '30 seconds')
+ON CONFLICT (client_id, idem_key) DO NOTHING;
+<span class="c">-- 1 row inserted: you own it. 0 rows: someone else got there first.</span></code></pre>
+        <p>In DynamoDB the equivalent is a <code>PutItem</code> with the condition <code>attribute_not_exists(pk)</code>. Whatever the store, the uniqueness constraint is your lock.</p>
+
+        <h3>2. Same key, different request</h3>
+        <p>A client bug might reuse a key for a different payment. If you blindly replay the stored response, the client thinks a &euro;500 payment succeeded when you actually processed a &euro;5 one. Store a hash of the request and reject a mismatch with an error (<code>422</code> is a common choice). Hash a canonical form of the body, so that harmless differences like field order don't count as a different request.</p>
+
+        <h3>3. The process dies halfway through</h3>
+        <p>Say you claimed the key, called the processor, and then your instance crashed before saving the result. The key is stuck in <code>IN_PROGRESS</code>, and you genuinely don't know whether the charge happened.</p>
+        <p>Two things handle this. First, a <strong>lease</strong>: <code>locked_until</code> means an abandoned key isn't locked forever, and a later retry can take it over. Second, and more important, <strong>pass the key downstream</strong>. When the retry takes over and calls the processor again with the same key, the processor's own idempotency turns a possible double charge into a harmless replay. If your downstream dependency isn't idempotent, no amount of care in your own service can fully close this gap. (Making the lease longer than your worst-case downstream timeout also keeps a slow-but-alive request from being taken over.)</p>
+
+        <h3>4. Which outcomes to remember</h3>
+        <p>If you store every response, a request that failed because a database was briefly down will &ldquo;fail&rdquo; forever, because every retry replays the error. The rule I use:</p>
+        <ul>
+          <li><strong>Store deterministic outcomes</strong>: success, validation errors, a declined card. Retrying won't change them, and replaying them is correct.</li>
+          <li><strong>Don't store transient failures</strong>: timeouts, <code>503</code>s, lost connections. Release the key so the next retry actually runs.</li>
+        </ul>
+        <p>There's one hard case: a downstream timeout <em>after</em> the side effect may have happened. That's not safe to release or to store. Keep the key in progress and reconcile it, by asking the downstream system what happened (using the same key) before deciding.</p>
+
+        <h3>5. One key per operation, not per attempt</h3>
+        <p>The client has a job too. This looks fine and is completely broken:</p>
+        <pre><code><span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt &lt;= 3; attempt++) {
+    String key = UUID.randomUUID().toString();     <span class="c">// BUG: a new key every attempt</span>
+    <span class="k">try</span> { <span class="k">return</span> client.createPayment(req, key); }
+    <span class="k">catch</span> (TimeoutException e) { sleep(backoffWithJitter(attempt)); }
+}</code></pre>
+        <p>A fresh key per attempt makes every retry look like a brand-new payment. The key must be created once, when the user's intent is created, and reused for every attempt. Often the best place for it is the client's own database, next to the order or cart it belongs to, so it survives an app restart as well.</p>
+
+        <h3>6. Scope and lifetime</h3>
+        <p>Scope keys to the caller, which is why the primary key above is <code>(client_id, idem_key)</code>: two merchants who both happen to send <code>order-1</code> must not collide. And keep keys at least as long as anyone might retry. Stripe, for example, keeps them for at least 24 hours. Shorter than your longest retry window, and a late retry becomes a duplicate.</p>
+
+        <h2 id="end-to-end">Idempotency is end to end</h2>
+        <p>Your API being idempotent is necessary, but not sufficient. Every step that has a side effect needs the same treatment.</p>
+        <p><strong>Downstream calls</strong> should carry a key, either the caller's key or one derived from it, such as <code>{key}:capture</code>. That way a retried request becomes a retried downstream call, which the downstream system deduplicates.</p>
+        <p><strong>Events and emails</strong> are side effects too. If you write to the database and then publish an event, a crash between the two loses the event; a retry of both publishes it twice. The <strong>transactional outbox</strong> pattern fixes the first problem: write the event to an <code>outbox</code> table in the same transaction as the business change, and have a separate process publish it. That process delivers at least once, which brings us to the last piece.</p>
+        <p><strong>Consumers</strong> must deduplicate. Record each message ID you've processed, in the same transaction as the effect:</p>
+        <pre><code>BEGIN;
+INSERT INTO processed_messages (message_id) VALUES ($1)
+ON CONFLICT DO NOTHING;                <span class="c">-- 0 rows? Already handled: commit and ack.</span>
+UPDATE orders SET status = 'PAID' WHERE id = $2;
+COMMIT;</code></pre>
+        <p>Because the dedupe record and the effect commit together, there's no window where one happened without the other.</p>
+
+        <h2 id="natural">Better still: make it idempotent by design</h2>
+        <p>Keys are a safety net. The strongest designs don't need much of one, because the operations are naturally idempotent.</p>
+        <p><strong>Set state, don't apply deltas.</strong> <code>balance = balance - 100</code> charges again on every retry. Recording a transaction with a unique ID and deriving the balance from the ledger doesn't.</p>
+        <p><strong>Use state machines with guarded transitions.</strong> A payment moves from <code>AUTHORIZED</code> to <code>CAPTURED</code> once:</p>
+        <pre><code>UPDATE payments
+SET    status = 'CAPTURED', captured_at = now()
+WHERE  id = $1 AND status = 'AUTHORIZED';
+<span class="c">-- 0 rows updated? If it's already CAPTURED, return success, not an error.</span></code></pre>
+        <p>A retried capture finds the payment already captured and simply reports success. The condition in the <code>WHERE</code> clause is doing the deduplication.</p>
+        <p><strong>Let the client choose the ID.</strong> <code>PUT /orders/{client-generated-id}</code> is idempotent by definition: the second request finds the order already exists. This is really an idempotency key that also happens to be the resource's ID.</p>
+        <p><strong>Use conditional writes.</strong> Version numbers or ETags (<code>If-Match</code>) turn &ldquo;update this&rdquo; into &ldquo;update this if nobody has changed it since I read it&rdquo;, which also protects against lost updates.</p>
+
+        <h2 id="testing">How to test it</h2>
+        <p>Idempotency bugs hide in timing, so happy-path tests won't find them. A few tests that do:</p>
+        <ul>
+          <li><strong>Replay:</strong> send the same request twice and assert one charge and identical responses.</li>
+          <li><strong>Race:</strong> fire the same request from 20 threads at once and assert exactly one side effect. This is the test that catches check-then-insert.</li>
+          <li><strong>Mismatch:</strong> reuse a key with a different body and assert it's rejected.</li>
+          <li><strong>Crash:</strong> inject a failure between &ldquo;call downstream&rdquo; and &ldquo;save result&rdquo;, retry after the lease expires, and assert the customer was charged once.</li>
+          <li><strong>Transient failure:</strong> make the downstream return <code>503</code> once, then succeed, and assert the retry actually went through.</li>
+        </ul>
+
+        <h2 id="checklist">Checklist</h2>
+        <div class="callout">
+          <ul>
+            <li>Every non-idempotent write endpoint accepts an idempotency key.</li>
+            <li>Keys are claimed with an atomic insert or conditional write, never check-then-insert.</li>
+            <li>Keys are scoped per client and kept longer than the longest retry window.</li>
+            <li>The request is fingerprinted, and a reused key with a different body is rejected.</li>
+            <li>Deterministic outcomes are stored and replayed; transient failures release the key.</li>
+            <li>In-progress keys have a lease, and ambiguous outcomes are reconciled, not guessed.</li>
+            <li>Keys are passed to downstream calls, and the downstream is idempotent too.</li>
+            <li>Events go through an outbox, and consumers deduplicate by message ID.</li>
+            <li>Clients generate one key per operation and reuse it on every retry.</li>
+            <li>Concurrency and crash tests prove it.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Closing thought</h2>
+        <p>Distributed systems will deliver your requests twice. That's not a bug you can fix; it's a property of networks. What you control is whether the second delivery is a non-event or a support ticket. Design every write so that &ldquo;try again&rdquo; is always a safe thing to say, and a whole class of incidents simply stops happening.</p>
+      </div>
+
+      <footer class="post-footer">
+        <p>Building a payments integration, or a system where duplicates are expensive? I help teams design and review this kind of thing.</p>
+        <ul class="actions">
+          <li><a class="btn btn-primary js-email" href="../../#contact" data-u="peter1762" data-d="gmail.com" data-subject="Idempotency post">email me</a></li>
+          <li><a class="btn" href="../">more posts</a></li>
+        </ul>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <p>&copy; 2026 Peter Isaac</p>
+      <p><a href="../../">home</a> &middot; <a href="../">blog</a></p>
+    </div>
+  </footer>
+  <script>
+    /* Build email links at runtime to keep the address out of the page source (same as script.js). */
+    document.querySelectorAll('.js-email').forEach(function (a) {
+      var s = a.getAttribute('data-subject');
+      a.href = 'mailto:' + a.getAttribute('data-u') + '@' + a.getAttribute('data-d') + (s ? '?subject=' + encodeURIComponent(s) : '');
+    });
+  </script>
+</body>
+</html>
