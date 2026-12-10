@@ -205,3 +205,40 @@
 .windows a[aria-current="page"] { color: var(--amber); background: rgba(255, 179, 64, .09); }
 .windows a[aria-current="page"] .n { color: var(--amber-deep); }
 .windows a[aria-current="page"]::after { content: "*"; content: "*" / ""; margin-left: .1ch; }
+
+/* ---------- inline SVG diagrams ---------- */
+.article .diagram { margin-inline: 0; }
+.diagram .scroll { overflow-x: auto; }
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 540px;
+  height: auto;
+  padding: var(--s-4);
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-sizing: border-box;
+}
+.diagram { overflow-x: auto; }
+.diagram .box { fill: var(--panel-2); stroke: var(--line-2); stroke-width: 1; }
+.diagram .box-inner { fill: var(--panel); }
+.diagram .box-hi { stroke: var(--amber-deep); }
+.diagram .box-ok { stroke: rgba(159, 216, 147, .55); }
+.diagram .box-bad { stroke: #c9775f; }
+.diagram .t { font-family: var(--mono); font-size: 13px; fill: var(--text); }
+.diagram .t-dim { fill: var(--dim); font-size: 12px; }
+.diagram .t-amber { fill: var(--amber); }
+.diagram .t-ok { fill: var(--green); }
+.diagram .t-bad { fill: #f0a08a; }
+.diagram .t-x { font-family: var(--mono); font-size: 18px; font-weight: 700; fill: #f0a08a; }
+.diagram .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.diagram .ln-dash { stroke: var(--amber-deep); stroke-dasharray: 5 4; }
+.diagram .head { fill: var(--muted); }
+.diagram .life { stroke: var(--line-2); stroke-dasharray: 3 4; }
+.diagram .sep { stroke: var(--line); }
+@media print {
+  .diagram svg { background: none; min-width: 0; }
+  .diagram .box { fill: none; stroke: #999; }
+  .diagram .t, .diagram .t-amber, .diagram .t-ok { fill: #111; }
+}
