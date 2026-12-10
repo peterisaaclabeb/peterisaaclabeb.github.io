@@ -6,6 +6,11 @@
   function reduced() { return motionQuery.matches; }
   function $(sel, ctx) { return (ctx || document).querySelector(sel); }
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
+  /* Safari < 14 only has the deprecated addListener on MediaQueryList. */
+  function onMediaChange(mq, fn) {
+    if (mq.addEventListener) mq.addEventListener('change', fn);
+    else if (mq.addListener) mq.addListener(fn);
+  }
 
   /* ---------- email links, assembled at runtime to keep the address out of the page source ---------- */
   $$('.js-email').forEach(function (a) {
@@ -112,11 +117,14 @@
     typed.forEach(function (el) { if (el.classList.contains('pending')) typer.observe(el); });
   }
   window.addEventListener('beforeprint', revealAll);
-  if (motionQuery.addEventListener) motionQuery.addEventListener('change', function () { if (reduced()) revealAll(); });
+  onMediaChange(motionQuery, function () { if (reduced()) revealAll(); });
 
   /* ---------- active window in the status bar ---------- */
   var header = $('#tmux');
-  var links = $$('.windows a');
+  /* Only in-page (#hash) links are section windows; others (e.g. blog/) are
+     ordinary page links and must navigate normally. */
+  var links = $$('.windows a').filter(function (a) { return (a.getAttribute('href') || '').charAt(0) === '#'; });
+  var pageLinks = $$('.windows a.page-link');
   var sections = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
   var current = $('#current');
   var activeIndex = -1;
@@ -207,7 +215,7 @@
     menuBtn.addEventListener('click', function () { if (menuOpen()) closeMenu(false); else openMenu(); });
     document.addEventListener('click', function (e) { if (menuOpen() && !header.contains(e.target)) closeMenu(false); });
     document.addEventListener('focusin', function (e) { if (menuOpen() && !header.contains(e.target)) closeMenu(false); });
-    window.matchMedia('(min-width: 1024px)').addEventListener('change', function (m) { if (m.matches) closeMenu(false); });
+    onMediaChange(window.matchMedia('(min-width: 1024px)'), function (m) { if (m.matches) closeMenu(false); });
   }
 
   /* ---------- help dialog ---------- */
@@ -262,7 +270,11 @@
     var max = sections.length - 1;
     if (/^[0-9]$/.test(e.key)) {
       var n = parseInt(e.key, 10);
-      if (n > max) return;
+      if (n > max) {
+        var page = pageLinks[n - max - 1];
+        if (page) { e.preventDefault(); window.location.href = page.href; }
+        return;
+      }
       e.preventDefault();
       closeMenu(false);
       goTo(n);
