@@ -6,8 +6,10 @@
   <title>Blog | Peter Isaac</title>
   <meta name="description" content="Notes on payments, backend architecture, and building reliable distributed systems, by Peter Isaac.">
   <meta name="author" content="Peter Isaac">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0c0b09">
+  <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
+  <link rel="alternate" type="application/rss+xml" title="Peter Isaac's blog" href="../feed.xml">
   <link rel="canonical" href="https://peterisaaclabeb.github.io/blog/">
 
   <meta property="og:type" content="website">
@@ -25,7 +27,7 @@
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../blog.css">
 </head>
-<body>
+<body class="blog-page">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="crt" aria-hidden="true"></div>
 
@@ -38,6 +40,9 @@
           <li><a href="./" aria-current="page"><span class="n" aria-hidden="true">8:</span>blog</a></li>
         </ul>
       </nav>
+      <div class="bar-right">
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label" aria-hidden="true">theme</span></button>
+      </div>
     </div>
   </header>
 
@@ -47,6 +52,7 @@
         <p class="line prompt" aria-hidden="true"><span class="u">peter@cairo</span><span class="p">:~/blog</span><span class="ps">$</span><span class="cmd">ls -t</span></p>
         <h1>Blog</h1>
         <p class="sub">Notes on payments, backend architecture, and building distributed systems that hold up in production.</p>
+        <p class="rss-link"><a href="../feed.xml">$ subscribe via rss</a></p>
       </div>
 
       <!-- Newest first. Copy an <li> to add a post. -->
@@ -69,8 +75,9 @@
   <footer class="foot">
     <div class="wrap foot-inner">
       <p>&copy; 2026 Peter Isaac</p>
-      <p><a href="../">home</a></p>
+      <p><a href="../">home</a> &middot; <a href="../feed.xml">rss</a></p>
     </div>
   </footer>
+  <script src="../theme.js" defer></script>
 </body>
 </html>

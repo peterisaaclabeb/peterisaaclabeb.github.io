@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Blog post template. Don't edit posts here: run `py scripts/new-post.py <slug> "<title>" "<description>"`. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}} | Peter Isaac</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <meta name="author" content="Peter Isaac">
+  <!-- DRAFT: keep out of search engines until published. Change to "index, follow, max-image-preview:large" when it goes live. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c0b09">
+  <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
+  <link rel="alternate" type="application/rss+xml" title="Peter Isaac's blog" href="../../feed.xml">
+  <link rel="canonical" href="https://peterisaaclabeb.github.io/blog/{{SLUG}}/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Peter Isaac">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="https://peterisaaclabeb.github.io/blog/{{SLUG}}/">
+  <meta property="og:image" content="https://peterisaaclabeb.github.io/assets/og/{{SLUG}}.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{TITLE}}, by Peter Isaac">
+  <meta property="article:author" content="Peter Isaac">
+  <meta property="article:published_time" content="{{DATE_ISO}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{TITLE}}">
+  <meta name="twitter:image" content="https://peterisaaclabeb.github.io/assets/og/{{SLUG}}.png">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230c0b09'/%3E%3Cpath d='M14 20l14 12-14 12' fill='none' stroke='%23ffb340' stroke-width='6' stroke-linecap='square'/%3E%3Crect x='32' y='41' width='18' height='6' fill='%23ffb340'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../blog.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "{{TITLE_JSON}}",
+    "description": "{{DESCRIPTION_JSON}}",
+    "datePublished": "{{DATE_ISO}}",
+    "author": { "@type": "Person", "name": "Peter Isaac", "url": "https://peterisaaclabeb.github.io/" },
+    "mainEntityOfPage": "https://peterisaaclabeb.github.io/blog/{{SLUG}}/",
+    "image": "https://peterisaaclabeb.github.io/assets/og/{{SLUG}}.png"
+  }
+  </script>
+</head>
+<body class="blog-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="crt" aria-hidden="true"></div>
+
+  <header class="tmux">
+    <div class="wrap bar">
+      <a class="session" href="../../"><span class="sr-only">Peter Isaac, home</span><span aria-hidden="true">peter</span></a>
+      <nav class="nav" aria-label="Main">
+        <ul class="windows">
+          <li><a href="../../"><span class="n" aria-hidden="true">0:</span>home</a></li>
+          <li><a href="../" aria-current="true"><span class="n" aria-hidden="true">8:</span>blog</a></li>
+        </ul>
+      </nav>
+      <div class="bar-right">
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label" aria-hidden="true">theme</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="blog-main" tabindex="-1">
+    <article class="blog-wrap">
+      <p class="crumb"><a href="../"><span class="ps" aria-hidden="true">$</span>cd ../blog</a></p>
+
+      <p class="draft-banner" role="note"><strong>Draft.</strong> Not published yet: hidden from search engines and not linked from the live site.</p>
+
+      <header class="post-header">
+        <h1>{{TITLE}}</h1>
+        <p class="lede">{{DESCRIPTION}}</p>
+        <p class="post-meta">
+          <span>Peter Isaac</span>
+          <time datetime="{{DATE_ISO}}">{{DATE_HUMAN}}</time>
+          <span>? min read</span>
+          <span class="badge draft">draft</span>
+        </p>
+      </header>
+
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#section-one">First section</a></li>
+          <li><a href="#section-two">Second section</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Opening paragraph: the scene or problem that makes the reader care.</p>
+
+        <h2 id="section-one">First section</h2>
+        <p>Body text. Inline <code>code</code>, <strong>bold</strong>, and <a href="#">links</a> are styled.</p>
+        <pre><code><span class="c">// code block: .c comment, .k keyword, .s string</span>
+<span class="k">return</span> <span class="s">"hello"</span>;</code></pre>
+
+        <h2 id="section-two">Second section</h2>
+        <blockquote><p>A one-line takeaway worth quoting.</p></blockquote>
+        <div class="callout"><p>A callout box for a checklist or a key point.</p></div>
+        <!-- Diagrams: copy a <figure class="diagram"><svg ...></figure> from blog/idempotency/ and adapt it.
+             SVG classes: .box .box-hi .box-ok .box-bad .t .t-dim .t-amber .t-ok .t-bad .ln .ln-dash .life -->
+      </div>
+
+      <footer class="post-footer">
+        <aside class="author" aria-label="About the author">
+          <img src="../../assets/peter-avatar.jpg" alt="" width="400" height="400" loading="lazy" decoding="async">
+          <div>
+            <p class="who">Peter Isaac</p>
+            <p class="bio">Senior software engineer and tech lead. I build payment systems at Amazon from Cairo, and write here about payments, backend architecture, and distributed systems.</p>
+            <p class="links">
+              <a href="../../">about me</a>
+              <a href="https://www.linkedin.com/in/peter-isaac-8539a6120/" target="_blank" rel="noopener">linkedin<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="https://github.com/peterisaaclabeb" target="_blank" rel="noopener">github<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="../../feed.xml">rss</a>
+            </p>
+          </div>
+        </aside>
+        <p class="cta">Working on something like this? I help teams design and review backend and payment systems.</p>
+        <ul class="actions">
+          <li><a class="btn btn-primary js-email" href="../../#contact" data-u="peter1762" data-d="gmail.com" data-subject="{{TITLE_PLAIN}}">email me</a></li>
+          <li><a class="btn" href="../">more posts</a></li>
+        </ul>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <p>&copy; 2026 Peter Isaac</p>
+      <p><a href="../../">home</a> &middot; <a href="../">blog</a> &middot; <a href="../../feed.xml">rss</a></p>
+    </div>
+  </footer>
+  <script src="../../theme.js" defer></script>
+  <script src="../../blog.js" defer></script>
+</body>
+</html>

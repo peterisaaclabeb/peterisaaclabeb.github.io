@@ -8,8 +8,10 @@
   <meta name="author" content="Peter Isaac">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="google-site-verification" content="ZUKauSQuOPs2VW_cjs4ZBRrGPykrgzK-3T8W4MTZtZs">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0c0b09">
+  <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
+  <link rel="alternate" type="application/rss+xml" title="Peter Isaac's blog" href="feed.xml">
   <link rel="canonical" href="https://peterisaaclabeb.github.io/">
 
   <meta property="og:type" content="profile">
@@ -95,6 +97,7 @@
       </nav>
       <div class="bar-right">
         <span class="clock" aria-hidden="true">cairo <b id="clock">--:--</b></span>
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label" aria-hidden="true">theme</span></button>
         <button class="help-btn" type="button" id="help-open" aria-haspopup="dialog" aria-controls="help"><span aria-hidden="true">?</span><span class="sr-only">Keyboard shortcuts</span></button>
       </div>
     </div>
@@ -470,5 +473,6 @@
   </dialog>
 
   <script src="script.js" defer></script>
+  <script src="theme.js" defer></script>
 </body>
 </html>

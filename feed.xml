@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Peter Isaac's blog</title>
+    <link>https://peterisaaclabeb.github.io/blog/</link>
+    <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
+    <language>en</language>
+    <atom:link href="https://peterisaaclabeb.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <lastBuildDate>Thu, 10 Dec 2026 12:00:00 +0200</lastBuildDate>
+    <!-- Newest first. Add an <item> for each new post. -->
+    <item>
+      <title>Idempotency: how to make “try again” safe</title>
+      <link>https://peterisaaclabeb.github.io/blog/idempotency/</link>
+      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/idempotency/</guid>
+      <pubDate>Thu, 10 Dec 2026 12:00:00 +0200</pubDate>
+      <description>If you work on payments long enough, you stop asking "will this request be sent twice?" and start asking "what happens when it is?" A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.</description>
+    </item>
+  </channel>
+</rss>
