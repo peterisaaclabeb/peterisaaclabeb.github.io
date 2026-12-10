@@ -1171,3 +1171,88 @@ kbd {
   .contact-list a { padding: 0; font-family: var(--mono); font-size: 9.5pt; color: #111; }
   .foot { padding: 10pt 0 0; border-top: 0; font-size: 8.5pt; color: #555; }
 }
+
+/* ==========================================================================
+   Light theme ("paper terminal"). The initial theme is set in each page's
+   <head>; theme.js handles the toggle. Dark stays the default without JS.
+   ========================================================================== */
+:root { color-scheme: dark; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f2e7;
+  --panel: #fffbf3;
+  --panel-2: #f2ebdc;
+  --chrome: #ece4d3;
+  --line: #ddd2bd;
+  --line-2: #c8b99e;
+  --text: #221c12;
+  --muted: #4c4334;
+  --dim: #675c48;
+  --amber: #9e5600;
+  --amber-2: #7a4100;
+  --amber-deep: #a8681f;
+  --amber-ink: #fffbf3;
+  --amber-glow: rgba(158, 86, 0, .14);
+  --green: #2e7329;
+  --red: #b0442a;
+}
+:root { --red: #f0a08a; }
+
+[data-theme="light"] body {
+  background:
+    radial-gradient(1100px 650px at 82% -8%, rgba(255, 179, 64, .16), transparent 62%),
+    radial-gradient(900px 600px at -12% 38%, rgba(255, 138, 92, .07), transparent 60%),
+    var(--bg);
+}
+[data-theme="light"] .crt { opacity: .1; }
+[data-theme="light"] .crt::after { display: none; }
+[data-theme="light"] .tmux { background: rgba(247, 242, 231, .94); }
+@media (max-width: 1023px) {
+  [data-theme="light"].js .windows { background: rgba(247, 242, 231, .98); box-shadow: 0 24px 40px -16px rgba(60, 40, 10, .25); }
+}
+[data-theme="light"] .term {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 24px 48px -30px rgba(60, 40, 10, .35);
+}
+[data-theme="light"] .btn { background: rgba(255, 255, 255, .5); }
+[data-theme="light"] .btn:hover { background: rgba(158, 86, 0, .06); }
+[data-theme="light"] .btn-primary { background: var(--amber); }
+[data-theme="light"] .btn-primary:hover { background: var(--amber-2); border-color: var(--amber-2); color: var(--amber-ink); }
+[data-theme="light"] .btn-primary::before, [data-theme="light"] .btn-primary::after { color: #f3d2a6; }
+[data-theme="light"] .session:hover { background: var(--amber-2); }
+[data-theme="light"] .hero h1, [data-theme="light"] .blog-head h1, [data-theme="light"] .post-header h1 { text-shadow: none; }
+[data-theme="light"] .avatar::after { display: none; }
+[data-theme="light"] .windows a[aria-current="true"] { background: rgba(158, 86, 0, .1); }
+[data-theme="light"] .entry.current .state { border-color: rgba(46, 115, 41, .45); }
+[data-theme="light"] .now .live::before { box-shadow: none; }
+[data-theme="light"] .caret { box-shadow: none; }
+[data-theme="light"] .pix i.on { box-shadow: 2px 2px 0 var(--amber-deep); }
+[data-theme="light"] .help { box-shadow: 0 30px 60px rgba(60, 40, 10, .3); }
+[data-theme="light"] .help::backdrop { background: rgba(40, 30, 15, .35); }
+
+/* theme toggle button */
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5ch;
+  min-height: 1.75rem;
+  padding: 0 .55rem;
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.theme-btn:hover { color: var(--amber); border-color: var(--amber-deep); }
+.theme-btn .theme-icon {
+  width: .7rem;
+  height: .7rem;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+html:not(.theme-js) .theme-btn { display: none; }
+@media (max-width: 1023px) { .js .theme-btn { min-height: 2.25rem; } }
+@media print { .theme-btn { display: none !important; } }
+@media (max-width: 1279px) { .tmux .theme-btn .theme-label { display: none; } }

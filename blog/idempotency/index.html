@@ -7,8 +7,10 @@
   <meta name="description" content="Retries are the only honest answer to a timeout, and also how customers get charged twice. A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.">
   <meta name="author" content="Peter Isaac">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0c0b09">
+  <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
+  <link rel="alternate" type="application/rss+xml" title="Peter Isaac's blog" href="../../feed.xml">
   <link rel="canonical" href="https://peterisaaclabeb.github.io/blog/idempotency/">
 
   <meta property="og:type" content="article">
@@ -16,9 +18,15 @@
   <meta property="og:title" content="Idempotency: how to make &ldquo;try again&rdquo; safe">
   <meta property="og:description" content="A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.">
   <meta property="og:url" content="https://peterisaaclabeb.github.io/blog/idempotency/">
-  <meta property="og:image" content="https://peterisaaclabeb.github.io/assets/og-card.png">
+  <meta property="og:image" content="https://peterisaaclabeb.github.io/assets/og/idempotency.png">
   <meta property="article:author" content="Peter Isaac">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Idempotency: how to make try again safe, by Peter Isaac">
+  <meta property="article:published_time" content="2026-12-10">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Idempotency: how to make &ldquo;try again&rdquo; safe">
+  <meta name="twitter:image" content="https://peterisaaclabeb.github.io/assets/og/idempotency.png">
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230c0b09'/%3E%3Cpath d='M14 20l14 12-14 12' fill='none' stroke='%23ffb340' stroke-width='6' stroke-linecap='square'/%3E%3Crect x='32' y='41' width='18' height='6' fill='%23ffb340'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,11 +44,11 @@
     "datePublished": "2026-12-10",
     "author": { "@type": "Person", "name": "Peter Isaac", "url": "https://peterisaaclabeb.github.io/" },
     "mainEntityOfPage": "https://peterisaaclabeb.github.io/blog/idempotency/",
-    "image": "https://peterisaaclabeb.github.io/assets/og-card.png"
+    "image": "https://peterisaaclabeb.github.io/assets/og/idempotency.png"
   }
   </script>
 </head>
-<body>
+<body class="blog-page">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="crt" aria-hidden="true"></div>
 
@@ -53,6 +61,9 @@
           <li><a href="../" aria-current="true"><span class="n" aria-hidden="true">8:</span>blog</a></li>
         </ul>
       </nav>
+      <div class="bar-right">
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label" aria-hidden="true">theme</span></button>
+      </div>
     </div>
   </header>
 
@@ -69,6 +80,21 @@
           <span>11 min read</span>
         </p>
       </header>
+
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#what">What idempotent actually means</a></li>
+          <li><a href="#exactly-once">Exactly-once delivery is a myth</a></li>
+          <li><a href="#keys">Idempotency keys</a></li>
+          <li><a href="#details">The details that bite</a></li>
+          <li><a href="#end-to-end">Idempotency is end to end</a></li>
+          <li><a href="#natural">Even better: idempotent by design</a></li>
+          <li><a href="#testing">How I test it</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
 
       <div class="article">
         <p>Let me start with a simple scene. A customer taps <em>Pay</em>. Your service calls the payment processor. Ten seconds pass, and the call times out.</p>
@@ -386,7 +412,20 @@ WHERE  id = $1 AND status = 'AUTHORIZED';
       </div>
 
       <footer class="post-footer">
-        <p>Building a payments integration, or a system where duplicates are expensive? I help teams design and review this kind of thing.</p>
+        <aside class="author" aria-label="About the author">
+          <img src="../../assets/peter-avatar.jpg" alt="" width="400" height="400" loading="lazy" decoding="async">
+          <div>
+            <p class="who">Peter Isaac</p>
+            <p class="bio">Senior software engineer and tech lead. I build payment systems at Amazon from Cairo, and write here about payments, backend architecture, and distributed systems.</p>
+            <p class="links">
+              <a href="../../">about me</a>
+              <a href="https://www.linkedin.com/in/peter-isaac-8539a6120/" target="_blank" rel="noopener">linkedin<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="https://github.com/peterisaaclabeb" target="_blank" rel="noopener">github<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="../../feed.xml">rss</a>
+            </p>
+          </div>
+        </aside>
+        <p class="cta">Building a payments integration, or a system where duplicates are expensive? I help teams design and review this kind of thing.</p>
         <ul class="actions">
           <li><a class="btn btn-primary js-email" href="../../#contact" data-u="peter1762" data-d="gmail.com" data-subject="Idempotency post">email me</a></li>
           <li><a class="btn" href="../">more posts</a></li>
@@ -398,15 +437,10 @@ WHERE  id = $1 AND status = 'AUTHORIZED';
   <footer class="foot">
     <div class="wrap foot-inner">
       <p>&copy; 2026 Peter Isaac</p>
-      <p><a href="../../">home</a> &middot; <a href="../">blog</a></p>
+      <p><a href="../../">home</a> &middot; <a href="../">blog</a> &middot; <a href="../../feed.xml">rss</a></p>
     </div>
   </footer>
-  <script>
-    /* Build email links at runtime to keep the address out of the page source (same as script.js). */
-    document.querySelectorAll('.js-email').forEach(function (a) {
-      var s = a.getAttribute('data-subject');
-      a.href = 'mailto:' + a.getAttribute('data-u') + '@' + a.getAttribute('data-d') + (s ? '?subject=' + encodeURIComponent(s) : '');
-    });
-  </script>
+  <script src="../../blog.js" defer></script>
+  <script src="../../theme.js" defer></script>
 </body>
 </html>
