@@ -79,7 +79,8 @@ def publish_html(s, date, live):
     s = re.sub(r'<a href="\.\./([a-z0-9-]+)/[^"]*">(.*?)</a>',
                lambda x: x.group(0) if x.group(1) in live or x.group(1) not in SERIES
                else soon(x.group(2)), s)
-    assert "draft" not in s.lower().replace("drafted", ""), "draft marker left"
+    for marker in ("draft-banner", "badge draft", "noindex"):
+        assert marker not in s, f"draft marker left: {marker}"
     return s
 
 
