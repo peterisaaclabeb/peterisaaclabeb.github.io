@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The ideas that shape every programming language | Peter Isaac</title>
+  <meta name="description" content="Why does Python feel so different from C#, or Go from Rust? Six ideas explain almost all of it. A short tour before we go deep on each.">
+  <meta name="author" content="Peter Isaac">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c0b09">
+  <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
+  <link rel="alternate" type="application/rss+xml" title="Peter Isaac's blog" href="../../feed.xml">
+  <link rel="canonical" href="https://peterisaaclabeb.github.io/blog/language-concepts/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Peter Isaac">
+  <meta property="og:title" content="The ideas that shape every programming language">
+  <meta property="og:description" content="Why does Python feel so different from C#, or Go from Rust? Six ideas explain almost all of it. A short tour before we go deep on each.">
+  <meta property="og:url" content="https://peterisaaclabeb.github.io/blog/language-concepts/">
+  <meta property="og:image" content="https://peterisaaclabeb.github.io/assets/og/language-concepts.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The ideas that shape every programming language, by Peter Isaac">
+  <meta property="article:author" content="Peter Isaac">
+  <meta property="article:published_time" content="2026-12-12">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The ideas that shape every programming language">
+  <meta name="twitter:image" content="https://peterisaaclabeb.github.io/assets/og/language-concepts.png">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230c0b09'/%3E%3Cpath d='M14 20l14 12-14 12' fill='none' stroke='%23ffb340' stroke-width='6' stroke-linecap='square'/%3E%3Crect x='32' y='41' width='18' height='6' fill='%23ffb340'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../blog.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "The ideas that shape every programming language",
+    "description": "Why does Python feel so different from C#, or Go from Rust? Six ideas explain almost all of it. A short tour before we go deep on each.",
+    "datePublished": "2026-12-12",
+    "author": { "@type": "Person", "name": "Peter Isaac", "url": "https://peterisaaclabeb.github.io/" },
+    "mainEntityOfPage": "https://peterisaaclabeb.github.io/blog/language-concepts/",
+    "image": "https://peterisaaclabeb.github.io/assets/og/language-concepts.png"
+  }
+  </script>
+</head>
+<body class="blog-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="crt" aria-hidden="true"></div>
+
+  <header class="tmux">
+    <div class="wrap bar">
+      <a class="session" href="../../"><span class="sr-only">Peter Isaac, home</span><span aria-hidden="true">peter</span></a>
+      <nav class="nav" aria-label="Main">
+        <ul class="windows">
+          <li><a href="../../"><span class="n" aria-hidden="true">0:</span>home</a></li>
+          <li><a href="../" aria-current="true"><span class="n" aria-hidden="true">8:</span>blog</a></li>
+        </ul>
+      </nav>
+      <div class="bar-right">
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label" aria-hidden="true">theme</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="blog-main" tabindex="-1">
+    <article class="blog-wrap">
+      <p class="crumb"><a href="../"><span class="ps" aria-hidden="true">$</span>cd ../blog</a></p>
+
+
+      <header class="post-header">
+        <h1>The ideas that shape every programming language</h1>
+        <p class="lede">Why does Python feel so different from C#, or Go from Rust? Six ideas explain almost all of it. A short tour before we go deep on each.</p>
+        <p class="post-meta">
+          <span>Peter Isaac</span>
+          <time datetime="2026-12-12">Dec 12, 2026</time>
+          <span>11 min read</span>
+        </p>
+      </header>
+
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#six-ideas">Six ideas, one map</a></li>
+          <li><a href="#syntax">Syntax vs semantics</a></li>
+          <li><a href="#types">Type systems</a></li>
+          <li><a href="#running">How code runs</a></li>
+          <li><a href="#memory">Memory management</a></li>
+          <li><a href="#concurrency">Concurrency</a></li>
+          <li><a href="#errors">Error handling</a></li>
+          <li><a href="#ecosystem">Ecosystem: the idea that isn't in the language</a></li>
+          <li><a href="#profile-card">A language profile card</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Type this into a JavaScript console:</p>
+        <pre><code><span class="s">"5"</span> + 3   <span class="c">// "53"</span>
+<span class="s">"5"</span> - 3   <span class="c">// 2</span></code></pre>
+        <p>Now type the first line into Python:</p>
+        <pre><code><span class="s">"5"</span> + 3   <span class="c"># TypeError: can only concatenate str (not "int") to str</span></code></pre>
+        <p>Same characters, very different results. JavaScript quietly turns the number into a string and glues them together (and, for <code>-</code>, does the opposite and turns the string into a number). Python refuses and tells you that you're mixing things that don't mix.</p>
+        <p>Neither language is broken. Each made a choice, on purpose, about what should happen when types don't line up. And that one choice tells you a lot about how each language will feel after a few months of real work: where it saves you time, and where it bites.</p>
+        <p>This is part 2 of a series on programming languages. In <a href="../languages-are-answers/">part 1</a> we looked at where languages came from and why each one exists. This post is the map for the rest of the series.</p>
+
+        <aside class="callout series" aria-label="Series: programming languages">
+          <p><strong>Series: programming languages</strong></p>
+          <ol>
+            <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a></li>
+            <li><strong>The ideas that shape every language</strong> (you are here)</li>
+            <li>Syntax is the easy part <span class="soon">(coming soon)</span></li>
+            <li>Type systems <span class="soon">(coming soon)</span></li>
+            <li>How your code actually runs <span class="soon">(coming soon)</span></li>
+            <li>Memory management <span class="soon">(coming soon)</span></li>
+            <li>Concurrency models <span class="soon">(coming soon)</span></li>
+            <li>Error handling <span class="soon">(coming soon)</span></li>
+            <li>How to choose a language <span class="soon">(coming soon)</span></li>
+          </ol>
+        </aside>
+
+        <h2 id="six-ideas">Six ideas, one map</h2>
+        <p>Here's my take: when you learn a new language, the syntax is the least of it. You can pick up where the braces go in an afternoon. What takes months is learning the handful of design decisions underneath, because those decide how the language feels, what it's good at, and where it hurts.</p>
+        <p>I think six decisions explain almost everything. Learn them once, and every new language stops being a mountain of new things. It becomes a short question: <em>which choices did this one make?</em></p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 320" role="img" aria-labelledby="lc1-title lc1-desc">
+            <title id="lc1-title">The six ideas around a language</title>
+            <desc id="lc1-desc">A box labelled "a language" in the middle, connected to six ideas: syntax and semantics, type systems, how code runs, memory management, concurrency and error handling. A dashed border around everything is labelled ecosystem, which surrounds the language rather than being part of it.</desc>
+
+            <rect class="ln ln-dash" x="4" y="4" width="632" height="312" rx="4"/>
+
+            <rect class="box" x="20" y="24" width="190" height="48" rx="3"/>
+            <text class="t" x="115" y="45" text-anchor="middle">syntax &amp; semantics</text>
+            <text class="t t-dim" x="115" y="62" text-anchor="middle">part 3</text>
+            <rect class="box" x="20" y="120" width="190" height="48" rx="3"/>
+            <text class="t" x="115" y="141" text-anchor="middle">type systems</text>
+            <text class="t t-dim" x="115" y="158" text-anchor="middle">part 4</text>
+            <rect class="box" x="20" y="216" width="190" height="48" rx="3"/>
+            <text class="t" x="115" y="237" text-anchor="middle">how code runs</text>
+            <text class="t t-dim" x="115" y="254" text-anchor="middle">part 5</text>
+
+            <rect class="box" x="430" y="24" width="190" height="48" rx="3"/>
+            <text class="t" x="525" y="45" text-anchor="middle">memory</text>
+            <text class="t t-dim" x="525" y="62" text-anchor="middle">part 6</text>
+            <rect class="box" x="430" y="120" width="190" height="48" rx="3"/>
+            <text class="t" x="525" y="141" text-anchor="middle">concurrency</text>
+            <text class="t t-dim" x="525" y="158" text-anchor="middle">part 7</text>
+            <rect class="box" x="430" y="216" width="190" height="48" rx="3"/>
+            <text class="t" x="525" y="237" text-anchor="middle">error handling</text>
+            <text class="t t-dim" x="525" y="254" text-anchor="middle">part 8</text>
+
+            <rect class="box box-hi" x="245" y="120" width="150" height="48" rx="3"/>
+            <text class="t t-amber" x="320" y="149" text-anchor="middle">a language</text>
+
+            <line class="ln" x1="210" y1="48" x2="245" y2="128"/>
+            <line class="ln" x1="210" y1="144" x2="245" y2="144"/>
+            <line class="ln" x1="210" y1="240" x2="245" y2="160"/>
+            <line class="ln" x1="430" y1="48" x2="395" y2="128"/>
+            <line class="ln" x1="430" y1="144" x2="395" y2="144"/>
+            <line class="ln" x1="430" y1="240" x2="395" y2="160"/>
+
+            <text class="t t-dim" x="320" y="298" text-anchor="middle">ecosystem: around the language, not in it</text>
+          </svg>
+          <figcaption>Six design decisions inside the language, and one big thing around it.</figcaption>
+        </figure>
+
+        <p>Below is a quick tour of each: what it is, the range of choices, and why you'd care on a normal working day.</p>
+
+        <h2 id="syntax">Syntax vs semantics</h2>
+        <p><strong>Syntax</strong> is what code looks like: the keywords, the braces or indentation, where the semicolons go. <strong>Semantics</strong> is what the code <em>means</em>: what actually happens when it runs.</p>
+        <p>People argue about syntax because it's the first thing you see: indentation in Python, braces in C# and Go. But it's mostly taste, and you stop noticing it after a few weeks.</p>
+        <p>Semantics is where the surprises live. Look at <code>7 / 2</code>. In Python 3 and JavaScript it gives <code>3.5</code>. In C#, Go and Rust it gives <code>3</code>, because dividing two integers gives an integer. Same syntax, different meaning.</p>
+        <p>Or take <code>b = a</code> where <code>a</code> is a list. In Python, <code>a</code> and <code>b</code> now point to the same list, so changing one changes the other. In Go, if <code>a</code> is an array (a fixed-size one, not a slice), the assignment copies it. In Rust, assigning a <code>Vec</code> <em>moves</em> it, and the compiler won't let you use <code>a</code> again. Share, copy, move.</p>
+        <p>Why it matters day to day: the bugs that hurt when you switch languages are almost never syntax errors. They're semantic ones, where familiar-looking code quietly does something else.</p>
+        <p>More in part 3. (coming soon)</p>
+
+        <h2 id="types">Type systems</h2>
+        <p>A <strong>type</strong> tells the language what kind of value something is: a number, a string, a list of users. The <strong>type system</strong> is the set of rules about how types can be used together, and when those rules are checked.</p>
+        <p>There are two separate questions here, and people often mix them up:</p>
+        <ul>
+          <li><strong>When are types checked?</strong> In a <em>static</em> language (C#, Go, Rust, Java), the compiler checks them before the program runs. In a <em>dynamic</em> language (Python, JavaScript, Ruby), they're checked while it runs, when the line actually executes.</li>
+          <li><strong>How much does the language convert for you?</strong> JavaScript happily turns <code>"5"</code> into <code>5</code> and back. Python almost never does. People call this &ldquo;weak&rdquo; vs &ldquo;strong&rdquo; typing, but the terms are fuzzy, so I prefer to just ask how much silent converting goes on.</li>
+        </ul>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 230" role="img" aria-labelledby="lc2-title lc2-desc">
+            <title id="lc2-title">Two questions about a type system</title>
+            <desc id="lc2-desc">A two by two grid. Columns: dynamic, checked while running, and static, checked before running. Rows: rarely converts types silently, and often converts. Python and Ruby are dynamic and rarely convert. JavaScript and PHP are dynamic and often convert. Rust, Go, C# and Java are static and rarely convert. C and C++ are static and often convert.</desc>
+
+            <text class="t t-amber" x="317" y="24" text-anchor="middle">dynamic</text>
+            <text class="t t-dim" x="317" y="42" text-anchor="middle">checked while running</text>
+            <text class="t t-amber" x="527" y="24" text-anchor="middle">static</text>
+            <text class="t t-dim" x="527" y="42" text-anchor="middle">checked before running</text>
+
+            <text class="t" x="20" y="92">strict</text>
+            <text class="t t-dim" x="20" y="110">rarely converts</text>
+            <text class="t" x="20" y="174">loose</text>
+            <text class="t t-dim" x="20" y="192">often converts</text>
+
+            <rect class="box" x="215" y="60" width="205" height="70" rx="3"/>
+            <text class="t" x="317" y="100" text-anchor="middle">Python, Ruby</text>
+            <rect class="box" x="425" y="60" width="205" height="70" rx="3"/>
+            <text class="t" x="527" y="100" text-anchor="middle">Rust, Go, C#, Java</text>
+            <rect class="box" x="215" y="142" width="205" height="70" rx="3"/>
+            <text class="t" x="317" y="182" text-anchor="middle">JavaScript, PHP</text>
+            <rect class="box" x="425" y="142" width="205" height="70" rx="3"/>
+            <text class="t" x="527" y="182" text-anchor="middle">C, C++</text>
+          </svg>
+          <figcaption>The opening example in one picture: JavaScript and Python share a column but not a row.</figcaption>
+        </figure>
+
+        <p>Then there's a middle ground. TypeScript adds static types on top of JavaScript, and Python has optional type hints that tools like mypy can check. This is called <em>gradual typing</em>: you add types where they help.</p>
+        <p>Why it matters day to day: a static type system catches a whole class of mistakes before your code ever runs, and makes big refactors much less scary. A dynamic one lets you move fast and write less ceremony, but some mistakes only show up in production, on the one code path nobody tested.</p>
+        <p>More in part 4. (coming soon)</p>
+
+        <h2 id="running">How code runs</h2>
+        <p>Your computer's processor only understands machine code. Every language needs some way to get from your text file to that. The main options:</p>
+        <ul>
+          <li><strong>Compiled ahead of time</strong>: a compiler turns your code into machine code before you ship it. C, C++, Go and Rust work this way. You get a binary that runs directly.</li>
+          <li><strong>Interpreted</strong>: a program called an interpreter reads your code and carries it out as it goes. The standard Python (CPython) first turns your code into <em>bytecode</em>, a simpler instruction format, and then interprets that.</li>
+          <li><strong>Virtual machine with a JIT</strong>: Java and C# compile to bytecode, and a runtime (the JVM or .NET) turns hot parts of it into machine code while the program runs. JIT means &ldquo;just in time&rdquo;: compiling at the last moment, using what it has learned about how your program actually behaves. JavaScript engines like V8 do this too.</li>
+        </ul>
+        <p>These lines are blurry. C# can also be compiled ahead of time, and Python has JIT-based implementations like PyPy. So it's better to ask how a particular <em>implementation</em> runs than to label a language forever.</p>
+        <p>Why it matters day to day: this choice decides how fast your program starts, how fast it runs once warmed up, and what you need to deploy it. A Go service can ship as one file. A Python service needs the right interpreter and its packages on the machine. A JVM service may be slow for the first few seconds and very fast after.</p>
+        <p>More in part 5. (coming soon)</p>
+
+        <h2 id="memory">Memory management</h2>
+        <p>Every time your program creates an object, it takes some memory. At some point that memory has to be given back. The question is: <strong>who cleans up, and when?</strong></p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 230" role="img" aria-labelledby="lc3-title lc3-desc">
+            <title id="lc3-title">The memory management spectrum</title>
+            <desc id="lc3-desc">A line from "you clean up" on the left to "the runtime cleans up" on the right, with four approaches: manual, used by C; ownership, used by Rust; reference counting, used by Swift and Objective-C; and tracing garbage collection, used by Java, C#, Go and JavaScript. A note says CPython uses reference counting plus a cycle collector.</desc>
+            <defs>
+              <marker id="lc3-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <line class="ln" x1="20" y1="28" x2="620" y2="28" marker-start="url(#lc3-arrow)" marker-end="url(#lc3-arrow)"/>
+            <text class="t t-dim" x="20" y="54">you clean up</text>
+            <text class="t t-dim" x="620" y="54" text-anchor="end">the runtime cleans up</text>
+
+            <rect class="box" x="15" y="72" width="140" height="56" rx="3"/>
+            <text class="t" x="85" y="105" text-anchor="middle">manual</text>
+            <rect class="box box-hi" x="175" y="72" width="140" height="56" rx="3"/>
+            <text class="t" x="245" y="105" text-anchor="middle">ownership</text>
+            <rect class="box" x="335" y="72" width="140" height="56" rx="3"/>
+            <text class="t" x="405" y="96" text-anchor="middle">reference</text>
+            <text class="t" x="405" y="114" text-anchor="middle">counting</text>
+            <rect class="box" x="495" y="72" width="140" height="56" rx="3"/>
+            <text class="t" x="565" y="96" text-anchor="middle">tracing</text>
+            <text class="t" x="565" y="114" text-anchor="middle">GC</text>
+
+            <text class="t t-dim" x="85" y="152" text-anchor="middle">C</text>
+            <text class="t t-dim" x="245" y="152" text-anchor="middle">Rust</text>
+            <text class="t t-dim" x="405" y="152" text-anchor="middle">Swift, Obj-C</text>
+            <text class="t t-dim" x="565" y="152" text-anchor="middle">Java, C#, Go</text>
+            <text class="t t-dim" x="565" y="170" text-anchor="middle">JavaScript</text>
+
+            <text class="t t-dim" x="320" y="212" text-anchor="middle">CPython: reference counting plus a cycle collector</text>
+          </svg>
+          <figcaption>Ownership is the odd one out: no runtime cleaner, but the compiler checks your work.</figcaption>
+        </figure>
+
+        <ul>
+          <li><strong>Manual</strong>: you ask for memory and you give it back yourself (<code>malloc</code> and <code>free</code> in C). Fast and fully in your control, and the source of whole families of bugs: use after free, double free, leaks.</li>
+          <li><strong>Ownership</strong>: Rust's approach. Every value has one owner, and when the owner goes away, the value is freed. The compiler checks these rules, so you get no garbage collector <em>and</em> no use-after-free, at the cost of a steeper learning curve.</li>
+          <li><strong>Reference counting</strong>: each object keeps a count of how many things point to it, and is freed when the count hits zero. Swift does this automatically (it calls it ARC). The weak spot is cycles: two objects pointing at each other never reach zero.</li>
+          <li><strong>Tracing garbage collection</strong>: every so often, the runtime finds everything still reachable from your program and frees the rest. Java, C#, Go and JavaScript work this way. Easy for you, at some cost in memory, CPU and occasional short pauses.</li>
+        </ul>
+        <p>Why it matters day to day: this decides whether a whole category of security bugs is even possible in your code. Both Microsoft and Google's Chrome team have said that roughly 70% of their serious security bugs are memory-safety problems. It also decides how predictable your latency is, which matters a lot for games, trading systems and anything with tight deadlines.</p>
+        <p>More in part 6. (coming soon)</p>
+
+        <h2 id="concurrency">Concurrency</h2>
+        <p><strong>Concurrency</strong> means dealing with many things at once: a web server handling thousands of requests, or an app downloading files while the UI stays responsive. Every language has an opinion on how you should write that.</p>
+        <ul>
+          <li><strong>Threads and locks</strong>: several threads run at the same time and share memory, and you use locks so they don't trip over each other. Java, C#, C++. Powerful, and easy to get wrong.</li>
+          <li><strong>async/await</strong>: instead of blocking while waiting for the network or disk, a function says &ldquo;wake me up when this is ready&rdquo; and lets other work run. JavaScript is built around this (one main thread with an event loop), and C#, Python and Rust all have it too.</li>
+          <li><strong>Lightweight threads</strong>: thread-like things that are cheap enough to start hundreds of thousands of them, scheduled by the language runtime instead of the operating system. Go's goroutines are the best-known example, and Java added virtual threads in Java 21.</li>
+          <li><strong>Message passing and actors</strong>: instead of sharing memory, independent pieces send each other messages. Erlang and Elixir build everything around this. Go encourages it with channels.</li>
+        </ul>
+        <p>Why it matters day to day: concurrency bugs rarely show up in tests; they appear under load and vanish when you add logging. A language's model decides which of those bugs you can write at all. Safe Rust, for example, refuses to compile code with a data race (two threads touching the same memory at once, at least one of them writing).</p>
+        <p>More in part 7. (coming soon)</p>
+
+        <h2 id="errors">Error handling</h2>
+        <p>Files go missing, networks time out, users type nonsense. How a language makes you deal with failure shapes almost every function you write. Here's the same small task, reading a config file, in three languages:</p>
+        <pre><code><span class="c"># Python: exceptions</span>
+<span class="k">def</span> load_config():
+    <span class="k">with</span> open(<span class="s">"config.json"</span>) <span class="k">as</span> f:
+        <span class="k">return</span> f.read()   <span class="c"># may raise FileNotFoundError</span></code></pre>
+        <pre><code><span class="c">// Go: errors are ordinary return values</span>
+<span class="k">func</span> loadConfig() ([]<span class="k">byte</span>, <span class="k">error</span>) {
+    data, err := os.ReadFile(<span class="s">"config.json"</span>)
+    <span class="k">if</span> err != <span class="k">nil</span> {
+        <span class="k">return</span> <span class="k">nil</span>, err
+    }
+    <span class="k">return</span> data, <span class="k">nil</span>
+}</code></pre>
+        <pre><code><span class="c">// Rust: a Result type, with ? to pass errors up</span>
+<span class="k">fn</span> load_config() -&gt; std::io::Result&lt;String&gt; {
+    <span class="k">let</span> data = std::fs::read_to_string(<span class="s">"config.json"</span>)?;
+    Ok(data)
+}</code></pre>
+        <p>The three styles:</p>
+        <ul>
+          <li><strong>Exceptions</strong> (Python, Java, C#, JavaScript): an error jumps up the call stack until something catches it. Your happy path stays clean, but nothing in a function's signature tells you what it might throw.</li>
+          <li><strong>Error values</strong> (Go, C): the error is returned like any other value, and you check it. Very explicit, and a bit repetitive.</li>
+          <li><strong>Result types</strong> (Rust, also common in Swift, Kotlin and functional languages): the return type itself says &ldquo;this might fail&rdquo;, and the compiler makes you handle both cases. Rust's <code>?</code> makes passing an error upward a single character.</li>
+        </ul>
+        <p>Closely related is how a language handles &ldquo;no value&rdquo;. Tony Hoare, who introduced the null reference in the 1960s, later called it his &ldquo;billion-dollar mistake&rdquo;. Rust has no null at all; it uses an <code>Option</code> type instead.</p>
+        <p>Why it matters day to day: it decides whether forgetting to handle a failure is a compile error, a code-review catch, or a crash at 3 a.m.</p>
+        <p>More in part 8. (coming soon)</p>
+
+        <h2 id="ecosystem">Ecosystem: the idea that isn't in the language</h2>
+        <p>When you actually pick a language for a project, a lot of the decision is about things <em>around</em> it:</p>
+        <ul>
+          <li><strong>Packages</strong>: is there a good, maintained library for what you need? Python's strength in data and machine learning is mostly about libraries, not about the language.</li>
+          <li><strong>Tooling</strong>: a package manager, a formatter, a test runner, editor support. Go ships with <code>gofmt</code>, and Rust ships with Cargo, and both of those made their communities more consistent.</li>
+          <li><strong>Community and hiring</strong>: can you find answers when you're stuck, and people to join your team?</li>
+        </ul>
+        <p>A beautifully designed language with no libraries for your problem is usually a worse choice than a messy language with great ones. That trade-off gets its own post: part 9, how to choose a language (coming soon).</p>
+
+        <h2 id="profile-card">A language profile card</h2>
+        <p>Here's the practical bit. When I meet a new language, I find it useful to fill in a small card like this before writing much code. It tells you where to expect surprises. Here it is for four popular languages:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th></th><th>Python</th><th>C#</th><th>Go</th><th>Rust</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>typing</th><td>Dynamic, few silent conversions; optional type hints</td><td>Static, with inference (<code>var</code>)</td><td>Static; interfaces satisfied implicitly</td><td>Static, heavy inference; no null (<code>Option</code>)</td></tr>
+              <tr><th>runs as</th><td>Bytecode run by an interpreter (CPython)</td><td>Bytecode JIT-compiled by .NET; ahead-of-time optional</td><td>Native binary, compiled ahead of time</td><td>Native binary, compiled ahead of time</td></tr>
+              <tr><th>memory</th><td>Reference counting plus a cycle collector</td><td>Tracing GC (generational)</td><td>Tracing GC (concurrent)</td><td>Ownership, checked at compile time; no GC</td></tr>
+              <tr><th>concurrency</th><td>asyncio, threads (limited by the GIL), processes</td><td>Threads, Tasks, async/await</td><td>Goroutines and channels</td><td>Threads with compile-time data-race checks; async with a library runtime (e.g. Tokio)</td></tr>
+              <tr><th>errors</th><td>Exceptions</td><td>Exceptions</td><td>Error values (<code>if err != nil</code>)</td><td><code>Result</code> and <code>?</code>; panics for bugs</td></tr>
+              <tr><th>ecosystem</th><td>pip and PyPI; huge in data, ML, scripting</td><td>NuGet; strong in enterprise and games (Unity)</td><td>Go modules, big standard library; cloud tooling</td><td>Cargo and crates.io; systems and CLI tools</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A note on Python: the GIL (global interpreter lock) lets only one thread run Python code at a time in standard CPython, so threads help with waiting on I/O but not with CPU-heavy work. Recent versions offer an experimental build without it.</p>
+        <p>Read the card in columns and each language's personality jumps out. Python optimises for writing code quickly. C# is the balanced all-rounder with a big runtime behind it. Go chooses simplicity, fast builds and easy deployment. Rust pays for safety and speed with a harder learning curve.</p>
+        <p>Read it in rows and you see the real point: none of these are right or wrong. They're trade-offs, and each language picked a different set.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>The next time a language feels strange, don't blame the syntax. Ask which of the six choices it made differently from what you're used to. The <code>"5" + 3</code> surprise is a type-system choice. A slow first request is a how-it-runs choice. A tangle of <code>if err != nil</code> is an error-handling choice, made on purpose.</p>
+        <p>Once you see languages that way, learning a new one gets much faster. You're not starting from zero; you're filling in a card. The rest of this series takes each row of that card and goes deep, starting with why syntax is the easy part.</p>
+      </div>
+
+      <footer class="post-footer">
+        <aside class="author" aria-label="About the author">
+          <img src="../../assets/peter-avatar.jpg" alt="" width="400" height="400" loading="lazy" decoding="async">
+          <div>
+            <p class="who">Peter Isaac</p>
+            <p class="bio">Senior software engineer and tech lead. I build payment systems at Amazon from Cairo, and write here about payments, backend architecture, and distributed systems.</p>
+            <p class="links">
+              <a href="../../">about me</a>
+              <a href="https://www.linkedin.com/in/peter-isaac-8539a6120/" target="_blank" rel="noopener">linkedin<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="https://github.com/peterisaaclabeb" target="_blank" rel="noopener">github<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="../../feed.xml">rss</a>
+            </p>
+          </div>
+        </aside>
+        <p class="cta">Choosing a stack for a new project? I'm happy to talk it through.</p>
+        <ul class="actions">
+          <li><a class="btn btn-primary js-email" href="../../#contact" data-u="peter1762" data-d="gmail.com" data-subject="The ideas that shape every programming language">email me</a></li>
+          <li><a class="btn" href="../">more posts</a></li>
+        </ul>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <p>&copy; 2026 Peter Isaac</p>
+      <p><a href="../../">home</a> &middot; <a href="../">blog</a> &middot; <a href="../../feed.xml">rss</a></p>
+    </div>
+  </footer>
+  <script src="../../theme.js" defer></script>
+  <script src="../../blog.js" defer></script>
+</body>
+</html>

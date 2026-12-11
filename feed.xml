@@ -6,8 +6,15 @@
     <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
     <language>en</language>
     <atom:link href="https://peterisaaclabeb.github.io/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Fri, 11 Dec 2026 18:00:00 +0200</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 01:02:07 +0200</lastBuildDate>
     <!-- Newest first. Add an <item> for each new post. -->
+    <item>
+      <title>The ideas that shape every programming language</title>
+      <link>https://peterisaaclabeb.github.io/blog/language-concepts/</link>
+      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/language-concepts/</guid>
+      <pubDate>Sat, 12 Dec 2026 01:02:07 +0200</pubDate>
+      <description>Why does Python feel so different from C#, or Go from Rust? Six ideas explain almost all of it. A short tour before we go deep on each. Part 2 of a series on programming languages.</description>
+    </item>
     <item>
       <title>Every programming language is an answer to a complaint</title>
       <link>https://peterisaaclabeb.github.io/blog/languages-are-answers/</link>
