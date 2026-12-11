@@ -6,8 +6,15 @@
     <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
     <language>en</language>
     <atom:link href="https://peterisaaclabeb.github.io/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Thu, 10 Dec 2026 12:00:00 +0200</lastBuildDate>
+    <lastBuildDate>Fri, 11 Dec 2026 12:00:00 +0200</lastBuildDate>
     <!-- Newest first. Add an <item> for each new post. -->
+    <item>
+      <title>The outbox pattern: stop losing events</title>
+      <link>https://peterisaaclabeb.github.io/blog/outbox-pattern/</link>
+      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/outbox-pattern/</guid>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0200</pubDate>
+      <description>Saving to the database and publishing an event look like one step. They're two, and the gap between them is where events disappear. Why dual writes lose events, how the transactional outbox fixes it, and the details that bite.</description>
+    </item>
     <item>
       <title>Idempotency: how to make “try again” safe</title>
       <link>https://peterisaaclabeb.github.io/blog/idempotency/</link>
