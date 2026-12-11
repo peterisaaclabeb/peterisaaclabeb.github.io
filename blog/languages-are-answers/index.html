@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Every programming language is an answer to a complaint | Peter Isaac</title>
+  <meta name="description" content="Languages don&#x27;t appear at random. Each one exists because programmers were fed up with something. Here&#x27;s the history of programming languages and their paradigms, told as one story.">
+  <meta name="author" content="Peter Isaac">
+  <!-- DRAFT: keep out of search engines until published. Change to "index, follow, max-image-preview:large" when it goes live. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c0b09">
+  <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
+  <link rel="alternate" type="application/rss+xml" title="Peter Isaac's blog" href="../../feed.xml">
+  <link rel="canonical" href="https://peterisaaclabeb.github.io/blog/languages-are-answers/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Peter Isaac">
+  <meta property="og:title" content="Every programming language is an answer to a complaint">
+  <meta property="og:description" content="Languages don&#x27;t appear at random. Each one exists because programmers were fed up with something. Here&#x27;s the history of programming languages and their paradigms, told as one story.">
+  <meta property="og:url" content="https://peterisaaclabeb.github.io/blog/languages-are-answers/">
+  <meta property="og:image" content="https://peterisaaclabeb.github.io/assets/og/languages-are-answers.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Every programming language is an answer to a complaint, by Peter Isaac">
+  <meta property="article:author" content="Peter Isaac">
+  <meta property="article:published_time" content="2026-12-11">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Every programming language is an answer to a complaint">
+  <meta name="twitter:image" content="https://peterisaaclabeb.github.io/assets/og/languages-are-answers.png">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230c0b09'/%3E%3Cpath d='M14 20l14 12-14 12' fill='none' stroke='%23ffb340' stroke-width='6' stroke-linecap='square'/%3E%3Crect x='32' y='41' width='18' height='6' fill='%23ffb340'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../blog.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Every programming language is an answer to a complaint",
+    "description": "Languages don't appear at random. Each one exists because programmers were fed up with something. Here's the history of programming languages and their paradigms, told as one story.",
+    "datePublished": "2026-12-11",
+    "author": { "@type": "Person", "name": "Peter Isaac", "url": "https://peterisaaclabeb.github.io/" },
+    "mainEntityOfPage": "https://peterisaaclabeb.github.io/blog/languages-are-answers/",
+    "image": "https://peterisaaclabeb.github.io/assets/og/languages-are-answers.png"
+  }
+  </script>
+</head>
+<body class="blog-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="crt" aria-hidden="true"></div>
+
+  <header class="tmux">
+    <div class="wrap bar">
+      <a class="session" href="../../"><span class="sr-only">Peter Isaac, home</span><span aria-hidden="true">peter</span></a>
+      <nav class="nav" aria-label="Main">
+        <ul class="windows">
+          <li><a href="../../"><span class="n" aria-hidden="true">0:</span>home</a></li>
+          <li><a href="../" aria-current="true"><span class="n" aria-hidden="true">8:</span>blog</a></li>
+        </ul>
+      </nav>
+      <div class="bar-right">
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label" aria-hidden="true">theme</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="blog-main" tabindex="-1">
+    <article class="blog-wrap">
+      <p class="crumb"><a href="../"><span class="ps" aria-hidden="true">$</span>cd ../blog</a></p>
+
+      <p class="draft-banner" role="note"><strong>Draft.</strong> Not published yet: hidden from search engines and not linked from the live site.</p>
+
+      <header class="post-header">
+        <h1>Every programming language is an answer to a complaint</h1>
+        <p class="lede">Languages don&#x27;t appear at random. Each one exists because programmers were fed up with something. Here&#x27;s the history of programming languages and their paradigms, told as one story.</p>
+        <p class="post-meta">
+          <span>Peter Isaac</span>
+          <time datetime="2026-12-11">Dec 11, 2026</time>
+          <span>19 min read</span>
+          <span class="badge draft">draft</span>
+        </p>
+      </header>
+
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#machine">Talking to the machine</a></li>
+          <li><a href="#first-languages">The first real languages</a></li>
+          <li><a href="#structured">Structured programming and C</a></li>
+          <li><a href="#objects">Objects: taming big programs</a></li>
+          <li><a href="#scripting">Scripting and the web</a></li>
+          <li><a href="#functional">Functional ideas come back</a></li>
+          <li><a href="#safety">Safety and simplicity</a></li>
+          <li><a href="#paradigms">The paradigms side by side</a></li>
+          <li><a href="#multi-paradigm">The twist: everything is multi-paradigm</a></li>
+          <li><a href="#takeaways">What to take away</a></li>
+          <li><a href="#whats-next">What's next</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's a tiny job: add up the prices in a shopping cart. The prices are whole cents, because floating-point numbers and money don't mix. Here's the same job five times.</p>
+        <p>In assembly (simplified x86-64, and it assumes the cart isn't empty):</p>
+        <pre><code>    xor  rax, rax       <span class="c">; total = 0</span>
+next:
+    add  rax, [rsi]     <span class="c">; total += the price rsi points at</span>
+    add  rsi, 8         <span class="c">; move to the next price</span>
+    dec  rcx            <span class="c">; one fewer price left</span>
+    jnz  next           <span class="c">; loop until none are left</span></code></pre>
+        <p>In C:</p>
+        <pre><code><span class="k">long</span> sum(<span class="k">const long</span> prices[], <span class="k">int</span> n) {
+    <span class="k">long</span> total = 0;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++)
+        total += prices[i];
+    <span class="k">return</span> total;
+}</code></pre>
+        <p>In Java:</p>
+        <pre><code><span class="k">class</span> Cart {
+    <span class="k">private final</span> List&lt;Long&gt; prices = <span class="k">new</span> ArrayList&lt;&gt;();
+
+    <span class="k">long</span> total() {
+        <span class="k">long</span> total = 0;
+        <span class="k">for</span> (<span class="k">long</span> p : prices) total += p;
+        <span class="k">return</span> total;
+    }
+}</code></pre>
+        <p>In Python:</p>
+        <pre><code>total = sum(prices)</code></pre>
+        <p>And in SQL:</p>
+        <pre><code><span class="k">SELECT</span> SUM(price_cents) <span class="k">FROM</span> cart_items <span class="k">WHERE</span> cart_id = 42;</code></pre>
+        <p>Same job, five very different ways of thinking. The assembly moves numbers between registers (tiny storage slots inside the CPU). The C version describes a loop, step by step. The Java version first decides <em>who owns</em> the prices: a <code>Cart</code> object. The Python version just says &ldquo;sum them&rdquo;. And the SQL version doesn't describe any steps at all. It describes the answer it wants and lets the database figure out how.</p>
+        <p>None of these differences are random. Each language was built by people who were fed up with something, and each one is an answer to a complaint. If you read the history that way, as a chain of complaints and answers, two topics that are usually taught separately turn into one story: the <em>history</em> of programming languages and the <em>paradigms</em> (the big styles of programming, like object-oriented or functional). That's what this post is.</p>
+
+        <aside class="callout series" aria-label="Series: programming languages">
+          <p><strong>Series: programming languages</strong></p>
+          <ol>
+            <li><strong>Every language is an answer to a complaint</strong> (you are here)</li>
+            <li><a href="../language-concepts/">The ideas that shape every language</a></li>
+            <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a></li>
+            <li><a href="../type-systems/">Type systems</a></li>
+            <li><a href="../how-code-runs/">How your code actually runs</a></li>
+            <li><a href="../memory-management/">Memory management</a></li>
+            <li><a href="../concurrency-models/">Concurrency models</a></li>
+            <li><a href="../error-handling/">Error handling</a></li>
+            <li><a href="../choosing-a-language/">How to choose a language</a></li>
+          </ol>
+        </aside>
+
+        <p>This is part 1 of a series on programming languages. It covers about seventy years, so it's the long one. Here's the whole story on one page before we walk through it:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 426" role="img" aria-labelledby="l1-title l1-desc">
+            <title id="l1-title">A timeline of complaints and the languages that answered them</title>
+            <desc id="l1-desc">1950s: machine code is unreadable, answered by Fortran, COBOL and Lisp. 1970s: goto spaghetti and no portability, answered by C. 1980s: big programs get unmanageable, answered by Smalltalk and C++. 1990s: C++ is unsafe and not portable, answered by Java and C#; too much ceremony to get going, answered by Perl, Python and JavaScript. 2000s: shared state breaks on multicore, answered by functional ideas. 2009: C++ too complex and slow to build, answered by Go. 2010s: memory bugs and null crashes, answered by Rust, Swift and Kotlin; big JavaScript apps break, answered by TypeScript.</desc>
+            <defs>
+              <marker id="l1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-dim" x="20" y="24">when</text>
+            <text class="t t-dim" x="235" y="24" text-anchor="middle">the complaint</text>
+            <text class="t t-dim" x="520" y="24" text-anchor="middle">the answer</text>
+
+            <text class="t t-dim" x="20" y="64">1950s</text>
+            <rect class="box" x="80" y="44" width="310" height="30" rx="3"/><text class="t" x="235" y="64" text-anchor="middle">machine code is unreadable</text>
+            <line class="ln" x1="390" y1="59" x2="418" y2="59" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="44" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="64" text-anchor="middle">Fortran, COBOL, Lisp</text>
+
+            <text class="t t-dim" x="20" y="106">1970s</text>
+            <rect class="box" x="80" y="86" width="310" height="30" rx="3"/><text class="t" x="235" y="106" text-anchor="middle">goto spaghetti, no portability</text>
+            <line class="ln" x1="390" y1="101" x2="418" y2="101" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="86" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="106" text-anchor="middle">C</text>
+
+            <text class="t t-dim" x="20" y="148">1980s</text>
+            <rect class="box" x="80" y="128" width="310" height="30" rx="3"/><text class="t" x="235" y="148" text-anchor="middle">big programs get unmanageable</text>
+            <line class="ln" x1="390" y1="143" x2="418" y2="143" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="128" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="148" text-anchor="middle">Smalltalk, C++</text>
+
+            <text class="t t-dim" x="20" y="190">1990s</text>
+            <rect class="box" x="80" y="170" width="310" height="30" rx="3"/><text class="t" x="235" y="190" text-anchor="middle">C++ is unsafe and not portable</text>
+            <line class="ln" x1="390" y1="185" x2="418" y2="185" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="170" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="190" text-anchor="middle">Java, then C#</text>
+
+            <text class="t t-dim" x="20" y="232">1990s</text>
+            <rect class="box" x="80" y="212" width="310" height="30" rx="3"/><text class="t" x="235" y="232" text-anchor="middle">too much ceremony to get going</text>
+            <line class="ln" x1="390" y1="227" x2="418" y2="227" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="212" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="232" text-anchor="middle">Perl, Python, JS</text>
+
+            <text class="t t-dim" x="20" y="274">2000s</text>
+            <rect class="box" x="80" y="254" width="310" height="30" rx="3"/><text class="t" x="235" y="274" text-anchor="middle">shared state breaks on multicore</text>
+            <line class="ln" x1="390" y1="269" x2="418" y2="269" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="254" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="274" text-anchor="middle">functional ideas</text>
+
+            <text class="t t-dim" x="20" y="316">2009</text>
+            <rect class="box" x="80" y="296" width="310" height="30" rx="3"/><text class="t" x="235" y="316" text-anchor="middle">C++ too complex, slow to build</text>
+            <line class="ln" x1="390" y1="311" x2="418" y2="311" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="296" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="316" text-anchor="middle">Go</text>
+
+            <text class="t t-dim" x="20" y="358">2010s</text>
+            <rect class="box" x="80" y="338" width="310" height="30" rx="3"/><text class="t" x="235" y="358" text-anchor="middle">memory bugs and null crashes</text>
+            <line class="ln" x1="390" y1="353" x2="418" y2="353" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="338" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="358" text-anchor="middle">Rust, Swift, Kotlin</text>
+
+            <text class="t t-dim" x="20" y="400">2010s</text>
+            <rect class="box" x="80" y="380" width="310" height="30" rx="3"/><text class="t" x="235" y="400" text-anchor="middle">big JavaScript apps break</text>
+            <line class="ln" x1="390" y1="395" x2="418" y2="395" marker-end="url(#l1-arrow)"/>
+            <rect class="box box-hi" x="420" y="380" width="200" height="30" rx="3"/><text class="t t-amber" x="520" y="400" text-anchor="middle">TypeScript</text>
+          </svg>
+          <figcaption>Seventy years, one pattern: somebody gets fed up, and a new language appears.</figcaption>
+        </figure>
+
+        <h2 id="machine">Talking to the machine</h2>
+        <p>The first computers, in the 1940s, didn't have programming languages. You programmed them in <strong>machine code</strong>: the raw numbers the processor understands, where one number might mean &ldquo;add&rdquo; and the next one means &ldquo;the value at memory address 214&rdquo;.</p>
+        <p>The first complaint is easy to guess: <em>nobody can read this</em>. A page of numbers tells you nothing, and one wrong digit breaks everything.</p>
+        <p>The answer, around 1950, was <strong>assembly language</strong>. Instead of numbers you write short names, like <code>add</code>, <code>mov</code> and <code>jnz</code> (&ldquo;jump if not zero&rdquo;), and a program called an <em>assembler</em> translates them into machine code. That's the first snippet at the top of this post. It's a big step up, but you still think in registers, memory addresses and byte sizes, one hardware instruction at a time.</p>
+        <p>And it has a second problem. Assembly is tied to one processor family. A program written for one machine had to be rewritten, by hand, for the next.</p>
+        <p>So by the mid-1950s the complaint had two parts: <em>this is too hard to read and write</em>, and <em>it only works on one machine</em>. The next answer had to fix both.</p>
+
+        <h2 id="first-languages">The first real languages</h2>
+        <p>The fix was the <strong>high-level language</strong>: you write something closer to how people think, and a program called a <em>compiler</em> translates it into machine code for whichever machine you're on. Three early ones appeared within a few years of each other, answering three different groups of people.</p>
+        <p><strong>Fortran (1957)</strong> was for scientists and engineers. It came from a team at IBM led by John Backus, and its name is short for &ldquo;formula translation&rdquo;. The complaint it answered: <em>I want to write equations, not register moves</em>. You could write something like <code>X = (A + B) * C</code> and the compiler produced fast machine code. Many people doubted a compiler could match a skilled human writing assembly; Fortran proved it could get close. It's still used for heavy numerical work today.</p>
+        <p><strong>COBOL (1959)</strong> was for business. It was designed by a committee, building on earlier work by Grace Hopper, who had argued that programs should be written in something like English. The complaint: <em>business people work with records, money and reports, not equations</em>. COBOL reads almost like sentences (<code>ADD TAX TO TOTAL</code>) and is good at describing structured records. A surprising amount of the world's banking and government software still runs on it.</p>
+        <p><strong>Lisp (1958)</strong> came from John McCarthy at MIT, and it was an answer to a different kind of complaint: <em>I want to work with ideas and symbols, not just numbers</em>. Lisp treats code as data (a Lisp program is written as nested lists, which other Lisp code can read and build), and it pioneered ideas that took decades to go mainstream, like automatic memory management (garbage collection) and functions that you can pass around like any other value.</p>
+        <p>Here's why these three matter so much: they're the first big split in how people think about programming, and the split is still with us.</p>
+        <ul>
+          <li>Fortran is the ancestor of the &ldquo;tell the machine what to do, fast&rdquo; tradition.</li>
+          <li>COBOL is the ancestor of &ldquo;model the business data clearly&rdquo;.</li>
+          <li>Lisp is the ancestor of &ldquo;programming is about ideas, the machine is a detail&rdquo;.</li>
+        </ul>
+        <p>Most arguments developers have today about languages are still versions of these three points of view.</p>
+
+        <h2 id="structured">Structured programming and C</h2>
+        <p>By the 1960s, programs had grown much bigger, and a new complaint appeared: <em>I can't follow what this program does</em>.</p>
+        <p>A big reason was <code>goto</code>, an instruction that jumps to any other line in the program. It's how assembly works, and early high-level languages kept it. Used freely, it produces what people called &ldquo;spaghetti code&rdquo;: to understand any line, you have to know every place that might jump to it.</p>
+        <p>In 1968 Edsger Dijkstra published a short letter, famously titled &ldquo;Go To Statement Considered Harmful&rdquo;. His argument, roughly: the more <code>goto</code>s a program has, the harder it is to connect the text you read to what actually happens when it runs. The answer that grew around this became known as <strong>structured programming</strong>: build programs from a few simple shapes (do this then that, <code>if</code>/<code>else</code>, loops, and functions with one way in) and you can understand each piece on its own. It's so normal today that it's hard to believe it was once controversial.</p>
+        <p>Then, around 1972, came <strong>C</strong>, created by Dennis Ritchie at Bell Labs. The complaint behind C was practical: the team was building an operating system, Unix, and writing it in assembly meant it was stuck on one machine. C was low-level enough to write an operating system in, but high-level enough to be structured and readable. In 1973 much of Unix was rewritten in C, and that's what let Unix move to other machines.</p>
+        <p>C became the foundation that much of computing still stands on, for a few reasons:</p>
+        <ul>
+          <li><strong>It's close to the hardware without being tied to it.</strong> There's a C compiler for practically every processor.</li>
+          <li><strong>Operating systems are written in it.</strong> Unix, and later Linux and large parts of Windows and macOS. So every other language eventually needs to talk to C.</li>
+          <li><strong>Its syntax spread everywhere.</strong> Curly braces, <code>for (i = 0; i &lt; n; i++)</code>, <code>==</code> for comparison: C++, Java, C#, JavaScript, Go and many others borrowed them. (Syntax is the shallow part of a language, as <a href="../syntax-vs-semantics/">part 3</a> argues, but it's the part you see first.)</li>
+        </ul>
+        <p>But C answers its complaints by trusting you completely. It lets you read past the end of an array, use memory after you've freed it, or treat any number as an address. That trust is why C is fast, and it's also why many security bugs over the decades came from C code. Hold on to that; it's the complaint behind half the modern languages at the end of this story.</p>
+
+        <h2 id="objects">Objects: taming big programs</h2>
+        <p>Structured programming helped you understand one function. But as programs grew to hundreds of thousands of lines, the next complaint was: <em>everything can touch everything</em>. Any function could change any piece of data, so changing one part of the program broke something far away.</p>
+        <p>The answer was <strong>object-oriented programming</strong> (OOP): bundle data together with the functions that are allowed to change it, and hide the data from everyone else. That bundle is an <em>object</em>. The <code>Cart</code> at the top is one: its prices are <code>private</code>, and the only way to get a total is to ask the cart.</p>
+        <p>The ideas came first from <strong>Simula</strong>, built in Norway in the 1960s by Ole-Johan Dahl and Kristen Nygaard for writing simulations. If you simulate ships in a harbour, it's natural to have a &ldquo;ship&rdquo; with its own data and behaviour, and Simula introduced classes and objects to express that. In the 1970s, <strong>Smalltalk</strong>, from Xerox PARC, pushed the idea all the way: in Smalltalk everything is an object, even numbers, and objects work by sending each other messages.</p>
+        <p>OOP went mainstream through C. <strong>C++</strong>, created by Bjarne Stroustrup at Bell Labs and released commercially in 1985, added classes to C. It promised: keep C's speed and its huge existing codebase, and get objects on top. It worked: C++ became the language for big, performance-heavy software like games, browsers and databases. But it kept all of C's danger, and kept adding features until it became famous for being hard to learn completely.</p>
+        <p>That gave us the next complaint: <em>C++ is too dangerous, and my program only runs on the machine I compiled it for</em>. <strong>Java (1995)</strong>, from Sun Microsystems, was the answer. Java code compiles to <em>bytecode</em>, an instruction set for an imaginary computer called the Java Virtual Machine (JVM). (Compilers, interpreters and virtual machines are <a href="../how-code-runs/">part 5</a>.) Any real machine with a JVM can run it, which gave Java its famous slogan, &ldquo;write once, run anywhere&rdquo;. Java also took away the most dangerous parts of C++: no raw memory addresses, and a garbage collector that frees memory for you (that's the Lisp idea, coming back). The cost: a little speed and a lot of ceremony (more on that in a moment).</p>
+        <p><strong>C# (announced in 2000)</strong> was Microsoft's answer to the same complaint, on its own .NET platform. It looked a lot like Java at first, then went its own way.</p>
+        <p>OOP genuinely helps large teams: clear boundaries, a place for every piece of data. Where it hurts is when everything <em>must</em> be an object. Some problems are just &ldquo;take this data, transform it, return it&rdquo;, and forcing them into classes gives you code where the real logic is buried under layers of structure.</p>
+
+        <h2 id="scripting">Scripting and the web</h2>
+        <p>Meanwhile, a different group of people had a different complaint. They wanted to rename a thousand files, pull numbers out of a log, or put a form on a web page. For them, compiled languages meant writing a class, declaring every type, compiling, fixing errors, and compiling again, all for a twenty-line job.</p>
+        <p>Their complaint: <em>my time is more expensive than the computer's time</em>. Early computers were precious and people adapted to them. By the late 1980s computers were cheap, and developers were the expensive part. The answer was the <strong>scripting language</strong>: no separate compile step, no type declarations, run it straight away, and a big standard library for everyday jobs.</p>
+        <ul>
+          <li><strong>Perl (1987)</strong>, by Larry Wall, was built for processing text and became the glue of early web servers and system administration.</li>
+          <li><strong>Python (1991)</strong>, by Guido van Rossum, focused on being readable. That <code>total = sum(prices)</code> at the top is very Python: say what you mean in as few words as possible.</li>
+          <li><strong>JavaScript (1995)</strong> was created by Brendan Eich at Netscape, in a famous rush, so web pages could react to the user without asking the server. It became the one language every browser runs.</li>
+          <li><strong>PHP</strong> and <strong>Ruby</strong> both appeared in the mid-1990s. PHP made it easy to mix code into web pages. Ruby focused on making programmers happy, and its Rails framework later showed how fast a small team could build a web app.</li>
+        </ul>
+        <p>Here's the difference in ceremony, for a program that only prints one word. Java, before newer versions trimmed this down:</p>
+        <pre><code><span class="k">public class</span> Hello {
+    <span class="k">public static void</span> main(String[] args) {
+        System.out.println(<span class="s">"hello"</span>);
+    }
+}</code></pre>
+        <p>Python:</p>
+        <pre><code>print(<span class="s">"hello"</span>)</code></pre>
+        <p>The price of this freedom showed up later. Without declared types, a lot of mistakes only appear when that exact line runs, sometimes in production. Small scripts became big applications, and big applications written this way got hard to change safely. Remember that one too; it comes back.</p>
+
+        <h2 id="functional">Functional ideas come back</h2>
+        <p>Remember Lisp, the &ldquo;ideas&rdquo; language from 1958? Its tradition never went away. In the 1970s Robin Milner and colleagues created <strong>ML</strong>, a language with strong types that the compiler could mostly figure out on its own. In 1990 a committee of researchers released <strong>Haskell</strong>, which pushed the ideas furthest. These are <strong>functional languages</strong>, and their core idea is simple to state: build programs out of functions that take inputs and return outputs, without changing anything along the way. Data doesn't get modified; you make new data from old data.</p>
+        <p>For decades this was mostly academic. Then, in the 2000s, the hardware changed. Processors stopped getting much faster each year, and instead got more <em>cores</em>: several processors on one chip, running at the same time. Programs would no longer get faster for free; to use the new chips, they'd have to do several things at once.</p>
+        <p>And doing several things at once runs straight into the problem of <strong>shared mutable state</strong>: data that more than one thread can change. Two threads updating the same total at once can lose an update, and those bugs are rare and miserable to reproduce. The new complaint: <em>my program has to run on many cores, and shared data that changes is a minefield</em>.</p>
+        <p>Functional programming had the answer all along. If data never changes, two threads can read it safely at the same time. So the mainstream languages borrowed the ideas. Here's &ldquo;sum the paid orders&rdquo; in three of them, all written in a functional style:</p>
+        <pre><code><span class="c">// Java (streams, added in Java 8, 2014)</span>
+<span class="k">long</span> total = orders.stream()
+        .filter(Order::paid)
+        .mapToLong(Order::amount)
+        .sum();
+
+<span class="c">// C# (LINQ, added in C# 3, 2007)</span>
+<span class="k">long</span> total = orders.Where(o =&gt; o.Paid).Sum(o =&gt; o.Amount);
+
+<span class="c">// JavaScript</span>
+<span class="k">const</span> total = orders.filter(o =&gt; o.paid).reduce((sum, o) =&gt; sum + o.amount, 0);</code></pre>
+        <p>No loop variable, no total updated step by step: just a pipeline of keep the paid ones, take their amounts, add them up. Functions like <code>filter</code>, <code>map</code> and <code>reduce</code>, and <em>lambdas</em> (small unnamed functions like <code>o =&gt; o.paid</code>), are straight out of the Lisp and ML tradition. If you've used them, you've written functional code.</p>
+        <p>The honest downside: pushed too far, functional code can get dense and abstract, and some problems (a game loop, a device driver) really are about changing state step by step. The lasting win wasn't &ldquo;everyone writes Haskell&rdquo;. It was &ldquo;everyone learned to avoid changing shared data unless they have to&rdquo;. That topic gets its own post in <a href="../concurrency-models/">part 7</a>.</p>
+
+        <h2 id="safety">Safety and simplicity</h2>
+        <p>The languages of the last fifteen years or so mostly answer complaints we've already met.</p>
+        <p><strong>Complaint: C++ is too complex, and big projects take forever to build.</strong> <strong>Go (2009)</strong> came out of Google, designed by Robert Griesemer, Rob Pike and Ken Thompson (one of the creators of Unix). Its answer is deliberate simplicity: a small language you can learn in a short time, very fast compilation, garbage collection, and lightweight built-in tools for running many tasks at once.</p>
+        <p><strong>Complaint: C and C++ are fast, but memory bugs cause crashes and security holes.</strong> <strong>Rust</strong> began as Graydon Hoare's side project, was then backed by Mozilla, and reached version 1.0 in 2015. Its answer is something new: the compiler tracks who owns each piece of memory and refuses to compile code that could use memory after it's freed, or change data while another thread is reading it. You get C-like speed without a garbage collector, and a whole class of bugs becomes a compile error. The price is a famously strict compiler. (How languages free memory, and why it matters, is <a href="../memory-management/">part 6</a>.)</p>
+        <p><strong>Complaint: null.</strong> In most older languages, any reference to an object can secretly be <code>null</code> (&ldquo;nothing&rdquo;), and using it crashes the program. Tony Hoare, who introduced null references in the 1960s, later called them his &ldquo;billion-dollar mistake&rdquo;, because of how much damage the crashes have caused. The modern answer is to put &ldquo;might be missing&rdquo; into the type itself. Here's Kotlin:</p>
+        <pre><code><span class="k">val</span> name: String = <span class="s">"Peter"</span>    <span class="c">// can never be null</span>
+<span class="c">// val oops: String = null     // won't compile</span>
+<span class="k">val</span> nick: String? = <span class="k">null</span>      <span class="c">// the ? says: might be missing</span>
+println(nick?.length)          <span class="c">// prints "null" instead of crashing</span></code></pre>
+        <p><strong>Kotlin</strong> (1.0 in 2016, from JetBrains) runs on the JVM and answers &ldquo;Java is too verbose and null is everywhere&rdquo;. Google later made it a first-class language for Android. <strong>Swift (2014)</strong> is Apple's answer to the same complaints about Objective-C, its older language for iPhone and Mac apps.</p>
+        <p><strong>Complaint: big JavaScript apps break.</strong> Remember the price of scripting? <strong>TypeScript (2012)</strong>, from Microsoft, is JavaScript plus optional types. It's a superset of JavaScript (valid JavaScript is valid TypeScript syntax), so teams could adopt it file by file, and the compiler catches the typos and wrong-shape mistakes before the code runs. (Types get the full treatment in <a href="../type-systems/">part 4</a>.)</p>
+        <p>Notice the pattern. None of these languages invented much from scratch. Garbage collection is from Lisp, many of the type ideas are from ML, the syntax is from C. What's new is the <em>combination</em>, chosen to answer a specific complaint. Here's how some of those borrowings connect:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 250" role="img" aria-labelledby="l2-title l2-desc">
+            <title id="l2-title">A simple family tree of influence between languages</title>
+            <desc id="l2-desc">C leads to C++ and to Go. C++ leads to Java. Java leads to C# and Kotlin. Separately, ML leads to F# and Rust, Lisp leads to Clojure, and JavaScript leads to TypeScript.</desc>
+            <defs>
+              <marker id="l2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box box-hi" x="40" y="20" width="90" height="30" rx="3"/><text class="t t-amber" x="85" y="40" text-anchor="middle">C</text>
+            <line class="ln" x1="85" y1="50" x2="85" y2="78" marker-end="url(#l2-arrow)"/>
+            <line class="ln" x1="120" y1="50" x2="228" y2="80" marker-end="url(#l2-arrow)"/>
+            <rect class="box" x="40" y="80" width="90" height="30" rx="3"/><text class="t" x="85" y="100" text-anchor="middle">C++</text>
+            <rect class="box" x="200" y="80" width="90" height="30" rx="3"/><text class="t" x="245" y="100" text-anchor="middle">Go</text>
+            <line class="ln" x1="85" y1="110" x2="85" y2="138" marker-end="url(#l2-arrow)"/>
+            <rect class="box" x="40" y="140" width="90" height="30" rx="3"/><text class="t" x="85" y="160" text-anchor="middle">Java</text>
+            <line class="ln" x1="85" y1="170" x2="85" y2="198" marker-end="url(#l2-arrow)"/>
+            <line class="ln" x1="120" y1="170" x2="228" y2="200" marker-end="url(#l2-arrow)"/>
+            <rect class="box" x="40" y="200" width="90" height="30" rx="3"/><text class="t" x="85" y="220" text-anchor="middle">C#</text>
+            <rect class="box" x="200" y="200" width="90" height="30" rx="3"/><text class="t" x="245" y="220" text-anchor="middle">Kotlin</text>
+
+            <line class="sep" x1="330" y1="10" x2="330" y2="240"/>
+
+            <rect class="box box-hi" x="360" y="50" width="110" height="30" rx="3"/><text class="t t-amber" x="415" y="70" text-anchor="middle">ML</text>
+            <line class="ln" x1="470" y1="60" x2="508" y2="37" marker-end="url(#l2-arrow)"/>
+            <line class="ln" x1="470" y1="70" x2="508" y2="93" marker-end="url(#l2-arrow)"/>
+            <rect class="box" x="510" y="20" width="110" height="30" rx="3"/><text class="t" x="565" y="40" text-anchor="middle">F#</text>
+            <rect class="box" x="510" y="80" width="110" height="30" rx="3"/><text class="t" x="565" y="100" text-anchor="middle">Rust</text>
+
+            <rect class="box box-hi" x="360" y="140" width="110" height="30" rx="3"/><text class="t t-amber" x="415" y="160" text-anchor="middle">Lisp</text>
+            <line class="ln" x1="470" y1="155" x2="508" y2="155" marker-end="url(#l2-arrow)"/>
+            <rect class="box" x="510" y="140" width="110" height="30" rx="3"/><text class="t" x="565" y="160" text-anchor="middle">Clojure</text>
+
+            <rect class="box box-hi" x="360" y="200" width="110" height="30" rx="3"/><text class="t t-amber" x="415" y="220" text-anchor="middle">JavaScript</text>
+            <line class="ln" x1="470" y1="215" x2="508" y2="215" marker-end="url(#l2-arrow)"/>
+            <rect class="box" x="510" y="200" width="110" height="30" rx="3"/><text class="t" x="565" y="220" text-anchor="middle">TypeScript</text>
+          </svg>
+          <figcaption>Only a few well-known lines of influence. The real picture is a tangled web: most languages borrow from many parents.</figcaption>
+        </figure>
+
+        <h2 id="paradigms">The paradigms side by side</h2>
+        <p>Step back from the dates and the story has produced a handful of big styles, or <strong>paradigms</strong>. A paradigm is a way of thinking about what a program <em>is</em>. Here's the same small problem, &ldquo;total of the paid orders&rdquo;, in each one.</p>
+
+        <h3>Imperative: a list of steps</h3>
+        <p>You tell the computer what to do, in order, changing variables as you go. This is the Fortran and C tradition.</p>
+        <pre><code><span class="k">long</span> total = 0;
+<span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++)
+    <span class="k">if</span> (orders[i].paid)
+        total += orders[i].amount;</code></pre>
+
+        <h3>Object-oriented: things that own their data</h3>
+        <p>You decide which object is responsible, and ask it. This is the Simula, Smalltalk and Java tradition.</p>
+        <pre><code><span class="k">record</span> Order(<span class="k">long</span> amount, <span class="k">boolean</span> paid) {}
+
+<span class="k">class</span> Orders {
+    <span class="k">private final</span> List&lt;Order&gt; orders;
+    Orders(List&lt;Order&gt; orders) { <span class="k">this</span>.orders = orders; }
+
+    <span class="k">long</span> paidTotal() {
+        <span class="k">long</span> total = 0;
+        <span class="k">for</span> (Order o : orders)
+            <span class="k">if</span> (o.paid()) total += o.amount();
+        <span class="k">return</span> total;
+    }
+}</code></pre>
+        <p>Inside the method it's still imperative. The difference is in the <em>shape</em>: the data is private, and callers just say <code>orders.paidTotal()</code>.</p>
+
+        <h3>Functional: transform values, don't change them</h3>
+        <p>You describe the result as a function of the input. This is the Lisp, ML and Haskell tradition. In Haskell:</p>
+        <pre><code><span class="k">data</span> Order = Order { amount :: Integer, paid :: Bool }
+
+paidTotal :: [Order] -&gt; Integer
+paidTotal orders = sum [amount o | o &lt;- orders, paid o]</code></pre>
+        <p>Read the last line as &ldquo;the sum of the amount of each order <code>o</code>, for every <code>o</code> in the list that is paid&rdquo;. Nothing is updated. There's no <code>total</code> variable at all.</p>
+
+        <h3>Declarative: describe the answer, not the steps</h3>
+        <p>You state what you want and let the system decide how. SQL is the classic example, and HTML, CSS and most configuration files work the same way.</p>
+        <pre><code><span class="k">SELECT</span> SUM(amount) <span class="k">FROM</span> orders <span class="k">WHERE</span> paid = <span class="k">TRUE</span>;</code></pre>
+        <p>You didn't say whether to use an index, scan the table, or split the work across cores. The database decides.</p>
+
+        <h3>Logic: facts, rules, and questions</h3>
+        <p>The least common one, but worth knowing it exists. In <strong>Prolog</strong>, from the early 1970s, you write down facts and rules, then ask questions, and the language searches for answers.</p>
+        <pre><code>order(1, 1999, paid).
+order(2,  500, unpaid).
+order(3, 1250, paid).
+
+paid_total(Total) :-
+    findall(A, order(_, A, paid), Amounts),
+    sum_list(Amounts, Total).
+
+<span class="c">% ?- paid_total(T).   gives  T = 3249</span></code></pre>
+        <p>It shines for rule engines and puzzles, where &ldquo;find something that satisfies these conditions&rdquo; is the natural way to describe the problem.</p>
+
+        <h3>What each one is good and bad at</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Paradigm</th><th scope="col">You describe</th><th scope="col">Optimises for</th><th scope="col">Hurts when</th></tr></thead>
+            <tbody>
+              <tr><td>Imperative</td><td>Steps, in order</td><td>Control and speed</td><td>The program gets big and state is everywhere</td></tr>
+              <tr><td>Object-oriented</td><td>Things and their responsibilities</td><td>Big codebases, clear boundaries</td><td>Everything is forced into classes</td></tr>
+              <tr><td>Functional</td><td>Transformations of values</td><td>Correctness, safe concurrency, testing</td><td>The problem really is about changing state</td></tr>
+              <tr><td>Declarative</td><td>The result you want</td><td>Saying a lot in very little code</td><td>You need control over <em>how</em> it runs</td></tr>
+              <tr><td>Logic</td><td>Facts and rules</td><td>Search and rule-heavy problems</td><td>Performance is hard to predict</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="multi-paradigm">The twist: everything is multi-paradigm</h2>
+        <p>Here's what makes the &ldquo;which paradigm is best?&rdquo; argument a bit silly: almost every popular language today supports several of them.</p>
+        <ul>
+          <li><strong>Java</strong> started strictly object-oriented and now has lambdas, streams and records (simple immutable data classes).</li>
+          <li><strong>C#</strong> has classes, but also lambdas, LINQ, records and pattern matching.</li>
+          <li><strong>Python</strong> lets you write plain scripts, classes, or <code>map</code>/<code>filter</code> pipelines, and mix all three in one file.</li>
+          <li><strong>JavaScript</strong> has had first-class functions from the start (the language's design borrowed from Scheme, a Lisp) and got classes later.</li>
+          <li><strong>Rust</strong> and <strong>Kotlin</strong> were designed from day one to mix imperative, object-style and functional code.</li>
+        </ul>
+        <p>So the paradigm isn't really a property of the language anymore. It's a property of each piece of code you write. My take: the useful question isn't &ldquo;is this an OOP language or a functional language?&rdquo; but <strong>&ldquo;which style fits this part of my code?&rdquo;</strong></p>
+        <p>In one typical backend service you might reasonably use all of them:</p>
+        <ul>
+          <li>Objects for the main things your business cares about, like <code>Order</code> and <code>Customer</code>, so their rules live in one place.</li>
+          <li>Functional pipelines for transforming data: filter, map, group, total.</li>
+          <li>Plain imperative code for a tight loop that has to be fast, or a workflow that reads best as steps.</li>
+          <li>Declarative SQL for queries, and declarative config for deployment.</li>
+        </ul>
+
+        <h2 id="takeaways">What to take away</h2>
+        <div class="callout">
+          <ul>
+            <li><strong>When you meet a new language, ask what it was complaining about.</strong> Go hates complexity, Rust hates memory bugs, Python hates ceremony. Once you know the complaint, the design choices stop looking strange.</li>
+            <li><strong>Every answer has a price.</strong> C's speed costs safety, Java's safety costs ceremony, Python's speed of writing costs speed of running, Rust's safety costs a steep learning curve. There's no free option.</li>
+            <li><strong>Old ideas keep coming back.</strong> Garbage collection, lambdas and type inference were all decades old before they went mainstream. Learning one &ldquo;academic&rdquo; language is a preview of features your everyday language will get.</li>
+            <li><strong>Pick the style per problem, not per project.</strong> Objects for things with rules, functions for transforming data, declarations for queries and config.</li>
+            <li><strong>Know your language's family.</strong> If you know Java, C# and Kotlin will feel familiar. If you know JavaScript, TypeScript is a small step. Learning across families (say, Java to Haskell) teaches you more.</li>
+          </ul>
+        </div>
+
+        <h2 id="whats-next">What's next</h2>
+        <p>This post was the story. But it raises a question: why do languages <em>feel</em> so different, even when they can all compute the same things? The answer is a small set of ideas every language must decide on: syntax versus meaning, types, how code actually runs, who manages memory, how to do many things at once, and what happens when things fail.</p>
+        <p><a href="../language-concepts/">Part 2</a> is a short tour of those ideas, with one section each, and parts 3 to 8 go deep on each one. And if you're here because you have to pick a language for a real project, <a href="../choosing-a-language/">part 9</a> puts it all together into a practical way to choose.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>It's tempting to see the history of programming languages as a march toward the one right language. It isn't. It's a long conversation where each generation fixes what annoyed the last one and creates something new to be annoyed about. C fixed assembly and gave us memory bugs. Java fixed memory bugs and gave us ceremony. Python fixed ceremony and gave us runtime surprises. TypeScript and Rust are fixing those right now, and someone is surely already annoyed by them.</p>
+        <p>That's not a failure. It's how the field learns. And once you see each language as an answer to a complaint, you stop asking which one is best, and start asking the better question: which complaint do I have?</p>
+      </div>
+
+      <footer class="post-footer">
+        <aside class="author" aria-label="About the author">
+          <img src="../../assets/peter-avatar.jpg" alt="" width="400" height="400" loading="lazy" decoding="async">
+          <div>
+            <p class="who">Peter Isaac</p>
+            <p class="bio">Senior software engineer and tech lead. I build payment systems at Amazon from Cairo, and write here about payments, backend architecture, and distributed systems.</p>
+            <p class="links">
+              <a href="../../">about me</a>
+              <a href="https://www.linkedin.com/in/peter-isaac-8539a6120/" target="_blank" rel="noopener">linkedin<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="https://github.com/peterisaaclabeb" target="_blank" rel="noopener">github<span class="sr-only"> (opens in a new tab)</span></a>
+              <a href="../../feed.xml">rss</a>
+            </p>
+          </div>
+        </aside>
+        <p class="cta">Choosing a stack for a new project? I&rsquo;m happy to talk it through.</p>
+        <ul class="actions">
+          <li><a class="btn btn-primary js-email" href="../../#contact" data-u="peter1762" data-d="gmail.com" data-subject="Every programming language is an answer to a complaint">email me</a></li>
+          <li><a class="btn" href="../">more posts</a></li>
+        </ul>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <p>&copy; 2026 Peter Isaac</p>
+      <p><a href="../../">home</a> &middot; <a href="../">blog</a> &middot; <a href="../../feed.xml">rss</a></p>
+    </div>
+  </footer>
+  <script src="../../theme.js" defer></script>
+  <script src="../../blog.js" defer></script>
+</body>
+</html>
