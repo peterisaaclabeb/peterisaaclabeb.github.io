@@ -6,8 +6,7 @@
   <title>Every programming language is an answer to a complaint | Peter Isaac</title>
   <meta name="description" content="Languages don&#x27;t appear at random. Each one exists because programmers were fed up with something. Here&#x27;s the history of programming languages and their paradigms, told as one story.">
   <meta name="author" content="Peter Isaac">
-  <!-- DRAFT: keep out of search engines until published. Change to "index, follow, max-image-preview:large" when it goes live. -->
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0c0b09">
   <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);d.classList.add('theme-js')})();</script>
@@ -72,7 +71,6 @@
     <article class="blog-wrap">
       <p class="crumb"><a href="../"><span class="ps" aria-hidden="true">$</span>cd ../blog</a></p>
 
-      <p class="draft-banner" role="note"><strong>Draft.</strong> Not published yet: hidden from search engines and not linked from the live site.</p>
 
       <header class="post-header">
         <h1>Every programming language is an answer to a complaint</h1>
@@ -81,7 +79,6 @@
           <span>Peter Isaac</span>
           <time datetime="2026-12-11">Dec 11, 2026</time>
           <span>19 min read</span>
-          <span class="badge draft">draft</span>
         </p>
       </header>
 
@@ -140,14 +137,14 @@ next:
           <p><strong>Series: programming languages</strong></p>
           <ol>
             <li><strong>Every language is an answer to a complaint</strong> (you are here)</li>
-            <li><a href="../language-concepts/">The ideas that shape every language</a></li>
-            <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a></li>
-            <li><a href="../type-systems/">Type systems</a></li>
-            <li><a href="../how-code-runs/">How your code actually runs</a></li>
-            <li><a href="../memory-management/">Memory management</a></li>
-            <li><a href="../concurrency-models/">Concurrency models</a></li>
-            <li><a href="../error-handling/">Error handling</a></li>
-            <li><a href="../choosing-a-language/">How to choose a language</a></li>
+            <li>The ideas that shape every language <span class="soon">(coming soon)</span></li>
+            <li>Syntax is the easy part <span class="soon">(coming soon)</span></li>
+            <li>Type systems <span class="soon">(coming soon)</span></li>
+            <li>How your code actually runs <span class="soon">(coming soon)</span></li>
+            <li>Memory management <span class="soon">(coming soon)</span></li>
+            <li>Concurrency models <span class="soon">(coming soon)</span></li>
+            <li>Error handling <span class="soon">(coming soon)</span></li>
+            <li>How to choose a language <span class="soon">(coming soon)</span></li>
           </ol>
         </aside>
 
@@ -242,7 +239,7 @@ next:
         <ul>
           <li><strong>It's close to the hardware without being tied to it.</strong> There's a C compiler for practically every processor.</li>
           <li><strong>Operating systems are written in it.</strong> Unix, and later Linux and large parts of Windows and macOS. So every other language eventually needs to talk to C.</li>
-          <li><strong>Its syntax spread everywhere.</strong> Curly braces, <code>for (i = 0; i &lt; n; i++)</code>, <code>==</code> for comparison: C++, Java, C#, JavaScript, Go and many others borrowed them. (Syntax is the shallow part of a language, as <a href="../syntax-vs-semantics/">part 3</a> argues, but it's the part you see first.)</li>
+          <li><strong>Its syntax spread everywhere.</strong> Curly braces, <code>for (i = 0; i &lt; n; i++)</code>, <code>==</code> for comparison: C++, Java, C#, JavaScript, Go and many others borrowed them. (Syntax is the shallow part of a language, as part 3 argues, but it's the part you see first.)</li>
         </ul>
         <p>But C answers its complaints by trusting you completely. It lets you read past the end of an array, use memory after you've freed it, or treat any number as an address. That trust is why C is fast, and it's also why many security bugs over the decades came from C code. Hold on to that; it's the complaint behind half the modern languages at the end of this story.</p>
 
@@ -251,7 +248,7 @@ next:
         <p>The answer was <strong>object-oriented programming</strong> (OOP): bundle data together with the functions that are allowed to change it, and hide the data from everyone else. That bundle is an <em>object</em>. The <code>Cart</code> at the top is one: its prices are <code>private</code>, and the only way to get a total is to ask the cart.</p>
         <p>The ideas came first from <strong>Simula</strong>, built in Norway in the 1960s by Ole-Johan Dahl and Kristen Nygaard for writing simulations. If you simulate ships in a harbour, it's natural to have a &ldquo;ship&rdquo; with its own data and behaviour, and Simula introduced classes and objects to express that. In the 1970s, <strong>Smalltalk</strong>, from Xerox PARC, pushed the idea all the way: in Smalltalk everything is an object, even numbers, and objects work by sending each other messages.</p>
         <p>OOP went mainstream through C. <strong>C++</strong>, created by Bjarne Stroustrup at Bell Labs and released commercially in 1985, added classes to C. It promised: keep C's speed and its huge existing codebase, and get objects on top. It worked: C++ became the language for big, performance-heavy software like games, browsers and databases. But it kept all of C's danger, and kept adding features until it became famous for being hard to learn completely.</p>
-        <p>That gave us the next complaint: <em>C++ is too dangerous, and my program only runs on the machine I compiled it for</em>. <strong>Java (1995)</strong>, from Sun Microsystems, was the answer. Java code compiles to <em>bytecode</em>, an instruction set for an imaginary computer called the Java Virtual Machine (JVM). (Compilers, interpreters and virtual machines are <a href="../how-code-runs/">part 5</a>.) Any real machine with a JVM can run it, which gave Java its famous slogan, &ldquo;write once, run anywhere&rdquo;. Java also took away the most dangerous parts of C++: no raw memory addresses, and a garbage collector that frees memory for you (that's the Lisp idea, coming back). The cost: a little speed and a lot of ceremony (more on that in a moment).</p>
+        <p>That gave us the next complaint: <em>C++ is too dangerous, and my program only runs on the machine I compiled it for</em>. <strong>Java (1995)</strong>, from Sun Microsystems, was the answer. Java code compiles to <em>bytecode</em>, an instruction set for an imaginary computer called the Java Virtual Machine (JVM). (Compilers, interpreters and virtual machines are part 5.) Any real machine with a JVM can run it, which gave Java its famous slogan, &ldquo;write once, run anywhere&rdquo;. Java also took away the most dangerous parts of C++: no raw memory addresses, and a garbage collector that frees memory for you (that's the Lisp idea, coming back). The cost: a little speed and a lot of ceremony (more on that in a moment).</p>
         <p><strong>C# (announced in 2000)</strong> was Microsoft's answer to the same complaint, on its own .NET platform. It looked a lot like Java at first, then went its own way.</p>
         <p>OOP genuinely helps large teams: clear boundaries, a place for every piece of data. Where it hurts is when everything <em>must</em> be an object. Some problems are just &ldquo;take this data, transform it, return it&rdquo;, and forcing them into classes gives you code where the real logic is buried under layers of structure.</p>
 
@@ -291,19 +288,19 @@ next:
 <span class="c">// JavaScript</span>
 <span class="k">const</span> total = orders.filter(o =&gt; o.paid).reduce((sum, o) =&gt; sum + o.amount, 0);</code></pre>
         <p>No loop variable, no total updated step by step: just a pipeline of keep the paid ones, take their amounts, add them up. Functions like <code>filter</code>, <code>map</code> and <code>reduce</code>, and <em>lambdas</em> (small unnamed functions like <code>o =&gt; o.paid</code>), are straight out of the Lisp and ML tradition. If you've used them, you've written functional code.</p>
-        <p>The honest downside: pushed too far, functional code can get dense and abstract, and some problems (a game loop, a device driver) really are about changing state step by step. The lasting win wasn't &ldquo;everyone writes Haskell&rdquo;. It was &ldquo;everyone learned to avoid changing shared data unless they have to&rdquo;. That topic gets its own post in <a href="../concurrency-models/">part 7</a>.</p>
+        <p>The honest downside: pushed too far, functional code can get dense and abstract, and some problems (a game loop, a device driver) really are about changing state step by step. The lasting win wasn't &ldquo;everyone writes Haskell&rdquo;. It was &ldquo;everyone learned to avoid changing shared data unless they have to&rdquo;. That topic gets its own post in part 7.</p>
 
         <h2 id="safety">Safety and simplicity</h2>
         <p>The languages of the last fifteen years or so mostly answer complaints we've already met.</p>
         <p><strong>Complaint: C++ is too complex, and big projects take forever to build.</strong> <strong>Go (2009)</strong> came out of Google, designed by Robert Griesemer, Rob Pike and Ken Thompson (one of the creators of Unix). Its answer is deliberate simplicity: a small language you can learn in a short time, very fast compilation, garbage collection, and lightweight built-in tools for running many tasks at once.</p>
-        <p><strong>Complaint: C and C++ are fast, but memory bugs cause crashes and security holes.</strong> <strong>Rust</strong> began as Graydon Hoare's side project, was then backed by Mozilla, and reached version 1.0 in 2015. Its answer is something new: the compiler tracks who owns each piece of memory and refuses to compile code that could use memory after it's freed, or change data while another thread is reading it. You get C-like speed without a garbage collector, and a whole class of bugs becomes a compile error. The price is a famously strict compiler. (How languages free memory, and why it matters, is <a href="../memory-management/">part 6</a>.)</p>
+        <p><strong>Complaint: C and C++ are fast, but memory bugs cause crashes and security holes.</strong> <strong>Rust</strong> began as Graydon Hoare's side project, was then backed by Mozilla, and reached version 1.0 in 2015. Its answer is something new: the compiler tracks who owns each piece of memory and refuses to compile code that could use memory after it's freed, or change data while another thread is reading it. You get C-like speed without a garbage collector, and a whole class of bugs becomes a compile error. The price is a famously strict compiler. (How languages free memory, and why it matters, is part 6.)</p>
         <p><strong>Complaint: null.</strong> In most older languages, any reference to an object can secretly be <code>null</code> (&ldquo;nothing&rdquo;), and using it crashes the program. Tony Hoare, who introduced null references in the 1960s, later called them his &ldquo;billion-dollar mistake&rdquo;, because of how much damage the crashes have caused. The modern answer is to put &ldquo;might be missing&rdquo; into the type itself. Here's Kotlin:</p>
         <pre><code><span class="k">val</span> name: String = <span class="s">"Peter"</span>    <span class="c">// can never be null</span>
 <span class="c">// val oops: String = null     // won't compile</span>
 <span class="k">val</span> nick: String? = <span class="k">null</span>      <span class="c">// the ? says: might be missing</span>
 println(nick?.length)          <span class="c">// prints "null" instead of crashing</span></code></pre>
         <p><strong>Kotlin</strong> (1.0 in 2016, from JetBrains) runs on the JVM and answers &ldquo;Java is too verbose and null is everywhere&rdquo;. Google later made it a first-class language for Android. <strong>Swift (2014)</strong> is Apple's answer to the same complaints about Objective-C, its older language for iPhone and Mac apps.</p>
-        <p><strong>Complaint: big JavaScript apps break.</strong> Remember the price of scripting? <strong>TypeScript (2012)</strong>, from Microsoft, is JavaScript plus optional types. It's a superset of JavaScript (valid JavaScript is valid TypeScript syntax), so teams could adopt it file by file, and the compiler catches the typos and wrong-shape mistakes before the code runs. (Types get the full treatment in <a href="../type-systems/">part 4</a>.)</p>
+        <p><strong>Complaint: big JavaScript apps break.</strong> Remember the price of scripting? <strong>TypeScript (2012)</strong>, from Microsoft, is JavaScript plus optional types. It's a superset of JavaScript (valid JavaScript is valid TypeScript syntax), so teams could adopt it file by file, and the compiler catches the typos and wrong-shape mistakes before the code runs. (Types get the full treatment in part 4.)</p>
         <p>Notice the pattern. None of these languages invented much from scratch. Garbage collection is from Lisp, many of the type ideas are from ML, the syntax is from C. What's new is the <em>combination</em>, chosen to answer a specific complaint. Here's how some of those borrowings connect:</p>
 
         <figure class="diagram">
@@ -443,7 +440,7 @@ paid_total(Total) :-
 
         <h2 id="whats-next">What's next</h2>
         <p>This post was the story. But it raises a question: why do languages <em>feel</em> so different, even when they can all compute the same things? The answer is a small set of ideas every language must decide on: syntax versus meaning, types, how code actually runs, who manages memory, how to do many things at once, and what happens when things fail.</p>
-        <p><a href="../language-concepts/">Part 2</a> is a short tour of those ideas, with one section each, and parts 3 to 8 go deep on each one. And if you're here because you have to pick a language for a real project, <a href="../choosing-a-language/">part 9</a> puts it all together into a practical way to choose.</p>
+        <p>Part 2 (coming soon) is a short tour of those ideas, with one section each, and parts 3 to 8 go deep on each one. And if you're here because you have to pick a language for a real project, part 9 will put it all together into a practical way to choose.</p>
 
         <h2 id="closing">Last thought</h2>
         <p>It's tempting to see the history of programming languages as a march toward the one right language. It isn't. It's a long conversation where each generation fixes what annoyed the last one and creates something new to be annoyed about. C fixed assembly and gave us memory bugs. Java fixed memory bugs and gave us ceremony. Python fixed ceremony and gave us runtime surprises. TypeScript and Rust are fixing those right now, and someone is surely already annoyed by them.</p>
