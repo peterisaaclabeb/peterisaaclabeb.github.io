@@ -142,6 +142,7 @@ next:
             <li>Type systems <span class="soon">(coming soon)</span></li>
             <li>How your code actually runs <span class="soon">(coming soon)</span></li>
             <li>Memory management <span class="soon">(coming soon)</span></li>
+            <li>Garbage collection, up close <span class="soon">(coming soon)</span></li>
             <li>Concurrency models <span class="soon">(coming soon)</span></li>
             <li>Error handling <span class="soon">(coming soon)</span></li>
             <li>How to choose a language <span class="soon">(coming soon)</span></li>
@@ -288,7 +289,7 @@ next:
 <span class="c">// JavaScript</span>
 <span class="k">const</span> total = orders.filter(o =&gt; o.paid).reduce((sum, o) =&gt; sum + o.amount, 0);</code></pre>
         <p>No loop variable, no total updated step by step: just a pipeline of keep the paid ones, take their amounts, add them up. Functions like <code>filter</code>, <code>map</code> and <code>reduce</code>, and <em>lambdas</em> (small unnamed functions like <code>o =&gt; o.paid</code>), are straight out of the Lisp and ML tradition. If you've used them, you've written functional code.</p>
-        <p>The honest downside: pushed too far, functional code can get dense and abstract, and some problems (a game loop, a device driver) really are about changing state step by step. The lasting win wasn't &ldquo;everyone writes Haskell&rdquo;. It was &ldquo;everyone learned to avoid changing shared data unless they have to&rdquo;. That topic gets its own post in part 7 (coming soon).</p>
+        <p>The honest downside: pushed too far, functional code can get dense and abstract, and some problems (a game loop, a device driver) really are about changing state step by step. The lasting win wasn't &ldquo;everyone writes Haskell&rdquo;. It was &ldquo;everyone learned to avoid changing shared data unless they have to&rdquo;. That topic gets its own post in part 8 (coming soon).</p>
 
         <h2 id="safety">Safety and simplicity</h2>
         <p>The languages of the last fifteen years or so mostly answer complaints we've already met.</p>
@@ -440,7 +441,7 @@ paid_total(Total) :-
 
         <h2 id="whats-next">What's next</h2>
         <p>This post was the story. But it raises a question: why do languages <em>feel</em> so different, even when they can all compute the same things? The answer is a small set of ideas every language must decide on: syntax versus meaning, types, how code actually runs, who manages memory, how to do many things at once, and what happens when things fail.</p>
-        <p><a href="../language-concepts/">Part 2</a> is a short tour of those ideas, with one section each, and parts 3 to 8 go deep on each one. And if you're here because you have to pick a language for a real project, part 9 (coming soon) puts it all together into a practical way to choose.</p>
+        <p><a href="../language-concepts/">Part 2</a> is a short tour of those ideas, with one section each, and parts 3 to 9 go deep on each one. And if you're here because you have to pick a language for a real project, part 10 (coming soon) puts it all together into a practical way to choose.</p>
 
         <h2 id="closing">Last thought</h2>
         <p>It's tempting to see the history of programming languages as a march toward the one right language. It isn't. It's a long conversation where each generation fixes what annoyed the last one and creates something new to be annoyed about. C fixed assembly and gave us memory bugs. Java fixed memory bugs and gave us ceremony. Python fixed ceremony and gave us runtime surprises. TypeScript and Rust are fixing those right now, and someone is surely already annoyed by them.</p>

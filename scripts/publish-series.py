@@ -2,6 +2,7 @@
 
 Usage (from the repo root, on master):
     py scripts/publish-series.py <slug> [<slug> ...]
+    py scripts/publish-series.py            (no slugs: just refresh links in the live parts)
 
 For every part that is live after this run (already in sitemap.xml, plus the slugs given),
 the page is rebuilt from its draft branch (post-<slug>), which keeps the full links:
@@ -20,7 +21,7 @@ import sys
 
 SERIES = [
     "languages-are-answers", "language-concepts", "syntax-vs-semantics", "type-systems",
-    "how-code-runs", "memory-management", "concurrency-models", "error-handling",
+    "how-code-runs", "memory-management", "garbage-collection", "concurrency-models", "error-handling",
     "choosing-a-language",
 ]
 SITE = "https://peterisaaclabeb.github.io"
@@ -51,6 +52,14 @@ def live_date(slug):
     return m.group(1) if m else None
 
 
+def soon(text):
+    """Plain text for a link to a part that isn't live; part references get "(coming soon)"."""
+    if not re.search(r"part \d", text, re.I):
+        return text
+    end = "." if text.endswith(".") else ""
+    return text[:len(text) - len(end)] + " (coming soon)" + end
+
+
 def publish_html(s, date, live):
     s = re.sub(r"  <!-- DRAFT:.*?-->\n", "", s)
     s = s.replace('<meta name="robots" content="noindex, nofollow">',
@@ -69,7 +78,7 @@ def publish_html(s, date, live):
     s = re.sub(r'<aside class="callout series".*?</aside>', box, s, flags=re.S)
     s = re.sub(r'<a href="\.\./([a-z0-9-]+)/[^"]*">(.*?)</a>',
                lambda x: x.group(0) if x.group(1) in live or x.group(1) not in SERIES
-               else x.group(2) + (" (coming soon)" if re.search(r"part \d", x.group(2), re.I) else ""), s)
+               else soon(x.group(2)), s)
     assert "draft" not in s.lower().replace("drafted", ""), "draft marker left"
     return s
 
@@ -144,6 +153,6 @@ def main(new):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
         sys.exit(__doc__)
     main(sys.argv[1:])
