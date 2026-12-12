@@ -37,6 +37,28 @@
     update();
   }
 
+  /* Analytics: GoatCounter counts the page view (no cookies). On a post, we also record a
+     "read" once the reader reaches the end and has spent a plausible time on the page:
+     at least a minute, or a quarter of the estimated read time if that's longer. */
+  var endOfPost = document.querySelector('.post-footer');
+  var meta = document.querySelector('.post-header .post-meta');
+  if (endOfPost && 'IntersectionObserver' in window) {
+    var minutes = parseInt(((meta && meta.textContent.match(/(\d+) min read/)) || [])[1], 10) || 4;
+    var needMs = Math.max(60000, minutes * 60000 / 4);
+    var start = Date.now(), sent = false, reachedEnd = false, waitTimer = 0;
+    var send = function () {
+      if (sent || !reachedEnd) return;
+      var left = needMs - (Date.now() - start);
+      if (left > 0) { window.clearTimeout(waitTimer); waitTimer = window.setTimeout(send, left); return; }
+      if (!window.goatcounter || !window.goatcounter.count) return;
+      sent = true;
+      window.goatcounter.count({ path: 'read' + location.pathname, title: 'Read: ' + document.title.replace(/ \| Peter Isaac$/, ''), event: true });
+    };
+    new IntersectionObserver(function (entries, obs) {
+      if (entries.some(function (e) { return e.isIntersecting; })) { reachedEnd = true; obs.disconnect(); send(); }
+    }).observe(endOfPost);
+  }
+
   /* Copy buttons. */
   if (!navigator.clipboard) return;
   Array.prototype.forEach.call(document.querySelectorAll('.article pre'), function (pre) {
