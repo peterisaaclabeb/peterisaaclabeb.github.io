@@ -6,6 +6,16 @@ Live at https://peterisaac.dev
 
 Plain HTML, CSS, and JavaScript served by GitHub Pages, with no build step.
 
+## Site-wide details
+
+Your name, domain, public email, LinkedIn and GitHub links, and the GoatCounter code live in one
+file, `site.json`. Change a value there and run `py scripts/build.py`: every page, the feed, sitemap,
+robots.txt and CNAME pick it up. Share images read it too, but only change when they are redrawn
+(`py scripts/og-image.py ...`).
+
+The home page and blog list are generated as well, from `templates/home.html` and `templates/blog.html`;
+the feed from `templates/feed.xml`. Edit the templates, not `index.html`, `blog/index.html` or `feed.xml`.
+
 ## Blog
 
 Every post is one source file, `posts/<slug>.post`: a few `key: value` lines at the top (title,

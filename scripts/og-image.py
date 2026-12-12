@@ -5,6 +5,7 @@ Usage (from the repo root):
 
 Writes assets/og/<slug>.png. Uses fonts that ship with Windows (Consolas, Segoe UI).
 """
+import json
 import os
 import sys
 
@@ -24,6 +25,8 @@ GREEN = (159, 216, 147)
 
 FONTS = "C:/Windows/Fonts/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+with open(os.path.join(ROOT, "site.json"), encoding="utf-8") as _f:
+    SITE_INFO = json.load(_f)
 
 
 def font(name, size):
@@ -116,8 +119,8 @@ def main():
         bx = px + 70
     else:
         bx = px
-    d.text((bx, fy), "Peter Isaac", font=font("segoeuib.ttf", 24), fill=TEXT)
-    d.text((bx, fy + 30), "peterisaac.dev/blog", font=font("consola.ttf", 20), fill=DIM)
+    d.text((bx, fy), SITE_INFO["name"], font=font("segoeuib.ttf", 24), fill=TEXT)
+    d.text((bx, fy + 30), SITE_INFO["url"].split("://", 1)[-1].rstrip("/") + "/blog", font=font("consola.ttf", 20), fill=DIM)
 
     out_dir = os.path.join(ROOT, "assets", "og")
     os.makedirs(out_dir, exist_ok=True)

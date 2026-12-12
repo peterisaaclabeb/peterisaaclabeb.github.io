@@ -1,0 +1,10 @@
+{
+  "_comment": "Site-wide details. Every page, the feed, sitemap, robots.txt, CNAME and share images read these when you run: py scripts/build.py",
+  "url": "https://peterisaac.dev",
+  "name": "Peter Isaac",
+  "email": "contact@peterisaac.dev",
+  "linkedin": "https://www.linkedin.com/in/peter-isaac-8539a6120/",
+  "github": "https://github.com/peterisaaclabeb",
+  "goatcounter": "peterisaac",
+  "home_updated": "2026-12-10"
+}

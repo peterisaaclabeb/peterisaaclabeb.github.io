@@ -28,7 +28,9 @@ import sys
 from email.utils import format_datetime, parsedate_to_datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = "https://peterisaac.dev"
+with open(os.path.join(ROOT, "site.json"), encoding="utf-8") as _f:
+    SITE_INFO = json.load(_f)  # name, url, email, links, analytics: shared by every page
+SITE = SITE_INFO["url"].rstrip("/")
 POSTS = os.path.join(ROOT, "posts")
 
 SERIES_NAME = "programming languages"
@@ -170,7 +172,7 @@ def render_post(p, layout, live, drafts):
         "DESCRIPTION_ATTR": attr(p["description"]),
         "OG_DESCRIPTION_ATTR": attr(og_desc),
         "OG_DESCRIPTION_JSON": json.dumps(og_desc, ensure_ascii=False)[1:-1],
-        "IMAGE_ALT_ATTR": attr(p.get("image_alt") or f"{title_plain}, by Peter Isaac"),
+        "IMAGE_ALT_ATTR": attr(p.get("image_alt") or f"{title_plain}, by {SITE_INFO['name']}"),
         "LEDE": p.get("lede") or html.escape(p["description"], quote=True),
         "DATE_ISO": p["date"],
         "DATE_HUMAN": human(p["date"]),
@@ -183,10 +185,34 @@ def render_post(p, layout, live, drafts):
         "CTA": p.get("cta") or DEFAULT_CTA,
         "BODY": body,
     }
-    out = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: values[m.group(1)], layout)
+    return fill(layout, values, slug)
+
+
+def site_values():
+    """Placeholders every template can use, from site.json."""
+    user, _, domain = SITE_INFO["email"].partition("@")
+    short = lambda url: re.sub(r"^https?://(www\.)?|/$", "", url)
+    return {
+        "SITE_URL": SITE,
+        "NAME": SITE_INFO["name"],
+        "EMAIL_USER": user,
+        "EMAIL_DOMAIN": domain,
+        "EMAIL_TEXT": f"{user} at {domain.replace('.', ' dot ')}",  # shown until JS builds the real link
+        "LINKEDIN": SITE_INFO["linkedin"],
+        "LINKEDIN_SHORT": short(SITE_INFO["linkedin"]),
+        "GITHUB": SITE_INFO["github"],
+        "GITHUB_SHORT": short(SITE_INFO["github"]),
+        "GOATCOUNTER": SITE_INFO["goatcounter"],
+    }
+
+
+def fill(template, values, what):
+    """Replace {{PLACEHOLDERS}} with page values and site.json values; stop if any are left."""
+    values = {**site_values(), **values}
+    out = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: values.get(m.group(1), m.group(0)), template)
     left = re.findall(r"\{\{[A-Z_]+\}\}", out)
     if left:
-        sys.exit(f"{slug}: unfilled placeholders {left}")
+        sys.exit(f"{what}: unfilled placeholders {sorted(set(left))}")
     return out
 
 
@@ -232,30 +258,29 @@ def build():
     published = sorted((p for p in posts if not p["draft"]),
                        key=lambda p: (p["date"], parsedate_to_datetime(feed_date(p))), reverse=True)
 
-    # blog list
-    idx = read(path("blog", "index.html"))
-    idx = re.sub(r'(      <ul class="post-list">\n).*?(      </ul>)',
-                 lambda m: m.group(1) + "".join(post_card(p) for p in published) + m.group(2), idx, count=1, flags=re.S)
-    write(path("blog", "index.html"), idx)
+    # home page and blog list
+    write(path("index.html"), fill(read(path("templates", "home.html")), {}, "home"))
+    write(path("blog", "index.html"), fill(read(path("templates", "blog.html")),
+                                          {"POST_LIST": "".join(post_card(p) for p in published)}, "blog list"))
 
     # feed
-    feed = read(path("feed.xml"))
-    feed = re.sub(r"(    <!-- Newest first\. .*?-->\n).*?(  </channel>)",
-                  lambda m: m.group(1) + "".join(feed_item(p) for p in published) + m.group(2), feed, count=1, flags=re.S)
-    if published:
-        newest = max(published, key=lambda p: parsedate_to_datetime(feed_date(p)))
-        feed = re.sub(r"<lastBuildDate>.*?</lastBuildDate>", f"<lastBuildDate>{feed_date(newest)}</lastBuildDate>", feed)
-    write(path("feed.xml"), feed)
+    newest = max(published, key=lambda p: parsedate_to_datetime(feed_date(p)), default=None)
+    write(path("feed.xml"), fill(read(path("templates", "feed.xml")), {
+        "FEED_ITEMS": "".join(feed_item(p) for p in published),
+        "LAST_BUILD_DATE": feed_date(newest) if newest else format_datetime(dt.datetime.now().astimezone()),
+    }, "feed"))
 
-    # sitemap: keep the home page entry, rebuild the blog entries
-    sm = read(path("sitemap.xml"))
-    home = re.search(r"  <url>\n    <loc>%s/</loc>.*?</url>\n" % re.escape(SITE), sm, re.S).group(0)
+    # sitemap, robots.txt and the custom-domain file
+    home = f"  <url>\n    <loc>{SITE}/</loc>\n    <lastmod>{SITE_INFO['home_updated']}</lastmod>\n  </url>\n"
     blog_mod = max([p.get("updated") or p["date"] for p in published] or [dt.date.today().isoformat()])
     urls = [home, f"  <url>\n    <loc>{SITE}/blog/</loc>\n    <lastmod>{blog_mod}</lastmod>\n  </url>\n"]
     for p in sorted(published, key=lambda p: (p["date"], parsedate_to_datetime(feed_date(p)))):
         urls.append(f"  <url>\n    <loc>{SITE}/blog/{p['slug']}/</loc>\n    <lastmod>{p.get('updated') or p['date']}</lastmod>\n  </url>\n")
     write(path("sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(urls) + "</urlset>\n")
+
+    write(path("robots.txt"), f"User-agent: *\nAllow: /\nDisallow: /posts/\n\nSitemap: {SITE}/sitemap.xml\n")
+    write(path("CNAME"), re.sub(r"^https?://", "", SITE) + "\n")
 
     # draft pages are for local preview only
     write(path("blog", ".gitignore"), "# Generated by scripts/build.py: draft pages are built for local preview only.\n"

@@ -7,7 +7,6 @@
     <language>en</language>
     <atom:link href="https://peterisaac.dev/feed.xml" rel="self" type="application/rss+xml"/>
     <lastBuildDate>Sat, 12 Dec 2026 01:02:07 +0200</lastBuildDate>
-    <!-- Newest first. Add an <item> for each new post. -->
     <item>
       <title>The ideas that shape every programming language</title>
       <link>https://peterisaac.dev/blog/language-concepts/</link>

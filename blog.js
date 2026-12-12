@@ -52,7 +52,7 @@
       if (left > 0) { window.clearTimeout(waitTimer); waitTimer = window.setTimeout(send, left); return; }
       if (!window.goatcounter || !window.goatcounter.count) return;
       sent = true;
-      window.goatcounter.count({ path: 'read' + location.pathname, title: 'Read: ' + document.title.replace(/ \| Peter Isaac$/, ''), event: true });
+      window.goatcounter.count({ path: 'read' + location.pathname, title: 'Read: ' + document.title.replace(/ \| [^|]*$/, ''), event: true });
     };
     new IntersectionObserver(function (entries, obs) {
       if (entries.some(function (e) { return e.isIntersecting; })) { reachedEnd = true; obs.disconnect(); send(); }
