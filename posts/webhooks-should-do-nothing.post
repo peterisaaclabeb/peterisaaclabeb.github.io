@@ -1,10 +1,11 @@
 ---
 title: Your webhook handler should do almost nothing
 description: Verify it, store it, return 200. Everything else belongs somewhere else, and treating the webhook as a hint instead of the truth fixes a surprising number of bugs.
-date: 2026-12-10
-draft: true
+date: 2026-12-12
+draft: false
 read: 10
 cta: Wrestling with a provider integration? I help teams design and review backend and payment systems.
+feed_date: Sat, 12 Dec 2026 12:42:39 +0200
 ---
       <nav class="toc" aria-labelledby="toc-title">
         <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>

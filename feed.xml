@@ -6,7 +6,14 @@
     <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
     <language>en</language>
     <atom:link href="https://peterisaac.dev/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Sat, 12 Dec 2026 01:02:07 +0200</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 12:42:39 +0200</lastBuildDate>
+    <item>
+      <title>Your webhook handler should do almost nothing</title>
+      <link>https://peterisaac.dev/blog/webhooks-should-do-nothing/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/webhooks-should-do-nothing/</guid>
+      <pubDate>Sat, 12 Dec 2026 12:42:39 +0200</pubDate>
+      <description>Verify it, store it, return 200. Everything else belongs somewhere else, and treating the webhook as a hint instead of the truth fixes a surprising number of bugs.</description>
+    </item>
     <item>
       <title>The ideas that shape every programming language</title>
       <link>https://peterisaac.dev/blog/language-concepts/</link>
