@@ -327,15 +327,6 @@
 @media print { .toc, .copy-btn, .author .links { display: none !important; } }
 .blog-head .rss-link { margin: calc(-1 * var(--s-4)) 0 var(--s-6); }
 
-/* AI-assistance note, top of the post footer */
-.post-footer .ai-note {
-  color: var(--muted);
-  font-size: .92em;
-  font-style: italic;
-  padding-bottom: var(--s-4);
-  border-bottom: 1px dashed var(--line-2);
-}
-.post-footer .ai-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- contents sidebar on wide screens ----------
    The post becomes two columns: the contents list on the left stays in view while you
