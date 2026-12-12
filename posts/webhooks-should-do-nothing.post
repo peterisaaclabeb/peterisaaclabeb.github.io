@@ -23,8 +23,8 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
       </nav>
 
       <div class="article">
-        <p>A webhook handler starts life as ten lines. A provider tells you a payment succeeded, you mark the order as paid. Simple.</p>
-        <p>Then someone adds a confirmation email. Then a CRM call, a ledger entry, and a special case for refunds. A year later the handler is the longest function in the integration, it touches four systems, and it's the code everyone is a little afraid of.</p>
+        <p>A webhook handler starts life as ten lines. A shipping carrier tells you a parcel was delivered, you mark the order as delivered. Simple.</p>
+        <p>Then someone adds a &ldquo;your parcel has arrived&rdquo; email. Then a CRM call, loyalty points, and a special case for returns. A year later the handler is the longest function in the integration, it touches four systems, and it's the code everyone is a little afraid of.</p>
         <p>My opinion is that a webhook handler should do almost nothing. Verify the signature, store the raw event, return 200. That's it. Everything else happens somewhere else, later, on your own schedule.</p>
         <p>And I'd go one step further, which is the part people push back on: when you do process the event, don't trust what's in it. Treat the webhook as a notification that <em>something changed</em>, go ask the provider what the object looks like right now, and apply that. A surprising number of webhook bugs simply disappear when you do this.</p>
 
@@ -32,16 +32,16 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
         <p>It happens because the handler is the obvious place: the event has just arrived, the data is right there, why not act on it?</p>
         <p>The trouble is that a webhook request has a deadline you don't control. The provider waits a limited time for your response, and if it doesn't get a 2xx in time, it assumes the delivery failed and tries again later. Most providers retry with backoff for a good while. So follow what happens when your handler does five things:</p>
         <ul>
-          <li>The CRM is slow today. Your handler takes too long, the provider gives up and schedules a retry. But your handler kept going and finished the work. The retry arrives and does it all again: two emails, two ledger entries.</li>
+          <li>The CRM is slow today. Your handler takes too long, the provider gives up and schedules a retry. But your handler kept going and finished the work. The retry arrives and does it all again: two emails, double loyalty points.</li>
           <li>Step three throws. Steps one and two already happened. You return a 500, the provider retries, and now step one runs a second time on a half-finished state.</li>
-          <li>The provider sends <code>payment.succeeded</code> and then <code>payment.refunded</code>, but the second one lands on a faster server and gets processed first. Your handler happily marks a refunded payment as paid.</li>
+          <li>The carrier sends <code>shipment.out_for_delivery</code> and then <code>shipment.delivered</code>, but the second one lands on a faster server and gets processed first. Your handler moves a delivered order back to &ldquo;out for delivery&rdquo;, and the customer gets &ldquo;your parcel is on its way&rdquo; for a box already on their doorstep.</li>
         </ul>
         <p>None of these are exotic. Duplicate delivery and out-of-order delivery are normal for webhooks, not edge cases. A fat handler turns each of them into a bug, because it mixes &ldquo;did I receive this?&rdquo; with &ldquo;did I act on this?&rdquo; and can't tell them apart when something fails halfway.</p>
 
         <figure class="diagram">
           <svg viewBox="0 0 640 280" role="img" aria-labelledby="w1-title w1-desc">
             <title id="w1-title">Fat handler versus thin handler</title>
-            <desc id="w1-desc">Left: the provider calls a handler that updates the database, calls a CRM, sends an email and writes a ledger entry before responding, so slow steps cause timeouts, provider retries and duplicates. Right: the provider calls a handler that only stores the raw event in an inbox table and returns 2xx quickly; a separate worker processes the inbox on its own schedule.</desc>
+            <desc id="w1-desc">Left: the provider calls a handler that updates the database, calls a CRM, sends an email and adds loyalty points before responding, so slow steps cause timeouts, provider retries and duplicates. Right: the provider calls a handler that only stores the raw event in an inbox table and returns 2xx quickly; a separate worker processes the inbox on its own schedule.</desc>
             <defs>
               <marker id="w1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
             </defs>
@@ -54,7 +54,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
             <rect class="box box-inner" x="34" y="124" width="116" height="28" rx="2"/><text class="t" x="92" y="143" text-anchor="middle">update DB</text>
             <rect class="box box-inner" x="160" y="124" width="116" height="28" rx="2"/><text class="t" x="218" y="143" text-anchor="middle">call CRM</text>
             <rect class="box box-inner" x="34" y="164" width="116" height="28" rx="2"/><text class="t" x="92" y="183" text-anchor="middle">send email</text>
-            <rect class="box box-inner" x="160" y="164" width="116" height="28" rx="2"/><text class="t" x="218" y="183" text-anchor="middle">ledger</text>
+            <rect class="box box-inner" x="160" y="164" width="116" height="28" rx="2"/><text class="t" x="218" y="183" text-anchor="middle">add points</text>
             <text class="t t-bad" x="155" y="238" text-anchor="middle">slow, timeout, retry</text>
             <text class="t t-bad" x="155" y="258" text-anchor="middle">and everything runs twice</text>
 
@@ -88,7 +88,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
         eventIdOf(body), eventTypeOf(body), body);
     <span class="k">return</span> ResponseEntity.ok().build();           <span class="c">// 3. done</span>
 }</code></pre>
-                <p><strong>Verify the signature.</strong> Your webhook URL is a public endpoint, and anyone who finds it can post a fake &ldquo;payment succeeded&rdquo; to it. Most providers sign the request, typically with an HMAC over the raw body and a shared secret, often with a timestamp so old requests can't be replayed. Check it against the raw bytes, before any JSON parsing, because re-serialising the body can change it and break the signature. The details (header names, the exact scheme) differ per provider, so follow their docs rather than guessing.</p>
+                <p><strong>Verify the signature.</strong> Your webhook URL is a public endpoint, and anyone who finds it can post a fake &ldquo;parcel delivered&rdquo; to it. Most providers sign the request, typically with an HMAC over the raw body and a shared secret, often with a timestamp so old requests can't be replayed. Check it against the raw bytes, before any JSON parsing, because re-serialising the body can change it and break the signature. The details (header names, the exact scheme) differ per provider, so follow their docs rather than guessing.</p>
         <p><strong>Store the raw event.</strong> One insert into a table, keyed on the provider's event ID. No parsing beyond pulling out the ID and the type. No calls to anything else.</p>
         <p><strong>Return 2xx fast.</strong> The response means &ldquo;I have it, you can stop&rdquo;. It doesn't mean &ldquo;I've done everything this event implies&rdquo;. Once you separate those two meanings, the provider's timeout stops being your problem.</p>
         <p>The only time this handler should return an error is when it couldn't verify the request or couldn't write it down. In both cases a retry is exactly what you want.</p>
@@ -115,14 +115,14 @@ VALUES ($1, $2, $3, $4)
 ON CONFLICT (provider, event_id) DO NOTHING;</code></pre>
         <p>A few things fall out of this almost for free.</p>
         <p><strong>Deduplication.</strong> The unique constraint does it. When the provider retries a delivery you already have, the insert does nothing and you return 200 anyway. This is the same trick as the consumer-side dedupe in my <a href="../idempotency/">idempotency post</a>, just moved to the front door.</p>
-        <p><strong>Replay.</strong> You've kept every event exactly as it arrived. Found a bug in how you handle refunds? Fix it, set <code>processed_at</code> back to NULL for the affected rows, and let the worker run them again.</p>
+        <p><strong>Replay.</strong> You've kept every event exactly as it arrived. Found a bug in how you handle returns? Fix it, set <code>processed_at</code> back to NULL for the affected rows, and let the worker run them again.</p>
         <p><strong>Retries that you control.</strong> The worker picks up pending rows (with <code>FOR UPDATE SKIP LOCKED</code> if you run several), processes them, and marks them done. If processing fails, it bumps <code>attempts</code>, records the error, and tries again later. After a few failures, it parks the row and alerts someone. Your downstream outage no longer turns into the provider hammering your endpoint.</p>
         <p><strong>Observability.</strong> The gap between <code>received_at</code> and <code>processed_at</code> is the number I'd put on a dashboard first. Alert on the age of the oldest unprocessed row.</p>
         <p>I store the payload as text rather than JSONB on purpose. JSONB normalises the document, so you can't re-verify a signature against it later or prove exactly what you were sent. If you want to query it, add a JSONB column next to it.</p>
 
         <h2 id="hint">The webhook is a hint, not the truth</h2>
         <p>Now the more opinionated part.</p>
-        <p>Even with an inbox, you still have to decide what to <em>do</em> with each event. The natural approach is to read the payload and apply it: the event says the payment is <code>succeeded</code>, so set it to <code>succeeded</code>. That's where ordering bites. If you process <code>refunded</code> and then a delayed <code>succeeded</code>, you've moved the payment backwards.</p>
+        <p>Even with an inbox, you still have to decide what to <em>do</em> with each event. The natural approach is to read the payload and apply it: the event says the shipment is <code>delivered</code>, so set it to <code>delivered</code>. That's where ordering bites. If you process <code>delivered</code> and then a delayed <code>out_for_delivery</code>, you've moved the shipment backwards.</p>
         <p>The alternative I prefer: when the worker processes an event, it ignores most of the payload. It takes the object ID, calls the provider's API to fetch that object's <em>current</em> state, and applies that.</p>
 
         <figure class="diagram">
@@ -151,28 +151,28 @@ ON CONFLICT (provider, event_id) DO NOTHING;</code></pre>
         </figure>
 
         <pre><code><span class="k">void</span> process(InboxEvent event) {
-    Payment remote = provider.getPayment(event.objectId());  <span class="c">// the truth, right now</span>
-    payments.applyIfNewer(remote);                            <span class="c">// idempotent upsert</span>
+    Shipment remote = provider.getShipment(event.objectId());  <span class="c">// the truth, right now</span>
+    shipments.applyIfNewer(remote);                             <span class="c">// idempotent upsert</span>
     inbox.markProcessed(event.id());
 }</code></pre>
         <p>Look at what this does to the failure cases from earlier. A duplicate event fetches the same state and applies the same thing: no change. Two events arriving out of order both fetch the latest state, so whichever runs last still writes the right answer. A burst of ten updates to the same object collapses into &ldquo;whatever it is now&rdquo;. You've stopped caring about ordering by not depending on it.</p>
         <p>I'd still guard the write, because two workers can fetch at slightly different moments:</p>
-        <pre><code>UPDATE payments
+        <pre><code>UPDATE shipments
 SET    status = $2, remote_updated_at = $3
 WHERE  provider_id = $1
 AND    remote_updated_at &lt; $3;     <span class="c">-- older news never overwrites newer news</span></code></pre>
         <p>Use whatever the provider gives you for this: an updated timestamp, a version number, or a status that only moves forward. If the provider has none of those, a simple rule like &ldquo;never move from a final state back to a pending one&rdquo; goes a long way.</p>
 
         <h2 id="reconcile">Catching the webhooks that never arrive</h2>
-        <p>Here's the case nobody plans for: the webhook just doesn't come. The provider had an incident, your endpoint was down longer than their retry window, someone rotated a secret and the signature check rejected a day of events. Whatever the reason, a payment sits in <code>pending</code> in your database while it succeeded hours ago.</p>
+        <p>Here's the case nobody plans for: the webhook just doesn't come. The provider had an incident, your endpoint was down longer than their retry window, someone rotated a secret and the signature check rejected a day of events. Whatever the reason, an order sits in <code>in_transit</code> in your database while the parcel was delivered yesterday, and the customer is asking support where it is.</p>
         <p>If your processing already works by &ldquo;fetch current state and apply it&rdquo;, the fix is almost trivial. Run a periodic job that finds objects stuck in a non-final state and feeds them through the same function:</p>
         <pre><code>SELECT provider_id
-FROM   payments
-WHERE  status IN (<span class="s">'pending'</span>, <span class="s">'processing'</span>)
-AND    updated_at &lt; now() - interval <span class="s">'30 minutes'</span>;
+FROM   shipments
+WHERE  status IN (<span class="s">'label_created'</span>, <span class="s">'in_transit'</span>)
+AND    updated_at &lt; now() - interval <span class="s">'6 hours'</span>;
 <span class="c">-- for each one: fetch from the provider, applyIfNewer()</span></code></pre>
         <p>This is the quiet benefit of the hint approach. The webhook path and the reconciliation path are the same code. A webhook just means &ldquo;check this one now&rdquo;; the job means &ldquo;check these, in case we missed something&rdquo;. No two interpretations of provider data drifting apart.</p>
-        <p>In payments especially, I wouldn't ship an integration without this job. Webhooks make you fast; reconciliation makes you correct.</p>
+        <p>For anything a customer can see, like order status, I wouldn't launch an integration without this job. Webhooks make you fast; reconciliation makes you correct.</p>
 
         <h2 id="objection">&ldquo;That's a lot of extra API calls&rdquo;</h2>
         <p>This is the strongest objection, and it's fair. Fetching on every event means an API call per webhook. That costs latency, counts against rate limits, and adds a dependency: if the provider's API is down, you can't process events even though you have them.</p>
@@ -182,7 +182,7 @@ AND    updated_at &lt; now() - interval <span class="s">'30 minutes'</span>;
           <li><strong>Apply the payload, but guard it.</strong> If calls are genuinely expensive, use the payload as the state, but only write it when its version or timestamp is newer than what you have. You keep most of the ordering safety without the extra call. You lose the &ldquo;always current&rdquo; property, and you still need the reconciliation job.</li>
           <li><strong>A down API is fine.</strong> The event stays in the inbox, the worker retries later. Nothing is lost; it's just delayed, and your lag alert tells you.</li>
         </ul>
-        <p>For most business integrations (payments, subscriptions, shipments) the volume is low enough that an extra call per event is cheap compared with the bugs it removes. Do the arithmetic for your case before you decide it's too expensive.</p>
+        <p>For most business integrations (orders, shipments, subscriptions) the volume is low enough that an extra call per event is cheap compared with the bugs it removes. Do the arithmetic for your case before you decide it's too expensive.</p>
 
         <h2 id="when-not">When this doesn't fit</h2>
         <p>Thin handlers and an inbox are almost always right; I find it hard to think of a case where I'd do real work inside the request. The &ldquo;webhook as a hint&rdquo; part is more situational. I'd skip it when:</p>
