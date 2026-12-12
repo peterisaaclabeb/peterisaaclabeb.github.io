@@ -73,15 +73,27 @@ def main():
     d.text((px, py), "peter@cairo:~/blog$ ", font=mono, fill=GREEN)
     d.text((px + d.textlength("peter@cairo:~/blog$ ", font=mono), py), "cat " + slug + ".md", font=mono, fill=TEXT)
 
-    # title, shrinking until it fits in 3 lines
+    # title, shrinking until it fits in 3 lines AND leaves room for the subtitle above the byline
     max_w = x1 - x0 - 132
-    for size in (76, 68, 60, 54, 48):
+    ty = py + 70
+    fy = y1 - 80  # top of the byline
+    sf = font("segoeui.ttf", 30)
+    sub_lines = wrap(d, subtitle, sf, max_w)
+    for size in (76, 68, 60, 54, 48, 44):
         tf = font("consolab.ttf", size)
         lines = wrap(d, title, tf, max_w)
-        if len(lines) <= 3:
+        lh = int(size * 1.12)
+        sy = ty + len(lines) * lh + 22
+        room = max(0, (fy - 18 - sy) // 40)  # subtitle lines that fit above the byline
+        if len(lines) <= 3 and room >= min(len(sub_lines), 2):
             break
-    ty = py + 70
-    lh = int(size * 1.12)
+    room = min(room, 2)
+    if len(sub_lines) > room and room > 0:  # cut at a word and mark it
+        last = sub_lines[room - 1]
+        while last and d.textlength(last + "…", font=sf) > max_w:
+            last = last.rsplit(" ", 1)[0]
+        sub_lines = sub_lines[:room - 1] + [last.rstrip(",.;:") + "…"]
+    sub_lines = sub_lines[:room]
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     for i, ln in enumerate(lines):
@@ -92,13 +104,10 @@ def main():
         d.text((px, ty + i * lh), ln, font=tf, fill=AMBER)
 
     # subtitle
-    sf = font("segoeui.ttf", 30)
-    sy = ty + len(lines) * lh + 22
-    for i, ln in enumerate(wrap(d, subtitle, sf, max_w)[:2]):
+    for i, ln in enumerate(sub_lines):
         d.text((px, sy + i * 40), ln, font=sf, fill=MUTED)
 
     # footer: avatar + byline
-    fy = y1 - 80
     avatar_path = os.path.join(ROOT, "assets", "peter-avatar.jpg")
     if os.path.exists(avatar_path):
         av = Image.open(avatar_path).convert("RGB").resize((48, 48), Image.LANCZOS)
