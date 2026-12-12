@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://peterisaaclabeb.github.io/</loc>
+    <loc>https://peterisaac.dev/</loc>
     <lastmod>2026-12-10</lastmod>
   </url>
   <url>
-    <loc>https://peterisaaclabeb.github.io/blog/</loc>
+    <loc>https://peterisaac.dev/blog/</loc>
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
-    <loc>https://peterisaaclabeb.github.io/blog/idempotency/</loc>
+    <loc>https://peterisaac.dev/blog/idempotency/</loc>
     <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://peterisaaclabeb.github.io/blog/outbox-pattern/</loc>
+    <loc>https://peterisaac.dev/blog/outbox-pattern/</loc>
     <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://peterisaaclabeb.github.io/blog/languages-are-answers/</loc>
+    <loc>https://peterisaac.dev/blog/languages-are-answers/</loc>
     <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://peterisaaclabeb.github.io/blog/language-concepts/</loc>
+    <loc>https://peterisaac.dev/blog/language-concepts/</loc>
     <lastmod>2026-12-12</lastmod>
   </url>
 </urlset>

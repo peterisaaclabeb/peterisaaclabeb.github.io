@@ -108,7 +108,7 @@ def main():
     else:
         bx = px
     d.text((bx, fy), "Peter Isaac", font=font("segoeuib.ttf", 24), fill=TEXT)
-    d.text((bx, fy + 30), "peterisaaclabeb.github.io/blog", font=font("consola.ttf", 20), fill=DIM)
+    d.text((bx, fy + 30), "peterisaac.dev/blog", font=font("consola.ttf", 20), fill=DIM)
 
     out_dir = os.path.join(ROOT, "assets", "og")
     os.makedirs(out_dir, exist_ok=True)

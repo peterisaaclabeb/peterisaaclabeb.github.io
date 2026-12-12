@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /posts/
 
-Sitemap: https://peterisaaclabeb.github.io/sitemap.xml
+Sitemap: https://peterisaac.dev/sitemap.xml

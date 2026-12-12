@@ -28,7 +28,7 @@ import sys
 from email.utils import format_datetime, parsedate_to_datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = "https://peterisaaclabeb.github.io"
+SITE = "https://peterisaac.dev"
 POSTS = os.path.join(ROOT, "posts")
 
 SERIES_NAME = "programming languages"

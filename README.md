@@ -2,7 +2,7 @@
 
 Personal portfolio of Peter Isaac, a software engineer offering freelance payments, backend, full-stack, and AI automation work.
 
-Live at https://peterisaaclabeb.github.io
+Live at https://peterisaac.dev
 
 Plain HTML, CSS, and JavaScript served by GitHub Pages, with no build step.
 

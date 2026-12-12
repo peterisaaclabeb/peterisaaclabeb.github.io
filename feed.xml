@@ -2,37 +2,37 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Peter Isaac's blog</title>
-    <link>https://peterisaaclabeb.github.io/blog/</link>
+    <link>https://peterisaac.dev/blog/</link>
     <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
     <language>en</language>
-    <atom:link href="https://peterisaaclabeb.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <atom:link href="https://peterisaac.dev/feed.xml" rel="self" type="application/rss+xml"/>
     <lastBuildDate>Sat, 12 Dec 2026 01:02:07 +0200</lastBuildDate>
     <!-- Newest first. Add an <item> for each new post. -->
     <item>
       <title>The ideas that shape every programming language</title>
-      <link>https://peterisaaclabeb.github.io/blog/language-concepts/</link>
-      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/language-concepts/</guid>
+      <link>https://peterisaac.dev/blog/language-concepts/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/language-concepts/</guid>
       <pubDate>Sat, 12 Dec 2026 01:02:07 +0200</pubDate>
       <description>Why does Python feel so different from C#, or Go from Rust? Six ideas explain almost all of it. A short tour before we go deep on each. Part 2 of a series on programming languages.</description>
     </item>
     <item>
       <title>Every programming language is an answer to a complaint</title>
-      <link>https://peterisaaclabeb.github.io/blog/languages-are-answers/</link>
-      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/languages-are-answers/</guid>
+      <link>https://peterisaac.dev/blog/languages-are-answers/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/languages-are-answers/</guid>
       <pubDate>Fri, 11 Dec 2026 18:00:00 +0200</pubDate>
       <description>Languages don't appear at random. Each one exists because programmers were fed up with something. The history of programming languages and their paradigms, told as one story. Part 1 of a series.</description>
     </item>
     <item>
       <title>The outbox pattern: stop losing events</title>
-      <link>https://peterisaaclabeb.github.io/blog/outbox-pattern/</link>
-      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/outbox-pattern/</guid>
+      <link>https://peterisaac.dev/blog/outbox-pattern/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/outbox-pattern/</guid>
       <pubDate>Fri, 11 Dec 2026 12:00:00 +0200</pubDate>
       <description>Saving to the database and publishing an event look like one step. They're two, and the gap between them is where events disappear. Why dual writes lose events, how the transactional outbox fixes it, and the details that bite.</description>
     </item>
     <item>
       <title>Idempotency: how to make “try again” safe</title>
-      <link>https://peterisaaclabeb.github.io/blog/idempotency/</link>
-      <guid isPermaLink="true">https://peterisaaclabeb.github.io/blog/idempotency/</guid>
+      <link>https://peterisaac.dev/blog/idempotency/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/idempotency/</guid>
       <pubDate>Thu, 10 Dec 2026 12:00:00 +0200</pubDate>
       <description>If you work on payments long enough, you stop asking "will this request be sent twice?" and start asking "what happens when it is?" A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.</description>
     </item>
