@@ -1,4 +1,4 @@
-/* Blog pages: copy buttons on code blocks and spam-safe email links. */
+/* Blog pages: spam-safe email links, the contents highlight, and copy buttons on code blocks. */
 (function () {
   'use strict';
 
@@ -7,6 +7,35 @@
     var s = a.getAttribute('data-subject');
     a.href = 'mailto:' + a.getAttribute('data-u') + '@' + a.getAttribute('data-d') + (s ? '?subject=' + encodeURIComponent(s) : '');
   });
+
+  /* Contents list: highlight the section being read (shown as a sidebar on wide screens). */
+  var toc = document.querySelector('.toc');
+  if (toc) {
+    var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+    var heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var current = null, queued = false;
+    var update = function () {
+      queued = false;
+      var line = window.innerHeight * 0.3, active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i] && heads[i].getBoundingClientRect().top <= line) active = links[i];
+      }
+      if (active === current) return;
+      if (current) current.removeAttribute('aria-current');
+      if (active) {
+        active.setAttribute('aria-current', 'true');
+        if (toc.scrollHeight > toc.clientHeight) {  /* keep it visible inside a scrolling sidebar */
+          var top = active.offsetTop;  /* the sticky sidebar is the offset parent */
+          if (top < toc.scrollTop || top > toc.scrollTop + toc.clientHeight - 40) toc.scrollTop = top - toc.clientHeight / 3;
+        }
+      }
+      current = active;
+    };
+    var queue = function () { if (!queued) { queued = true; window.setTimeout(update, 60); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+  }
 
   /* Copy buttons. */
   if (!navigator.clipboard) return;

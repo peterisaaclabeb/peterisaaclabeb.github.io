@@ -1,0 +1,275 @@
+---
+title: Syntax is the easy part
+description: Braces or indentation, semicolons or not: we argue about syntax because it's visible. The bugs live in semantics, in what the code actually means.
+date: 2026-12-11
+draft: true
+read: 11
+cta: Choosing a stack for a new project, or moving a team to a new language? I&rsquo;m happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#definitions">Syntax and semantics, in plain words</a></li>
+          <li><a href="#families">A quick tour of syntax families</a></li>
+          <li><a href="#where-syntax-bites">Where syntax does bite</a></li>
+          <li><a href="#same-code">Same code, different meaning</a></li>
+          <li><a href="#quiet-traps">The traps that hide longer</a></li>
+          <li><a href="#cheat-sheet">The cheat sheet</a></li>
+          <li><a href="#checklist">My checklist for a new language</a></li>
+          <li><a href="#does-syntax-matter">So does syntax matter at all?</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's one line of code, written the same way in four languages:</p>
+        <pre><code>7 / 2</code></pre>
+        <p>Python 3 and JavaScript say <code>3.5</code>. Java, C and C# say <code>3</code>. Same characters, same operator, and two different answers. Nobody gets a compiler error. The program just quietly does something else.</p>
+        <p>That's the whole idea of this post in one example. When developers compare languages, we argue about the parts we can see: braces or indentation, semicolons or not, <code>function</code> or <code>fn</code> or <code>def</code>. But the bugs that surprise you when you switch languages almost never come from how the code looks. They come from what the code <em>means</em>.</p>
+        <p>This is part 3 of a series on programming languages.</p>
+
+        <!-- series -->
+
+        <h2 id="definitions">Syntax and semantics, in plain words</h2>
+        <p><strong>Syntax</strong> is the set of rules for how code is allowed to look: which characters go where, what counts as a valid statement. <strong>Semantics</strong> is what that valid code actually does when it runs.</p>
+        <p>Human language has the same split. &ldquo;The bank was closed&rdquo; is a perfectly grammatical sentence. Whether it means a money building or a riverside depends on context the grammar doesn't tell you. The grammar is the syntax. The meaning is the semantics. And a sentence can be correct grammar while meaning something other than what you think.</p>
+        <p>It helps to picture the path your code takes. First a <strong>parser</strong> (the part of the compiler or interpreter that reads your text and checks it against the grammar) turns the text into a structure. Then the language decides what that structure means. Then it runs, and you see behaviour. Each step has its own kind of error:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 280" role="img" aria-labelledby="s1-title s1-desc">
+            <title id="s1-title">From source text to behaviour, and where each kind of error appears</title>
+            <desc id="s1-desc">Four stages from left to right: source text, syntax, semantics, runtime. Syntax problems give a syntax error, loud and instant. Semantic problems give a type or name error if the language checks them. Runtime surprises give a wrong result, quietly. Syntax is what we argue about; semantics and runtime are where the bugs live.</desc>
+            <defs>
+              <marker id="s1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-dim" x="80" y="30" text-anchor="middle">what you type</text>
+            <text class="t t-dim" x="240" y="30" text-anchor="middle">well-formed?</text>
+            <text class="t t-dim" x="400" y="30" text-anchor="middle">what it means</text>
+            <text class="t t-dim" x="560" y="30" text-anchor="middle">what it does</text>
+
+            <rect class="box" x="12" y="45" width="136" height="36" rx="3"/><text class="t" x="80" y="68" text-anchor="middle">source text</text>
+            <rect class="box" x="172" y="45" width="136" height="36" rx="3"/><text class="t" x="240" y="68" text-anchor="middle">syntax</text>
+            <rect class="box" x="332" y="45" width="136" height="36" rx="3"/><text class="t" x="400" y="68" text-anchor="middle">semantics</text>
+            <rect class="box" x="492" y="45" width="136" height="36" rx="3"/><text class="t" x="560" y="68" text-anchor="middle">runtime</text>
+
+            <line class="ln" x1="148" y1="63" x2="170" y2="63" marker-end="url(#s1-arrow)"/>
+            <line class="ln" x1="308" y1="63" x2="330" y2="63" marker-end="url(#s1-arrow)"/>
+            <line class="ln" x1="468" y1="63" x2="490" y2="63" marker-end="url(#s1-arrow)"/>
+
+            <line class="ln" x1="240" y1="81" x2="240" y2="128" marker-end="url(#s1-arrow)"/>
+            <line class="ln" x1="400" y1="81" x2="400" y2="128" marker-end="url(#s1-arrow)"/>
+            <line class="ln" x1="560" y1="81" x2="560" y2="128" marker-end="url(#s1-arrow)"/>
+
+            <rect class="box box-hi" x="172" y="130" width="136" height="36" rx="3"/><text class="t t-amber" x="240" y="153" text-anchor="middle">syntax error</text>
+            <rect class="box box-hi" x="332" y="130" width="136" height="36" rx="3"/><text class="t t-amber" x="400" y="153" text-anchor="middle">type error</text>
+            <rect class="box box-bad" x="492" y="130" width="136" height="36" rx="3"/><text class="t t-bad" x="560" y="153" text-anchor="middle">wrong result</text>
+
+            <text class="t t-dim" x="240" y="190" text-anchor="middle">loud, instant</text>
+            <text class="t t-dim" x="400" y="190" text-anchor="middle">loud, if checked</text>
+            <text class="t t-dim" x="560" y="190" text-anchor="middle">quiet, later</text>
+
+            <line class="ln" x1="172" y1="230" x2="308" y2="230"/>
+            <text class="t t-amber" x="240" y="255" text-anchor="middle">what we argue about</text>
+            <line class="ln" x1="332" y1="230" x2="628" y2="230"/>
+            <text class="t t-amber" x="480" y="255" text-anchor="middle">where the bugs live</text>
+          </svg>
+          <figcaption>Syntax errors stop you before anything runs. Semantic surprises let the program run and do the wrong thing.</figcaption>
+        </figure>
+
+        <p>A syntax error is the friendliest bug there is. The program won't even start, and the message points at the line. A type error or an unknown name (also a question of meaning) is caught early if your language checks types before running; more on that in <a href="../type-systems/">part 4</a>. The dangerous ones are on the right: code that is valid, runs fine, and gives an answer you didn't expect.</p>
+
+        <h2 id="families">A quick tour of syntax families</h2>
+        <p>Most languages borrow their look from a handful of ancestors. Here's the same idea, &ldquo;if <code>x</code> is positive, call <code>launch</code>&rdquo;, in five of them:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 330" role="img" aria-labelledby="s2-title s2-desc">
+            <title id="s2-title">The same if statement in five syntax families</title>
+            <desc id="s2-desc">C family: if (x &gt; 0) { launch(); }. Python: if x &gt; 0: then launch() on an indented line. Lisp: (if (&gt; x 0) (launch)). ML family, shown in OCaml: if x &gt; 0 then launch (). Ruby: launch if x &gt; 0.</desc>
+
+            <text class="t t-dim" x="320" y="24" text-anchor="middle">same idea: if x is positive, call launch</text>
+
+            <text class="t t-amber" x="20" y="60">C family</text>
+            <text class="t t-dim" x="20" y="77">braces, semicolons</text>
+            <rect class="box" x="200" y="44" width="420" height="40" rx="3"/>
+            <text class="t" x="216" y="69">if (x &gt; 0) { launch(); }</text>
+
+            <text class="t t-amber" x="20" y="122">Python</text>
+            <text class="t t-dim" x="20" y="139">indentation</text>
+            <rect class="box" x="200" y="98" width="420" height="56" rx="3"/>
+            <text class="t" x="216" y="121">if x &gt; 0:</text>
+            <text class="t" x="216" y="141">    launch()</text>
+
+            <text class="t t-amber" x="20" y="184">Lisp</text>
+            <text class="t t-dim" x="20" y="201">parentheses</text>
+            <rect class="box" x="200" y="168" width="420" height="40" rx="3"/>
+            <text class="t" x="216" y="193">(if (&gt; x 0) (launch))</text>
+
+            <text class="t t-amber" x="20" y="238">ML family</text>
+            <text class="t t-dim" x="20" y="255">OCaml shown</text>
+            <rect class="box" x="200" y="222" width="420" height="40" rx="3"/>
+            <text class="t" x="216" y="247">if x &gt; 0 then launch ()</text>
+
+            <text class="t t-amber" x="20" y="292">Ruby</text>
+            <text class="t t-dim" x="20" y="309">reads like English</text>
+            <rect class="box" x="200" y="276" width="420" height="40" rx="3"/>
+            <text class="t" x="216" y="301">launch if x &gt; 0</text>
+          </svg>
+          <figcaption>Five spellings of one idea. Once you've seen them, any of them takes a day to read comfortably.</figcaption>
+        </figure>
+
+        <p>A few notes on each:</p>
+        <ul>
+          <li><strong>C family</strong> (C, C++, Java, C#, JavaScript, Go, Rust and many more): braces mark blocks, and most statements end with a semicolon.</li>
+          <li><strong>Python</strong>: indentation <em>is</em> the block.</li>
+          <li><strong>Lisp</strong> (dating from the late 1950s, with modern relatives like Clojure): everything is a list in parentheses, operator first. Alien for an hour, then very regular.</li>
+          <li><strong>ML family</strong> (Standard ML, OCaml, F#, and Haskell is a close cousin): few brackets, keywords like <code>then</code>, and almost everything is an expression that produces a value.</li>
+          <li><strong>Ruby</strong>: optional parentheses and keywords like <code>unless</code> and <code>end</code>, aiming for code that reads like a sentence.</li>
+        </ul>
+        <p>The shape changes; the idea doesn't. That's why learning to <em>read</em> a new syntax is fast.</p>
+
+        <h2 id="where-syntax-bites">Where syntax does bite</h2>
+        <p>I don't want to pretend syntax is irrelevant. It does cause real bugs, usually where the language makes a choice for you that isn't visible on the screen.</p>
+        <p>The classic one is JavaScript's <strong>automatic semicolon insertion</strong>: when a line ends where a statement could end, JavaScript may insert a semicolon for you. Usually that's what you want. Here it isn't:</p>
+        <pre><code><span class="k">function</span> settings() {
+  <span class="k">return</span>
+  {
+    debug: <span class="k">true</span>
+  };
+}
+console.log(settings()); <span class="c">// undefined</span></code></pre>
+        <p>JavaScript reads <code>return</code> on its own line as <code>return;</code>. The object below it is never returned; it's parsed as a separate block that never runs. Put the opening brace on the same line as <code>return</code> and the bug disappears.</p>
+        <p>Python has the mirror image. Because indentation is meaningful, mixing tabs and spaces, or moving a line one level in or out, changes which block it belongs to. Sometimes you get an <code>IndentationError</code>. Sometimes you get a line that quietly moved out of the loop and runs once instead of ten times.</p>
+        <p>Go inserts semicolons too, which is why it requires the opening brace of an <code>if</code> or <code>func</code> on the same line. Put it on the next line and the code doesn't compile.</p>
+        <p>Notice something about all of these: they're either caught immediately, or they're about one specific rule you can learn once. That's very different from the next category.</p>
+
+        <h2 id="same-code">Same code, different meaning</h2>
+        <p>This is where switching languages actually hurts. The code compiles, it looks exactly like code you've written for years, and it means something else.</p>
+
+        <h3>Numbers</h3>
+        <p>Back to the opening example. In Java, C and C#, dividing two integers gives an integer, and the remainder is thrown away. Python 3 changed <code>/</code> to always give a decimal result and added <code>//</code> for integer division. JavaScript has only one number type for everyday numbers (a 64-bit float), so <code>7 / 2</code> is just <code>3.5</code>.</p>
+        <p>Even integer division doesn't agree everywhere. With negative numbers, Python rounds down while Java and C round toward zero:</p>
+        <pre><code><span class="c"># Python</span>
+print(-<span class="k">7</span> // <span class="k">2</span>)   <span class="c"># -4</span></code></pre>
+        <pre><code><span class="c">// Java</span>
+System.out.println(-<span class="k">7</span> / <span class="k">2</span>);   <span class="c">// -3</span></code></pre>
+        <p>Port code that splits money into buckets, and that one-unit difference can survive a code review.</p>
+
+        <h3>Equality</h3>
+        <p>JavaScript has two equality operators. <code>==</code> converts the two sides to a common type before comparing; <code>===</code> doesn't. And <code>+</code> means &ldquo;add&rdquo; for numbers but &ldquo;join&rdquo; as soon as one side is a string:</p>
+        <pre><code><span class="s">"5"</span> + <span class="k">3</span>     <span class="c">// "53"  (string join)</span>
+<span class="s">"5"</span> - <span class="k">3</span>     <span class="c">// 2     (minus only works on numbers, so "5" becomes 5)</span>
+<span class="s">"5"</span> == <span class="k">5</span>    <span class="c">// true</span>
+<span class="s">"5"</span> === <span class="k">5</span>   <span class="c">// false</span></code></pre>
+        <p>Java has the opposite surprise. For objects, <code>==</code> asks &ldquo;are these the same object in memory?&rdquo;, not &ldquo;do they hold the same value?&rdquo;. Strings are objects:</p>
+        <pre><code>String a = <span class="s">"hello"</span>;
+String b = <span class="s">"hello"</span>;
+String c = <span class="k">new</span> String(<span class="s">"hello"</span>);
+System.out.println(a == b);       <span class="c">// true  (both point to the same pooled literal)</span>
+System.out.println(a == c);       <span class="c">// false (a different object with the same text)</span>
+System.out.println(a.equals(c));  <span class="c">// true  (compares the text)</span></code></pre>
+        <p>The first line is the trap. Java reuses one object for identical string literals (this is called <strong>interning</strong>), so <code>==</code> on strings often <em>seems</em> to work in tests and then fails on a string that came from user input or a database. In C#, <code>==</code> on two <code>string</code> values compares the text, and in Python <code>==</code> compares values while <code>is</code> checks identity.</p>
+
+        <h2 id="quiet-traps">The traps that hide longer</h2>
+        <p>These can sit in a codebase for months.</p>
+
+        <h3>Default arguments that remember</h3>
+        <pre><code><span class="k">def</span> add_item(item, items=[]):
+    items.append(item)
+    <span class="k">return</span> items
+
+print(add_item(<span class="s">"a"</span>))   <span class="c"># ['a']</span>
+print(add_item(<span class="s">"b"</span>))   <span class="c"># ['a', 'b']</span></code></pre>
+        <p>In Python, the default value is created once, when the function is defined, not on every call. So every call that uses the default shares the same list. In JavaScript, a default parameter is evaluated fresh on each call, so the same-looking code behaves the way you'd expect. The usual Python fix is <code>items=None</code> and creating the list inside the function.</p>
+
+        <h3>Loops and closures</h3>
+        <p>A <strong>closure</strong> is a function that remembers variables from the place where it was created. The question is whether it remembers the variable or the value it had at the time:</p>
+        <pre><code><span class="k">for</span> (<span class="k">var</span> i = <span class="k">0</span>; i &lt; <span class="k">3</span>; i++) {
+  setTimeout(() =&gt; console.log(i), <span class="k">0</span>);
+}
+<span class="c">// prints 3, 3, 3</span>
+
+<span class="k">for</span> (<span class="k">let</span> i = <span class="k">0</span>; i &lt; <span class="k">3</span>; i++) {
+  setTimeout(() =&gt; console.log(i), <span class="k">0</span>);
+}
+<span class="c">// prints 0, 1, 2</span></code></pre>
+        <p>With <code>var</code> there is one <code>i</code> for the whole loop, and by the time the callbacks run it's 3. With <code>let</code> each iteration gets its own <code>i</code>. One keyword, no visible difference in structure, completely different behaviour. Go had the <code>var</code>-style behaviour in its loops for years and changed it to one variable per iteration in Go 1.22, which tells you how often it bit people.</p>
+
+        <h3>Passing references by value</h3>
+        <p>In Java, Python, JavaScript and C#, when you pass an object to a function, the function gets a copy of the <em>reference</em> (the pointer to the object), not a copy of the object. That leads to a split that confuses almost everyone at first:</p>
+        <pre><code><span class="k">def</span> reset(items):
+    items = []        <span class="c"># points the local name at a new list; caller unaffected</span>
+
+<span class="k">def</span> clear(items):
+    items.clear()     <span class="c"># changes the list the caller also sees</span>
+
+data = [<span class="k">1</span>, <span class="k">2</span>, <span class="k">3</span>]
+reset(data)
+print(data)           <span class="c"># [1, 2, 3]</span>
+clear(data)
+print(data)           <span class="c"># []</span></code></pre>
+        <p>Reassigning the parameter changes nothing outside. Changing the object it points to changes it for everyone. Some languages add a way to really pass the variable itself (C# has <code>ref</code>, C++ has references), and then reassigning <em>does</em> affect the caller.</p>
+
+        <h3>What counts as true</h3>
+        <p>Every language has to decide what <code>if (something)</code> means when <code>something</code> isn't a boolean. They don't agree:</p>
+        <pre><code><span class="c"># Python: empty collections are false</span>
+<span class="k">if</span> []:
+    print(<span class="s">"never printed"</span>)</code></pre>
+        <pre><code><span class="c">// JavaScript: every object is true, even an empty array</span>
+<span class="k">if</span> ([]) console.log(<span class="s">"printed"</span>);</code></pre>
+        <p>Ruby goes further: only <code>nil</code> and <code>false</code> are false, so <code>0</code> and <code>""</code> are true. And in both Python and JavaScript, <code>or</code>/<code>||</code> return one of the operands, not a boolean. So <code>count || 10</code> in JavaScript gives <code>10</code> when <code>count</code> is <code>0</code>, which is a bug if zero was a valid count. JavaScript later added <code>??</code>, which only falls back on <code>null</code> or <code>undefined</code>.</p>
+
+        <h2 id="cheat-sheet">The cheat sheet</h2>
+        <p>Here are the examples side by side. None of these is a syntax difference; every row is code that looks the same and means something different.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Code</th><th>One meaning</th><th>Another meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>7 / 2</code></td><td>Python 3, JavaScript: <code>3.5</code></td><td>Java, C, C#: <code>3</code></td></tr>
+              <tr><td>integer <code>-7 / 2</code></td><td>Python (<code>//</code>): <code>-4</code></td><td>Java, C: <code>-3</code></td></tr>
+              <tr><td><code>"5" + 3</code></td><td>JavaScript, Java, C#: <code>"53"</code></td><td>Python: <code>TypeError</code></td></tr>
+              <tr><td><code>a == b</code> on strings</td><td>Python, C#: same text?</td><td>Java: same object?</td></tr>
+              <tr><td><code>"5" == 5</code></td><td>JavaScript: <code>true</code></td><td>Python: <code>False</code></td></tr>
+              <tr><td>default <code>items=[]</code></td><td>Python: one shared list</td><td>JavaScript: a new array each call</td></tr>
+              <tr><td>closure in a loop</td><td>JS <code>var</code>: one shared variable</td><td>JS <code>let</code>, Go 1.22+: one per iteration</td></tr>
+              <tr><td><code>if []</code></td><td>Python: false</td><td>JavaScript, Ruby: true</td></tr>
+              <tr><td><code>0</code> as a condition</td><td>Python, JavaScript, C: false</td><td>Ruby: true</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="checklist">My checklist for a new language</h2>
+        <p>My take: learn a new language by its semantics, not its syntax. The syntax you'll pick up from reading code for a week. The semantics you have to go looking for, because the code won't warn you. This is what I'd do in the first few days:</p>
+        <div class="callout">
+          <ul>
+            <li>Read the parts of the official reference on <strong>equality</strong>: what <code>==</code> compares, and how to compare by value and by identity.</li>
+            <li>Read the part on <strong>numbers</strong>: integer division, overflow (does it wrap, throw, or grow?), and whether decimals are floats.</li>
+            <li>Read the part on <strong>scope</strong>: where a variable lives, and what a closure captures.</li>
+            <li>Find out how <strong>arguments are passed</strong>: copies, references, or both depending on the type.</li>
+            <li>Find out what counts as <strong>true and false</strong>, and what <code>and</code>/<code>or</code> return.</li>
+            <li>Check the <strong>evaluation order</strong>: are function arguments evaluated left to right, and are defaults evaluated once or per call?</li>
+            <li>Learn what <strong>&ldquo;nothing&rdquo;</strong> looks like (<code>null</code>, <code>None</code>, <code>nil</code>, <code>undefined</code>) and what happens when you touch it.</li>
+            <li>Write your own <strong>list of ten traps</strong> as you find them, with a two-line example for each.</li>
+            <li>Port a <strong>small program you already know well</strong>, then compare its output with the original line by line.</li>
+          </ul>
+        </div>
+        <p>That last one is the most useful. When you port something you know, every difference in output points straight at a semantic rule you didn't know yet.</p>
+
+        <h2 id="does-syntax-matter">So does syntax matter at all?</h2>
+        <p>Yes, just less than the arguments suggest. The strongest case for syntax is that code is read far more often than it's written, and syntax decides how easily it reads. Python's indentation forces a consistent shape on everyone's code. Go's single official formatter (<code>gofmt</code>) largely ended formatting debates in that community. Good syntax also helps tooling: a grammar that's easy to parse makes better editors, linters and refactoring tools.</p>
+        <p>But notice that those are benefits you feel after a few weeks with a language, and they're mostly about comfort and consistency. Ugly braces rarely break anything in production. <code>==</code> meaning something you didn't expect can.</p>
+        <p>There are places where syntax really is the main decision:</p>
+        <ul>
+          <li><strong>Domain-specific languages</strong> (small languages made for one job, like SQL for queries or a rules language for pricing): the people reading them may not be programmers, so how the code looks decides whether they can use it at all.</li>
+          <li><strong>Config languages</strong>: YAML, JSON and TOML hold roughly the same data, but their syntax decides how easy it is to make a mistake. YAML's indentation and its habit of guessing types (an unquoted <code>no</code> can be read as a boolean under the older YAML 1.1 rules) are syntax-level traps and a well-known source of bugs.</li>
+          <li><strong>Teaching</strong>: for a first language, less punctuation means more attention left for the actual ideas. That's one reason Python is so often used for teaching.</li>
+        </ul>
+        <p>Outside those cases, I'd spend the time you'd spend debating syntax on learning the meaning rules instead. If you're choosing a language for a project, <a href="../choosing-a-language/">part 10</a> goes into what actually matters.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Syntax is the part of a language you can see, so it's the part we argue about. Semantics is the part you can't see, so it's the part that surprises you. A new syntax takes a week to stop feeling strange. A new set of meaning rules can take months to stop causing bugs, unless you go and learn them on purpose.</p>
+        <p>So next time you pick up a language, don't ask &ldquo;how do I write an <code>if</code>?&rdquo;. Ask &ldquo;what does <code>==</code> do here?&rdquo;. That question will save you more time.</p>
+      </div>
+

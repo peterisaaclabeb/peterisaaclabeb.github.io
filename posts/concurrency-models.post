@@ -1,0 +1,275 @@
+---
+title: Doing many things at once: concurrency models compared
+description: Threads and locks, async/await, goroutines, actors. Every language picks a way to juggle work, and that choice decides which bugs you'll be chasing.
+date: 2026-12-11
+draft: true
+read: 12
+cta: Choosing a stack for a new project? I&#x27;m happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#not-parallelism">Concurrency is not parallelism</a></li>
+          <li><a href="#threads">Threads and locks</a></li>
+          <li><a href="#async">Async/await and the event loop</a></li>
+          <li><a href="#goroutines">Goroutines and channels</a></li>
+          <li><a href="#actors">Actors and mailboxes</a></li>
+          <li><a href="#guardrails">Rust, Python and Java: the twists</a></li>
+          <li><a href="#backend">What this means for backend services</a></li>
+          <li><a href="#choosing">Choosing a model for the workload</a></li>
+          <li><a href="#more-threads">&ldquo;Just add more threads&rdquo;</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's one line of code:</p>
+        <pre><code>count++;</code></pre>
+        <p>It looks like one step. It's actually three: read <code>count</code>, add one, write it back. If two threads run it at the same moment, both can read 41, both write 42, and one increment simply disappears. No error, no exception, just a number that's a little bit wrong, sometimes.</p>
+        <p>Every programming language has to answer the question &ldquo;how do I do many things at once?&rdquo;, and they don't all answer it the same way. Some give you threads and locks. Some give you <code>async</code> and <code>await</code>. Go gives you goroutines and channels. Erlang gives you actors. My take: the model you pick mostly decides <em>which bugs you'll be chasing</em>, so it's worth knowing what each one costs before you need it.</p>
+        <p>This is part 8 of my series on programming languages.</p>
+
+        <!-- series -->
+
+        <h2 id="not-parallelism">Concurrency is not parallelism</h2>
+        <p>These two words get used as if they mean the same thing. They don't. Rob Pike, one of Go's creators, gave a well-known talk on exactly this, and his framing goes roughly like this: <strong>concurrency</strong> is about <em>dealing with</em> lots of things at once, <strong>parallelism</strong> is about <em>doing</em> lots of things at once.</p>
+        <p>Think of a small kitchen with one cook. She puts pasta on to boil, chops onions while it cooks, checks the oven, and plates a salad. Four dishes are in progress, but only one pair of hands is working at any instant. That's concurrency: structuring work so you can switch between tasks while some of them wait. Hire a second cook and now two things really happen at the same moment. That's parallelism.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 250" role="img" aria-labelledby="c1-title c1-desc">
+            <title id="c1-title">Concurrency versus parallelism</title>
+            <desc id="c1-desc">Top: one core runs tasks A, B and C by taking turns, switching between them over time. Bottom: two cores run task A and task B at the same instant, side by side.</desc>
+            <defs>
+              <marker id="c1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="20" y="24">concurrency: one core, taking turns</text>
+            <text class="t t-dim" x="20" y="63">core 1</text>
+            <rect class="box box-hi" x="100" y="42" width="80" height="30" rx="3"/><text class="t t-amber" x="140" y="62" text-anchor="middle">A</text>
+            <rect class="box box-ok" x="184" y="42" width="80" height="30" rx="3"/><text class="t t-ok" x="224" y="62" text-anchor="middle">B</text>
+            <rect class="box box-hi" x="268" y="42" width="80" height="30" rx="3"/><text class="t t-amber" x="308" y="62" text-anchor="middle">A</text>
+            <rect class="box" x="352" y="42" width="80" height="30" rx="3"/><text class="t" x="392" y="62" text-anchor="middle">C</text>
+            <rect class="box box-ok" x="436" y="42" width="80" height="30" rx="3"/><text class="t t-ok" x="476" y="62" text-anchor="middle">B</text>
+            <rect class="box box-hi" x="520" y="42" width="80" height="30" rx="3"/><text class="t t-amber" x="560" y="62" text-anchor="middle">A</text>
+
+            <line class="sep" x1="20" y1="96" x2="620" y2="96"/>
+
+            <text class="t t-amber" x="20" y="124">parallelism: two cores, same instant</text>
+            <text class="t t-dim" x="20" y="157">core 1</text>
+            <rect class="box box-hi" x="100" y="136" width="300" height="30" rx="3"/><text class="t t-amber" x="250" y="156" text-anchor="middle">A</text>
+            <rect class="box" x="404" y="136" width="196" height="30" rx="3"/><text class="t" x="502" y="156" text-anchor="middle">C</text>
+            <text class="t t-dim" x="20" y="197">core 2</text>
+            <rect class="box box-ok" x="100" y="176" width="400" height="30" rx="3"/><text class="t t-ok" x="300" y="196" text-anchor="middle">B</text>
+
+            <text class="t t-dim" x="20" y="236">time</text>
+            <line class="ln" x1="100" y1="232" x2="600" y2="232" marker-end="url(#c1-arrow)"/>
+          </svg>
+          <figcaption>Concurrency is about structure (taking turns well). Parallelism is about hardware (more hands).</figcaption>
+        </figure>
+
+        <p>Why does the difference matter? Because most backend code isn't slow because it computes too much. It's slow because it waits: for the database, for another service, for the disk. Waiting is where concurrency shines, even on a single core. Parallelism only helps when there's real computing to split up.</p>
+        <p>Here are the four big models we'll walk through, side by side:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 250" role="img" aria-labelledby="c2-title c2-desc">
+            <title id="c2-title">Four concurrency models</title>
+            <desc id="c2-desc">Threads and locks: two threads reach into one shared piece of data guarded by a lock; typical bugs are races and deadlocks. Event loop: one thread takes callbacks from a queue and hands I/O to the operating system; typical bugs are a blocked loop and colored functions. Goroutines: lightweight tasks pass values through channels; typical bugs are leaks and stuck sends. Actors: each actor has private state and an inbox, and actors only send messages; typical bugs are full inboxes and overload.</desc>
+            <defs>
+              <marker id="c2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="86" y="24" text-anchor="middle">threads</text>
+            <rect class="box" x="12" y="36" width="148" height="204" rx="3"/>
+            <rect class="box box-inner" x="24" y="50" width="50" height="28" rx="2"/><text class="t" x="49" y="69" text-anchor="middle">T1</text>
+            <rect class="box box-inner" x="98" y="50" width="50" height="28" rx="2"/><text class="t" x="123" y="69" text-anchor="middle">T2</text>
+            <line class="ln" x1="49" y1="78" x2="72" y2="126" marker-end="url(#c2-arrow)"/>
+            <line class="ln" x1="123" y1="78" x2="100" y2="126" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-hi" x="36" y="128" width="100" height="30" rx="2"/><text class="t t-amber" x="86" y="148" text-anchor="middle">shared</text>
+            <text class="t t-dim" x="86" y="178" text-anchor="middle">+ a lock</text>
+            <text class="t t-bad" x="86" y="208" text-anchor="middle">races</text>
+            <text class="t t-bad" x="86" y="226" text-anchor="middle">deadlocks</text>
+
+            <text class="t t-amber" x="242" y="24" text-anchor="middle">event loop</text>
+            <rect class="box" x="168" y="36" width="148" height="204" rx="3"/>
+            <rect class="box box-inner" x="186" y="50" width="32" height="24" rx="2"/><text class="t t-dim" x="202" y="67" text-anchor="middle">cb</text>
+            <rect class="box box-inner" x="226" y="50" width="32" height="24" rx="2"/><text class="t t-dim" x="242" y="67" text-anchor="middle">cb</text>
+            <rect class="box box-inner" x="266" y="50" width="32" height="24" rx="2"/><text class="t t-dim" x="282" y="67" text-anchor="middle">cb</text>
+            <line class="ln" x1="242" y1="74" x2="242" y2="92" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-hi" x="202" y="94" width="80" height="30" rx="2"/><text class="t t-amber" x="242" y="114" text-anchor="middle">loop</text>
+            <line class="ln" x1="242" y1="124" x2="242" y2="140" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-inner" x="202" y="142" width="80" height="28" rx="2"/><text class="t t-dim" x="242" y="161" text-anchor="middle">OS I/O</text>
+            <text class="t t-bad" x="242" y="208" text-anchor="middle">blocked loop</text>
+            <text class="t t-bad" x="242" y="226" text-anchor="middle">colored fns</text>
+
+            <text class="t t-amber" x="398" y="24" text-anchor="middle">goroutines</text>
+            <rect class="box" x="324" y="36" width="148" height="204" rx="3"/>
+            <rect class="box box-inner" x="336" y="56" width="40" height="28" rx="2"/><text class="t" x="356" y="75" text-anchor="middle">g1</text>
+            <rect class="box box-inner" x="420" y="56" width="40" height="28" rx="2"/><text class="t" x="440" y="75" text-anchor="middle">g2</text>
+            <line class="ln" x1="376" y1="70" x2="418" y2="70" marker-end="url(#c2-arrow)"/>
+            <text class="t t-dim" x="398" y="118" text-anchor="middle">channels</text>
+            <rect class="box box-inner" x="336" y="138" width="40" height="28" rx="2"/><text class="t" x="356" y="157" text-anchor="middle">g3</text>
+            <rect class="box box-inner" x="420" y="138" width="40" height="28" rx="2"/><text class="t" x="440" y="157" text-anchor="middle">g4</text>
+            <line class="ln" x1="376" y1="152" x2="418" y2="152" marker-end="url(#c2-arrow)"/>
+            <text class="t t-bad" x="398" y="208" text-anchor="middle">leaks</text>
+            <text class="t t-bad" x="398" y="226" text-anchor="middle">stuck sends</text>
+
+            <text class="t t-amber" x="554" y="24" text-anchor="middle">actors</text>
+            <rect class="box" x="480" y="36" width="148" height="204" rx="3"/>
+            <rect class="box box-inner" x="500" y="50" width="108" height="30" rx="2"/><text class="t" x="554" y="70" text-anchor="middle">actor A</text>
+            <line class="ln" x1="554" y1="80" x2="554" y2="104" marker-end="url(#c2-arrow)"/>
+            <text class="t t-dim" x="562" y="97">msg</text>
+            <rect class="box box-hi" x="520" y="106" width="68" height="22" rx="2"/><text class="t t-amber" x="554" y="122" text-anchor="middle">inbox</text>
+            <rect class="box box-inner" x="500" y="136" width="108" height="30" rx="2"/><text class="t" x="554" y="156" text-anchor="middle">actor B</text>
+            <text class="t t-bad" x="554" y="208" text-anchor="middle">full inbox</text>
+            <text class="t t-bad" x="554" y="226" text-anchor="middle">overload</text>
+          </svg>
+          <figcaption>Four ways to juggle work. The red line under each is the kind of bug that model tends to give you.</figcaption>
+        </figure>
+
+        <h2 id="threads">Threads and locks</h2>
+        <p>This is the oldest and most direct model, and it's what Java, C#, C++ and many others give you out of the box. A <strong>thread</strong> is a separate line of execution that the operating system schedules. Threads in the same program share the same memory, so any of them can read or change any object.</p>
+        <p>That sharing is the whole power and the whole problem. Here's the <code>count++</code> from the top, as a full Java program:</p>
+        <pre><code><span class="k">public class</span> Counter {
+    <span class="k">static int</span> count = 0;
+
+    <span class="k">public static void</span> main(String[] args) <span class="k">throws</span> InterruptedException {
+        Runnable work = () -&gt; {
+            <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; 100_000; i++) count++;
+        };
+        Thread a = <span class="k">new</span> Thread(work), b = <span class="k">new</span> Thread(work);
+        a.start(); b.start();
+        a.join();  b.join();
+        System.out.println(count);   <span class="c">// should be 200000; often it's less</span>
+    }
+}</code></pre>
+        <p>Run it a few times and you'll often get a different number each time. That's a <strong>data race</strong>: two threads touch the same memory at the same time, at least one of them writes, and nothing coordinates them. The fix is to make the increment indivisible, either with a lock or with an atomic type built for exactly this:</p>
+        <pre><code><span class="c">// option 1: a lock, so only one thread is inside at a time</span>
+<span class="k">static synchronized void</span> increment() { count++; }
+
+<span class="c">// option 2: an atomic counter (java.util.concurrent.atomic.AtomicInteger)</span>
+<span class="k">static final</span> AtomicInteger count = <span class="k">new</span> AtomicInteger();
+<span class="k">static void</span> increment() { count.incrementAndGet(); }</code></pre>
+        <p>Easy here, because the bug is in one line. In real code the shared state is spread across objects, and you have to remember to guard every access. Forget one, and you have a race that shows up once a week under load.</p>
+        <p>Locks bring their own bug: the <strong>deadlock</strong>. Thread 1 holds lock A and waits for lock B. Thread 2 holds lock B and waits for lock A. Both wait forever. The classic defence is boring but works: always take locks in the same order, and hold them for as short a time as you can.</p>
+        <p>So the bug class for this model is: <em>races and deadlocks</em>. Both are timing-dependent, which makes them hard to reproduce and easy to ship.</p>
+
+        <h2 id="async">Async/await and the event loop</h2>
+        <p>The second model starts from a different observation: most programs spend their time waiting for I/O (input and output, like network calls and disk reads). Why tie up a whole thread just to wait?</p>
+        <p>An <strong>event loop</strong> is one thread that keeps a queue of work. When your code starts a network call, it hands the waiting to the operating system and moves on to the next item. When the response arrives, the rest of your code is put back in the queue. That's the kitchen with one very organised cook who never stands and stares at the pot.</p>
+        <p>JavaScript has worked this way since its early days, and Node.js brought it to servers. C# made the <code>async</code>/<code>await</code> keywords mainstream, and JavaScript, Python (<code>asyncio</code>), Rust and others adopted them. <code>await</code> means &ldquo;pause this function here until the result is ready, and let the loop run other things meanwhile&rdquo;. The code reads top to bottom like normal code, which is the big win over nested callbacks.</p>
+        <p>For I/O-heavy work this is excellent. One thread can juggle thousands of open connections, and because only one piece of your code runs at a time, a lot of the races from the previous section simply can't happen in between two <code>await</code>s.</p>
+        <p>The catch is that the loop only works if everybody takes turns. Put CPU-heavy work on it and nobody else gets a turn:</p>
+        <pre><code><span class="k">const</span> http = require(<span class="s">"http"</span>);
+
+http.createServer((req, res) =&gt; {
+  <span class="k">if</span> (req.url === <span class="s">"/report"</span>) {
+    <span class="k">let</span> total = 0;
+    <span class="k">for</span> (<span class="k">let</span> i = 0; i &lt; 5e9; i++) total += i;  <span class="c">// seconds of pure CPU work</span>
+    res.end(String(total));
+  } <span class="k">else</span> {
+    res.end(<span class="s">"ok"</span>);                                <span class="c">// stuck behind /report</span>
+  }
+}).listen(3000);</code></pre>
+        <p>While one request computes <code>/report</code>, every other request, even the trivial <code>"ok"</code> ones, waits. The same happens if you call a blocking (non-async) database driver from Python's <code>asyncio</code>. The fix is to move CPU work off the loop: a worker thread, a separate process, or a job queue.</p>
+        <p>The second cost is what Bob Nystrom called, in a well-known 2015 blog post, <strong>function color</strong>. Async functions can only be awaited from other async functions, so the world splits into two kinds (two &ldquo;colors&rdquo;) of function. Make one deep function async and the change spreads upward through every caller. It's not a bug exactly, but it shapes your whole codebase.</p>
+        <p>Bug class: <em>a blocked loop and colored functions</em>.</p>
+
+        <h2 id="goroutines">Goroutines and channels</h2>
+        <p>Go took a third path, based on an idea from Tony Hoare's work on <strong>CSP</strong> (Communicating Sequential Processes) in the late 1970s: instead of sharing memory and locking it, independent tasks pass messages through channels. The Go documentation sums it up as: don't communicate by sharing memory, share memory by communicating.</p>
+        <p>A <strong>goroutine</strong> is a very cheap task managed by the Go runtime rather than the operating system. You can start hundreds of thousands of them. A <strong>channel</strong> is a typed pipe between them. Here's a tiny worker pool:</p>
+        <pre><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">"fmt"</span>
+
+<span class="k">func</span> worker(jobs &lt;-<span class="k">chan int</span>, results <span class="k">chan</span>&lt;- <span class="k">int</span>) {
+	<span class="k">for</span> j := <span class="k">range</span> jobs {   <span class="c">// runs until jobs is closed</span>
+		results &lt;- j * 2
+	}
+}
+
+<span class="k">func</span> main() {
+	jobs := make(<span class="k">chan int</span>)
+	results := make(<span class="k">chan int</span>)
+
+	<span class="k">for</span> w := 0; w &lt; 3; w++ {
+		<span class="k">go</span> worker(jobs, results)   <span class="c">// three workers</span>
+	}
+	<span class="k">go func</span>() {
+		<span class="k">for</span> i := 1; i &lt;= 5; i++ {
+			jobs &lt;- i
+		}
+		close(jobs)
+	}()
+	<span class="k">for</span> i := 0; i &lt; 5; i++ {
+		fmt.Println(&lt;-results)
+	}
+}</code></pre>
+        <p>The nice part: your code looks like plain blocking code (no <code>await</code>, no colors), but the runtime parks a goroutine when it waits and runs another one. Go gives you the cheap waiting of an event loop and the real parallelism of threads, in one model.</p>
+        <p>The bugs move, though. A send on a channel waits until someone receives. Imagine <code>main</code> stopped reading after three results: two workers would sit blocked on <code>results &lt;-</code> forever. In a short program that ends, nobody notices. In a long-running server, that's a <strong>goroutine leak</strong>, a task that never finishes and never frees its memory, and it piles up request after request. If every goroutine ends up waiting, the runtime stops with &ldquo;all goroutines are asleep - deadlock!&rdquo;.</p>
+        <p>And Go still lets you share memory, so plain data races are possible too. The built-in race detector (<code>go test -race</code>) is worth running in CI.</p>
+        <p>Bug class: <em>leaked goroutines and channel deadlocks</em>.</p>
+
+        <h2 id="actors">Actors and mailboxes</h2>
+        <p>The actor model (from Carl Hewitt and colleagues in the early 1970s) pushes isolation all the way. An <strong>actor</strong> is a small unit with private state that nobody else can touch, plus a <strong>mailbox</strong>. The only way to affect an actor is to send it a message. It handles messages one at a time, so inside an actor there's nothing to lock.</p>
+        <p>Erlang, built at Ericsson in the 1980s for telephone switches, is the famous example, and Elixir runs on the same virtual machine. On the JVM, Akka brings actors to Scala and Java.</p>
+        <p>Erlang pairs actors with a philosophy often summed up as <strong>&ldquo;let it crash&rdquo;</strong>. Instead of defending against every possible error inside a process, you let it die and have a <strong>supervisor</strong>, another process whose job is watching, restart it in a known good state. Because processes share nothing, one crash can't corrupt anyone else's data. (How that compares with exceptions and error values is a topic for <a href="../error-handling/">part 9</a>.)</p>
+        <p>The weak spot is the mailbox. Sending a message is cheap and usually doesn't wait. So if an actor receives messages faster than it can handle them, its mailbox just grows, often without any limit by default, until memory runs out or latency becomes terrible. One slow actor that everyone sends to quietly becomes the bottleneck of the whole system.</p>
+        <p>Bug class: <em>mailbox overload and hidden bottlenecks</em>.</p>
+
+        <h2 id="guardrails">Rust, Python and Java: the twists</h2>
+        <h3>Rust: races caught by the compiler</h3>
+        <p>Rust uses ordinary threads, but its <a href="../type-systems/">type system</a> tracks two properties: <code>Send</code> (this value is safe to move to another thread) and <code>Sync</code> (this value is safe to share between threads). Together with its <a href="../memory-management/">ownership rules</a>, this means safe Rust code with a data race doesn't compile:</p>
+        <pre><code><span class="k">use</span> std::rc::Rc;
+<span class="k">use</span> std::thread;
+
+<span class="k">fn</span> main() {
+    <span class="k">let</span> data = Rc::new(vec![1, 2, 3]);
+    thread::spawn(<span class="k">move</span> || println!(<span class="s">"{:?}"</span>, data));
+    <span class="c">// compile error: `Rc&lt;Vec&lt;i32&gt;&gt;` cannot be sent between threads safely</span>
+    <span class="c">// swap Rc for std::sync::Arc and it compiles</span>
+}</code></pre>
+        <p>That's a real shift: a whole bug class moves from &ldquo;found in production&rdquo; to &ldquo;found before you run anything&rdquo;. It doesn't stop deadlocks or logic mistakes, but it kills data races.</p>
+        <h3>Python: the GIL</h3>
+        <p>CPython, the standard Python interpreter, has a <strong>Global Interpreter Lock</strong> (GIL): only one thread can execute Python bytecode at a time. Threads still help for I/O, because a thread waiting on the network releases the GIL. But for CPU-heavy work, threads won't use more cores. The usual answer is <code>multiprocessing</code>: separate processes, each with its own interpreter and its own GIL. Recent CPython versions (starting with 3.13) also offer an optional free-threaded build without the GIL; it began as experimental and it's still not the default, so check your libraries before relying on it. More on interpreters in <a href="../how-code-runs/">part 5</a>.</p>
+        <h3>Java: virtual threads</h3>
+        <p>Java 21 added <strong>virtual threads</strong>: threads managed by the JVM rather than the operating system, cheap enough to create one per request. When a virtual thread waits on I/O, the JVM parks it and runs another. You keep writing plain blocking code, with no colors, and get much of the scalability of async. It's a similar idea to goroutines, landing in the threads-and-locks world, which means the old races are all still there.</p>
+
+        <h2 id="backend">What this means for backend services</h2>
+        <p>Most backend services are I/O bound. A typical request spends a few milliseconds of CPU and most of its life waiting on a database or another service. That's why async runtimes, goroutines and virtual threads are so popular for APIs: they make waiting cheap.</p>
+        <p>But there's a kind of concurrency no language model handles for you: two copies of your service, on two machines. Say two workers both pick up the same queue message, because a redelivery happened while the first one was still busy. A lock in one process means nothing to the other process. A Rust compiler can't see across the network. What saves you here is designing the work itself to be safe to repeat, with idempotency keys and database constraints, as I described in the <a href="../idempotency/">idempotency post</a>, and getting events out reliably with an <a href="../outbox-pattern/">outbox</a>.</p>
+        <p>In other words: your language's model protects you inside one process. Across processes, the database is your lock.</p>
+
+        <h2 id="choosing">Choosing a model for the workload</h2>
+        <p>You usually don't choose a concurrency model on its own; it comes with the language and framework. But if you're choosing (or choosing how to use what you have), match it to the shape of the work:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Workload</th><th>Good fit</th><th>Why</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>I/O-heavy API</td><td>async/await (Node, Python asyncio, C#), goroutines, Java virtual threads</td><td>Time is spent waiting; you want waiting to be cheap.</td></tr>
+              <tr><td>CPU-heavy batch</td><td>A pool of OS threads or processes, about one per core</td><td>You need real parallelism; extra threads beyond the cores just add switching.</td></tr>
+              <tr><td>Real-time chat, many long-lived connections</td><td>Actors (Elixir, Akka), goroutines, or an event loop</td><td>One cheap unit per connection, and one failure shouldn't take down the rest.</td></tr>
+              <tr><td>Background workers on a queue</td><td>Whatever your service already uses, with a fixed concurrency limit</td><td>The limit protects the database; handlers must be idempotent because duplicates happen.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>And when does none of this apply? If your program does one thing at a time, like a script that reads a file and writes a report, don't add concurrency just because you can. Sequential code is the easiest code to get right. For the wider question of picking a language, see <a href="../choosing-a-language/">part 10</a>.</p>
+
+        <h2 id="more-threads">&ldquo;Just add more threads&rdquo;</h2>
+        <p>This is the strongest objection to all of the above: why learn four models when you can make the thread pool bigger? And honestly, sometimes that's the right fix. If your threads mostly sit blocked on I/O, a bigger pool can raise throughput, and virtual threads make that much cheaper than it used to be.</p>
+        <p>But it stops working sooner than people expect:</p>
+        <ul>
+          <li><strong>OS threads aren't free.</strong> Each one reserves memory for its stack, and switching between thousands of them costs CPU time.</li>
+          <li><strong>Cores are fixed.</strong> For CPU work, eight cores run eight things at once. A ninth thread only takes turns.</li>
+          <li><strong>The bottleneck moves.</strong> A thousand threads waiting on a database with a pool of twenty connections just wait in a different place.</li>
+          <li><strong>The serial part wins.</strong> Amdahl's law (from Gene Amdahl, 1967) says that the part of the work that can't run in parallel limits the total speedup, however many workers you add.</li>
+          <li><strong>More interleavings, more bugs.</strong> A race that hit once a month at four threads may hit every hour at four hundred.</li>
+        </ul>
+        <p>More threads is a dial. A concurrency model is a design decision. Turn the dial when you've measured that waiting is the problem.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>There's no model without bugs. Threads give you races and deadlocks. Event loops give you blocked loops and colored functions. Goroutines give you leaks. Actors give you overflowing mailboxes. Each one trades a set of problems you know for another set you'll have to learn.</p>
+        <p>So when you pick up a new language, don't just ask &ldquo;how do I run things in parallel here?&rdquo; Ask &ldquo;what goes wrong here when I do?&rdquo; Knowing which bugs to expect is most of the work of avoiding them.</p>
+      </div>
+

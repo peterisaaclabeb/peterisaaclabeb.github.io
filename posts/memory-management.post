@@ -1,0 +1,386 @@
+---
+title: Who cleans up? Memory management in programming languages
+description: Every program borrows memory and has to give it back. Languages disagree on who does that, and the answer shapes performance, safety and how you write code.
+date: 2026-12-11
+draft: true
+read: 17
+cta: Choosing a stack for a new project, or chasing a memory leak in one? I'm happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#what-memory">What memory a program has</a></li>
+          <li><a href="#stack">The stack: memory that cleans itself</a></li>
+          <li><a href="#heap">The heap: memory you ask for</a></li>
+          <li><a href="#in-practice">Allocation across languages</a></li>
+          <li><a href="#who-frees">The real question: who frees it?</a></li>
+          <li><a href="#manual">Manual: you free it yourself</a></li>
+          <li><a href="#ownership">Ownership: let scope do the cleanup</a></li>
+          <li><a href="#refcount">Reference counting: free it at zero</a></li>
+          <li><a href="#tracing-gc">Tracing garbage collection, briefly</a></li>
+          <li><a href="#gc-leaks">Yes, GC languages leak too</a></li>
+          <li><a href="#safety">Memory bugs are security bugs</a></li>
+          <li><a href="#resources">Memory isn't the only thing you borrow</a></li>
+          <li><a href="#arenas">Arenas and pools</a></li>
+          <li><a href="#why-care">&ldquo;I use a GC language, why care?&rdquo;</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's a small C function:</p>
+        <pre><code><span class="k">#include</span> &lt;stdlib.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+
+<span class="k">char</span> *greet(<span class="k">const char</span> *name) {
+    <span class="k">char</span> *buf = malloc(strlen(name) + 7);   <span class="c">/* "Hello " + name + the final '\0' */</span>
+    <span class="k">if</span> (buf == NULL) <span class="k">return</span> NULL;
+    strcpy(buf, <span class="s">"Hello "</span>);
+    strcat(buf, name);
+    <span class="k">return</span> buf;                              <span class="c">/* somebody must free(buf) later */</span>
+}</code></pre>
+        <p>It works. It also quietly hands someone a job: when they're done with the greeting, they have to call <code>free(buf)</code>. Forget, and that memory stays taken until the process exits. Do it twice, or too early, and you get a bug that might crash the program, or might let an attacker in.</p>
+        <p>In Python the same thing is <code>return "Hello " + name</code>. No <code>free</code> anywhere. The memory still has to be given back; someone else just does it for you.</p>
+        <p>Behind both versions is one question: <strong>who frees memory, and when?</strong> Every language has an answer, and none of them makes the cost go away. Each one moves it: to your attention, to the compiler's strictness, or to the runtime. And my take: garbage-collected languages don't stop leaks, they just make them look different.</p>
+        <p>We'll start lower down, with where memory lives and how a program gets it, then climb step by step to ownership, garbage collection and the bugs that still get through.</p>
+        <p>This is part 6 of a series on programming languages.</p>
+
+        <!-- series -->
+
+        <h2 id="what-memory">What memory a program has</h2>
+        <p>When a program starts, the operating system gives it a private range of memory, split into a few areas with different jobs:</p>
+        <ul>
+          <li><strong>Code:</strong> the compiled instructions (for Python or JavaScript, the interpreter or engine).</li>
+          <li><strong>Static data:</strong> globals and constants, alive for the whole run.</li>
+          <li><strong>Stack:</strong> function calls and their local variables, growing and shrinking as functions run.</li>
+          <li><strong>Heap:</strong> everything whose size or lifetime isn't known until runtime.</li>
+        </ul>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 300" role="img" aria-labelledby="m0-title m0-desc">
+            <title id="m0-title">The memory of a running program</title>
+            <desc id="m0-desc">A simplified picture of a process's memory, from top to bottom: the stack, which holds function calls and locals; free space that the stack and heap grow into; the heap, for data requested at runtime; static and global data, which lives for the whole run; and the compiled code.</desc>
+            <defs>
+              <marker id="m0-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box box-hi" x="40" y="20" width="260" height="50" rx="3"/>
+            <text class="t t-amber" x="170" y="50" text-anchor="middle">stack</text>
+            <text class="t t-dim" x="330" y="50">function calls and locals</text>
+
+            <line class="ln" x1="100" y1="76" x2="100" y2="104" marker-end="url(#m0-arrow)"/>
+            <text class="t t-dim" x="170" y="110" text-anchor="middle">free space</text>
+            <line class="ln" x1="240" y1="134" x2="240" y2="106" marker-end="url(#m0-arrow)"/>
+            <text class="t t-dim" x="330" y="110">each grows into the gap</text>
+
+            <rect class="box" x="40" y="140" width="260" height="50" rx="3"/>
+            <text class="t t-amber" x="170" y="170" text-anchor="middle">heap</text>
+            <text class="t t-dim" x="330" y="170">data you ask for at runtime</text>
+
+            <rect class="box" x="40" y="200" width="260" height="40" rx="3"/>
+            <text class="t" x="170" y="225" text-anchor="middle">static / global data</text>
+            <text class="t t-dim" x="330" y="225">lives for the whole run</text>
+
+            <rect class="box" x="40" y="250" width="260" height="40" rx="3"/>
+            <text class="t" x="170" y="275" text-anchor="middle">code</text>
+            <text class="t t-dim" x="330" y="275">the compiled instructions</text>
+          </svg>
+          <figcaption>A simplified picture. Real layouts vary by operating system, and every thread gets a stack of its own.</figcaption>
+        </figure>
+
+        <p>Code and static data are easy: set up at start, released at exit. The stack takes care of itself. The heap doesn't, and every idea in this post comes from that difference.</p>
+
+        <h2 id="stack">The stack: memory that cleans itself</h2>
+        <p>Each function call gets a <strong>frame</strong> on the stack: a small block for its locals, its arguments and where to return to. Calls push frames on top; returns pop them off.</p>
+        <pre><code><span class="k">int</span> square(<span class="k">int</span> x) {
+    <span class="k">int</span> result = x * x;   <span class="c">/* result lives in square's frame */</span>
+    <span class="k">return</span> result;
+}
+
+<span class="k">int</span> main(<span class="k">void</span>) {
+    <span class="k">int</span> n = square(4);    <span class="c">/* n lives in main's frame */</span>
+    <span class="k">return</span> n;
+}</code></pre>
+        <p>While <code>square</code> runs there are two frames, <code>main</code>'s and <code>square</code>'s on top. When <code>square</code> returns, its frame is gone, and <code>result</code> with it.</p>
+        <p>This is why stack allocation is almost free. The program keeps one pointer to the top of the stack. Making room for a frame means moving that pointer; freeing it means moving it back. No searching, no bookkeeping. Returning <em>is</em> the cleanup.</p>
+        <p>That speed comes with limits. First, the compiler has to know how big each frame is, so a list that grows at runtime doesn't fit there. Second, the stack is small: each thread gets a fixed amount, often 8 MB for the main thread on Linux and 1 MB on Windows. Use it up and you get a <strong>stack overflow</strong>, usually from recursion that goes too deep:</p>
+        <pre><code><span class="k">def</span> depth(n):
+    <span class="k">if</span> n == 0:
+        <span class="k">return</span> 0
+    <span class="k">return</span> 1 + depth(n - 1)
+
+depth(100_000)   <span class="c"># RecursionError: maximum recursion depth exceeded</span></code></pre>
+        <p>Every call adds a frame. Python stops you early with a recursion limit (1,000 by default), Java throws a <code>StackOverflowError</code>, and C usually just crashes. The fix is almost always a loop.</p>
+        <p>Third, and most important: <strong>a frame dies with its function</strong>. So you can't hand out a pointer to a local variable and expect it to stay valid:</p>
+        <pre><code><span class="k">int</span> *make_counter(<span class="k">void</span>) {
+    <span class="k">int</span> count = 0;
+    <span class="k">return</span> &amp;count;   <span class="c">/* bug: count's frame is gone once we return */</span>
+}</code></pre>
+        <p>Most compilers warn about this, but it compiles. The caller gets an address into a dead frame, and the next function call will reuse that memory. Using it is <em>undefined behaviour</em>: the language promises nothing about what happens. Data that must outlive its function has to go somewhere else.</p>
+
+        <h2 id="heap">The heap: memory you ask for</h2>
+        <p>The heap is that somewhere else: for data whose size you only learn at runtime (a request body, a growing list, a cache entry), or that must outlive the function that created it. You ask for a chunk, get back its address, and it stays yours until something gives it back. There's no automatic end.</p>
+        <p>The code that hands out heap memory is the <strong>allocator</strong>. In C it sits behind <code>malloc</code> and <code>free</code>; elsewhere it's part of the runtime. Roughly:</p>
+        <ul>
+          <li>It asks the operating system for big regions at a time, because asking for every small request would be slow.</li>
+          <li>It cuts those regions into pieces and hands them out.</li>
+          <li>Freed pieces go on a <strong>free list</strong>: available pieces, often grouped by size, ready to reuse.</li>
+        </ul>
+        <p>Over time this leads to <strong>fragmentation</strong>. Picture a car park where cars of all sizes come and go. By evening there's plenty of free space in total, but in small gaps between cars, and a bus can't park. A heap gets the same way: lots of free bytes, in holes too small to use. Good allocators limit this, but can't avoid it completely. (It's also why a program's memory usage often barely drops after it frees a lot: allocators tend to keep freed memory for reuse rather than return it to the OS right away.)</p>
+        <p>So heap allocation costs more than stack allocation. The allocator has to find a piece that fits, update its bookkeeping and coordinate between threads; someone has to free the piece later; and objects scattered around memory are slower for the CPU to read. One allocation is still cheap. Millions add up.</p>
+        <p>Here's how the two areas connect in a typical program:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 280" role="img" aria-labelledby="m1-title m1-desc">
+            <title id="m1-title">A stack frame pointing to heap objects</title>
+            <desc id="m1-desc">On the left, the stack frame of a function holds a small value directly and two references. The references point to objects on the heap on the right: an order, which points to a list of items, and a string. A fourth heap object, an old cart, has no references pointing to it, so it is garbage.</desc>
+            <defs>
+              <marker id="m1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="120" y="24" text-anchor="middle">stack</text>
+            <rect class="box" x="20" y="40" width="200" height="156" rx="3"/>
+            <text class="t" x="120" y="62" text-anchor="middle">handleRequest()</text>
+            <rect class="box box-inner" x="34" y="76" width="172" height="30" rx="2"/><text class="t" x="46" y="96">count = 3</text>
+            <rect class="box box-inner" x="34" y="114" width="172" height="30" rx="2"/><text class="t" x="46" y="134">order</text>
+            <rect class="box box-inner" x="34" y="152" width="172" height="30" rx="2"/><text class="t" x="46" y="172">name</text>
+            <text class="t t-dim" x="120" y="222" text-anchor="middle">gone on return</text>
+
+            <text class="t t-amber" x="455" y="24" text-anchor="middle">heap</text>
+            <rect class="box" x="290" y="40" width="330" height="220" rx="3"/>
+            <rect class="box box-hi" x="320" y="76" width="110" height="34" rx="2"/><text class="t t-amber" x="375" y="98" text-anchor="middle">Order</text>
+            <rect class="box" x="490" y="76" width="110" height="34" rx="2"/><text class="t" x="545" y="98" text-anchor="middle">items</text>
+            <rect class="box" x="320" y="140" width="110" height="34" rx="2"/><text class="t" x="375" y="162" text-anchor="middle">"Alice"</text>
+            <rect class="box box-bad" x="320" y="206" width="110" height="34" rx="2"/><text class="t t-bad" x="375" y="228" text-anchor="middle">old cart</text>
+            <text class="t t-dim" x="446" y="220">no references:</text>
+            <text class="t t-dim" x="446" y="238">garbage</text>
+
+            <line class="ln" x1="190" y1="129" x2="318" y2="95" marker-end="url(#m1-arrow)"/>
+            <line class="ln" x1="190" y1="167" x2="318" y2="158" marker-end="url(#m1-arrow)"/>
+            <line class="ln" x1="430" y1="93" x2="488" y2="93" marker-end="url(#m1-arrow)"/>
+          </svg>
+          <figcaption>Small values live in the frame and vanish on return. Objects live on the heap; the frame only holds references to them.</figcaption>
+        </figure>
+
+        <p>The frame holds only <em>references</em> (addresses) to heap objects. When <code>handleRequest</code> returns, the frame vanishes but the heap objects don't. Now look at the old cart. Nothing points to it, so the program can never use it again. Whether it's lost or reclaimed depends on the answer your language picked.</p>
+
+        <h2 id="in-practice">Allocation across languages</h2>
+        <p>Every language uses a stack and a heap; what differs is how much you see.</p>
+        <p><strong>C</strong> shows you everything: locals on the stack, <code>malloc</code> for the heap, <code>free</code> by hand. <strong>C++</strong> adds <code>new</code> and <code>delete</code>, but modern C++ rarely writes either; containers and smart pointers allocate on the heap and free automatically (more on that below).</p>
+        <p><strong>Java and C#</strong> put objects (instances of classes) on the heap; locals hold simple values like <code>int</code>, or references to those objects. (C# structs are the exception: they live wherever the variable holding them lives.) Allocation there is surprisingly fast: the collector keeps free space in one block, so allocating is often just moving a pointer forward, like the stack. The cost comes later, at cleanup. <a href="../garbage-collection/">Part 7</a> explains how.</p>
+        <p><strong>Go</strong> doesn't make you choose. The compiler decides where each value lives using <strong>escape analysis</strong>: if a value never outlives the function that made it, it can stay on the stack; if a reference to it escapes, it goes on the heap.</p>
+        <pre><code><span class="k">type</span> Order <span class="k">struct</span>{ ID <span class="k">int</span> }
+
+<span class="k">func</span> newOrder(id <span class="k">int</span>) *Order {
+    o := Order{ID: id}
+    <span class="k">return</span> &amp;o <span class="c">// fine in Go: o escapes, so it goes on the heap</span>
+}</code></pre>
+        <p>Same shape as the broken <code>make_counter</code>, and perfectly safe in Go. <code>go build -gcflags=-m</code> shows what the compiler decided (&ldquo;moved to heap: o&rdquo;).</p>
+        <p><strong>Python</strong> hides all of it. Every value is an object on the heap, even a small integer: <code>sys.getsizeof(1)</code> is 28 bytes on a typical 64-bit CPython. Variables are just names pointing at objects.</p>
+        <h3>Values and references</h3>
+        <p>One distinction is worth knowing in any language. A <strong>value type</strong> is copied when you assign it and stored inline, right inside the variable, array or object that holds it. A <strong>reference type</strong> lives on its own on the heap, and what you pass around is a reference to it. C# lets you choose:</p>
+        <pre><code><span class="k">struct</span> Point { <span class="k">public int</span> X; <span class="k">public int</span> Y; }      <span class="c">// value type: stored inline</span>
+<span class="k">class</span> Customer { <span class="k">public string</span> Name = <span class="s">""</span>; }   <span class="c">// reference type: separate heap object</span></code></pre>
+        <p>A million <code>Point</code> structs in an array is one block of memory. A million class objects is a million references plus a million separate heap objects. Go values work like structs by default; you ask for a pointer with <code>&amp;</code>. Don't micro-optimise every line, but on a hot path, fewer heap objects means less work for whoever frees them.</p>
+
+        <h2 id="who-frees">The real question: who frees it?</h2>
+        <p>The stack frees itself and static data lives forever. That leaves the heap and the question from the top: who gives heap memory back? There are four main answers. We'll walk the map left to right.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 225" role="img" aria-labelledby="m2-title m2-desc">
+            <title id="m2-title">The memory management spectrum</title>
+            <desc id="m2-desc">Four approaches from more control to more automatic: manual management in C, where the cost moves to you; ownership in Rust and RAII in C++, where the cost moves to the compiler; reference counting in Swift and CPython, where the runtime pays for count updates; and tracing garbage collection in Java, C#, Go and JavaScript, where the runtime pays in pauses and memory.</desc>
+            <defs>
+              <marker id="m2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-dim" x="16" y="18">more control</text>
+            <text class="t t-dim" x="624" y="18" text-anchor="end">more automatic</text>
+            <line class="ln" x1="18" y1="32" x2="622" y2="32" marker-start="url(#m2-arrow)" marker-end="url(#m2-arrow)"/>
+
+            <rect class="box" x="16" y="50" width="140" height="80" rx="3"/>
+            <text class="t t-amber" x="86" y="76" text-anchor="middle">manual</text>
+            <text class="t t-dim" x="86" y="104" text-anchor="middle">C</text>
+
+            <rect class="box" x="172" y="50" width="140" height="80" rx="3"/>
+            <text class="t t-amber" x="242" y="76" text-anchor="middle">ownership</text>
+            <text class="t t-dim" x="242" y="100" text-anchor="middle">Rust</text>
+            <text class="t t-dim" x="242" y="118" text-anchor="middle">C++ (RAII)</text>
+
+            <rect class="box" x="328" y="50" width="140" height="80" rx="3"/>
+            <text class="t t-amber" x="398" y="76" text-anchor="middle">ref counting</text>
+            <text class="t t-dim" x="398" y="100" text-anchor="middle">Swift (ARC)</text>
+            <text class="t t-dim" x="398" y="118" text-anchor="middle">CPython</text>
+
+            <rect class="box" x="484" y="50" width="140" height="80" rx="3"/>
+            <text class="t t-amber" x="554" y="76" text-anchor="middle">tracing GC</text>
+            <text class="t t-dim" x="554" y="100" text-anchor="middle">Java, C#</text>
+            <text class="t t-dim" x="554" y="118" text-anchor="middle">Go, JS</text>
+
+            <text class="t t-dim" x="16" y="162">cost moves to:</text>
+            <text class="t t-bad" x="86" y="190" text-anchor="middle">you</text>
+            <text class="t t-dim" x="86" y="210" text-anchor="middle">(every free)</text>
+            <text class="t t-amber" x="242" y="190" text-anchor="middle">the compiler</text>
+            <text class="t t-dim" x="242" y="210" text-anchor="middle">(strict rules)</text>
+            <text class="t t-ok" x="398" y="190" text-anchor="middle">the runtime</text>
+            <text class="t t-dim" x="398" y="210" text-anchor="middle">(count updates)</text>
+            <text class="t t-ok" x="554" y="190" text-anchor="middle">the runtime</text>
+            <text class="t t-dim" x="554" y="210" text-anchor="middle">(pauses, memory)</text>
+          </svg>
+          <figcaption>Every approach pays for cleanup. They just send the bill to different places.</figcaption>
+        </figure>
+
+        <h2 id="manual">Manual: you free it yourself</h2>
+        <p>In C, <code>malloc</code> asks for a chunk and <code>free</code> gives it back. That's all the help you get. The compiler doesn't check whether you freed something, freed it once, or freed it at the right time. Four classic bugs come straight out of that:</p>
+        <ul>
+          <li><strong>Leak:</strong> you forget to call <code>free</code>. A long-running server slowly grows until the operating system kills it.</li>
+          <li><strong>Use after free:</strong> you keep using a pointer after freeing it. By then the memory may belong to something else.</li>
+          <li><strong>Double free:</strong> you free the same chunk twice, which can corrupt the allocator's own bookkeeping (those free lists).</li>
+          <li><strong>Buffer overflow:</strong> you write past the end of a chunk, straight into whatever sits next to it.</li>
+        </ul>
+        <pre><code><span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="k">int</span> main(<span class="k">void</span>) {
+    <span class="k">char</span> *p = malloc(16);
+    <span class="k">if</span> (p == NULL) <span class="k">return</span> 1;
+    free(p);
+    p[0] = <span class="s">'x'</span>;   <span class="c">/* use after free */</span>
+    free(p);      <span class="c">/* double free */</span>
+    <span class="k">return</span> 0;
+}</code></pre>
+        <p>This compiles, and might even seem to run fine. That's the scary part: both lines are undefined behaviour.</p>
+        <p>So why write C? Total control, with no runtime and no pauses. Kernels, firmware and database engines need that. The price is your attention, on every line, for as long as the code lives.</p>
+
+        <h2 id="ownership">Ownership: let scope do the cleanup</h2>
+        <p>C++ leans on a simple, powerful idea with a terrible name: <strong>RAII</strong> (Resource Acquisition Is Initialization). An object owns its memory, and its destructor (a function that runs automatically when the object goes away) frees it. Since a local object goes away when its scope ends, cleanup happens at the closing brace, just like a stack frame:</p>
+        <pre><code><span class="k">#include</span> &lt;memory&gt;
+<span class="k">#include</span> &lt;vector&gt;
+
+<span class="k">void</span> handle() {
+    <span class="k">auto</span> buf = std::make_unique&lt;std::vector&lt;<span class="k">int</span>&gt;&gt;(1000);
+    (*buf)[0] = 42;
+}   <span class="c">// buf goes out of scope here: the vector is freed, no delete needed</span></code></pre>
+        <p>That fixes most leaks, but C++ still lets you keep a raw pointer to freed memory. Good habits are conventions, not rules.</p>
+        <p>Rust takes the same idea and makes it a rule the compiler checks. Every value has exactly <strong>one owner</strong>. When the owner goes out of scope, the value is freed. Assigning a value to another variable <em>moves</em> ownership, and the old variable can't be used anymore:</p>
+        <pre><code><span class="k">fn</span> main() {
+    <span class="k">let</span> a = String::from(<span class="s">"order-42"</span>);
+    <span class="k">let</span> b = a;              <span class="c">// ownership moves to b</span>
+    println!(<span class="s">"{}"</span>, a);      <span class="c">// error[E0382]: borrow of moved value: `a`</span>
+}</code></pre>
+        <p>That program doesn't compile, and that's the point. Using <code>a</code> after the move is exactly the kind of mistake that becomes a use-after-free in C. Rust catches it before the program ever runs. If you want to use a value without taking it, you <strong>borrow</strong> it with <code>&amp;</code>, and the compiler checks that no borrow outlives the owner:</p>
+        <pre><code><span class="k">fn</span> print_id(id: &amp;str) {
+    println!(<span class="s">"{}"</span>, id);
+}
+
+<span class="k">fn</span> main() {
+    <span class="k">let</span> a = String::from(<span class="s">"order-42"</span>);
+    print_id(&amp;a);           <span class="c">// lend it: a is still the owner</span>
+    println!(<span class="s">"{}"</span>, a);      <span class="c">// fine</span>
+}   <span class="c">// a goes out of scope: the String is freed here</span></code></pre>
+        <p>No garbage collector, no counters, no runtime cost: the compiler works out where each value dies and inserts the cleanup there (it can, because it knows a lot about your code; see <a href="../type-systems/">part 4</a>). The cost moves to the compiler's strictness. The &ldquo;borrow checker&rdquo; rejects some programs that would have been fine, and data where many things point at each other (graphs, say) is awkward. For those, Rust offers reference counting.</p>
+
+        <h2 id="refcount">Reference counting: free it at zero</h2>
+        <p>Here every object keeps a count of how many references point to it. A new reference adds one; a dropped reference subtracts one. When the count hits zero, the object is freed right away.</p>
+        <p>Swift does this with <strong>ARC</strong> (Automatic Reference Counting): the compiler inserts the increments and decrements for you. CPython, the standard Python interpreter, counts references on every object. Rust's <code>Rc</code>/<code>Arc</code> and C++'s <code>shared_ptr</code> let you opt in.</p>
+        <p>The upside is predictability: memory comes back the moment it's unused. The downside is that every assignment touches a counter, and counters shared between threads need slower atomic updates.</p>
+        <p>The bigger problem is <strong>cycles</strong>. A customer holds its orders, and each order points back to its customer. When the program lets go of both, they still point at each other, so neither count reaches zero. That's a leak, in a language that &ldquo;manages memory for you&rdquo;.</p>
+        <p>Swift's fix is to mark one side of the cycle as <code>weak</code>: a reference that doesn't add to the count.</p>
+        <pre><code><span class="k">class</span> Customer {
+    <span class="k">var</span> orders: [Order] = []
+}
+
+<span class="k">class</span> Order {
+    <span class="k">weak var</span> customer: Customer?   <span class="c">// doesn't keep the customer alive</span>
+}</code></pre>
+        <p>Now dropping the customer frees it, orders and all. Knowing where to put <code>weak</code> is still on you.</p>
+        <p>CPython takes a different route: alongside counting, it periodically runs a cycle collector that finds groups of objects pointing only at each other and frees them. A hybrid, really.</p>
+
+        <h2 id="tracing-gc">Tracing garbage collection, briefly</h2>
+        <p>Java, C#, Go and JavaScript don't count anything. Instead, every so often a <strong>garbage collector</strong> (GC) works out what's still reachable and frees the rest.</p>
+        <p>It starts from the <em>roots</em> (locals in every stack frame, plus globals), follows every reference and marks everything it reaches. Anything unmarked can never be used again, so it's reclaimed: the old cart above would go. Cycles aren't a problem, because nothing outside them reaches in.</p>
+        <p>Real collectors are far smarter: most treat young objects differently (most objects die young) and do most of their work while your program runs, so pauses stay short. That's <a href="../garbage-collection/">part 7</a>.</p>
+        <p>The cost moves to the runtime (the support code that runs alongside your program, covered in <a href="../how-code-runs/">part 5</a>). The collector uses CPU, needs spare memory beyond your live data to work efficiently, and can add occasional latency. You pay in resources instead of in bugs.</p>
+
+        <h2 id="gc-leaks">Yes, GC languages leak too</h2>
+        <p>A garbage collector frees what's <em>unreachable</em>. It can't free what's still reachable but that you'll never use again. So in a GC language, a leak is a forgotten reference. Three shapes come up again and again in backend services.</p>
+        <p><strong>The map that only grows.</strong> A static cache with no size limit:</p>
+        <pre><code><span class="k">import</span> java.util.HashMap;
+<span class="k">import</span> java.util.Map;
+
+<span class="k">class</span> ReportCache {
+    <span class="k">private static final</span> Map&lt;String, <span class="k">byte</span>[]&gt; CACHE = <span class="k">new</span> HashMap&lt;&gt;();
+
+    <span class="k">static byte</span>[] get(String key) {
+        <span class="k">return</span> CACHE.computeIfAbsent(key, k -&gt; render(k));   <span class="c">// added, never removed</span>
+    }
+
+    <span class="k">private static byte</span>[] render(String key) {
+        <span class="k">return new byte</span>[1_000_000];
+    }
+}</code></pre>
+        <p>Every new key adds about a megabyte, and the static field keeps it all reachable forever. If keys include a user ID or a date, it never stops growing. The fix is a limit. A minimal version with <code>LinkedHashMap</code>, which can drop its least recently used entry:</p>
+        <pre><code><span class="k">private static final int</span> MAX = 1000;
+<span class="k">private static final</span> Map&lt;String, <span class="k">byte</span>[]&gt; CACHE =
+    <span class="k">new</span> LinkedHashMap&lt;String, <span class="k">byte</span>[]&gt;(16, 0.75f, <span class="k">true</span>) {
+        <span class="k">@Override</span>
+        <span class="k">protected boolean</span> removeEldestEntry(Map.Entry&lt;String, <span class="k">byte</span>[]&gt; eldest) {
+            <span class="k">return</span> size() &gt; MAX;   <span class="c">// evict once we pass MAX entries</span>
+        }
+    };</code></pre>
+        <p>That one isn't thread-safe; in a real service I'd use a cache library with size limits or expiry built in.</p>
+        <p><strong>Listeners never removed.</strong> The event bus holds the listener, the listener holds everything it captured. In JavaScript it's often a closure (a function that remembers the variables around it) holding a large object.</p>
+        <p><strong>Unbounded queues.</strong> A producer fills an in-memory queue faster than consumers drain it. It looks like a leak, but it's missing backpressure: nothing tells the producer to slow down.</p>
+        <p>The symptom is the same for all three: heap usage <em>right after</em> each full collection keeps climbing, until an <code>OutOfMemoryError</code> or the container gets killed. A heap dump (a snapshot of every object on the heap) usually shows the culprit fast: one map or queue holding far too much.</p>
+
+        <h2 id="safety">Memory bugs are security bugs</h2>
+        <p>The four C bugs matter beyond crashes. An overflow or use-after-free writes to memory the program doesn't own, and if an attacker controls what's written, they can sometimes change what the program does.</p>
+        <p>Large vendors, including Microsoft and the Chrome team at Google, have said publicly that most of the serious security bugs they fix are memory-safety bugs. That's why &ldquo;memory-safe languages&rdquo; keep coming up in security discussions.</p>
+        <p>In a <strong>memory-safe</strong> language these bugs can't happen in ordinary code. GC languages never free reachable memory and check array bounds: read past an array's end in Java and you get an <code>ArrayIndexOutOfBoundsException</code>, where C quietly reads whatever comes next. Rust gets there with ownership, borrowing and bounds checks, no collector needed.</p>
+        <p>Every safe language has escape hatches (<code>unsafe</code> in Rust and C#, calls into C libraries), and that's where these bugs creep back in. Review that code hardest.</p>
+
+        <h2 id="resources">Memory isn't the only thing you borrow</h2>
+        <p>Files, sockets and database connections are resources too, usually scarcer than memory, and a GC won't close them on time. Your connection pool runs dry long before the collector gets round to it.</p>
+        <p>That's why languages give you a way to release things at a known point: <code>try</code>-with-resources in Java, <code>using</code> in C#, <code>defer</code> in Go, <code>with</code> in Python. In Go and Python:</p>
+        <pre><code>f, err := os.Open(<span class="s">"orders.csv"</span>)
+<span class="k">if</span> err != <span class="k">nil</span> {
+    <span class="k">return</span> err
+}
+<span class="k">defer</span> f.Close() <span class="c">// runs when the surrounding function returns</span></code></pre>
+        <pre><code><span class="k">with</span> open(<span class="s">"orders.csv"</span>) <span class="k">as</span> f:
+    rows = f.readlines()
+<span class="c"># the file is closed here, even if an exception was raised</span></code></pre>
+        <p>It's RAII again: tie cleanup to a scope so it can't be forgotten.</p>
+
+        <h2 id="arenas">Arenas and pools</h2>
+        <p>One last technique, common in fast code: stop freeing objects one by one.</p>
+        <p>An <strong>arena</strong> (or region) is one big block you allocate into by bumping a pointer, like the stack. You never free single objects; when the job is done, you drop the whole arena at once. That suits work with a clear end: a compiler pass, one frame of a game, one request in a server. Apache's memory pools and PostgreSQL's memory contexts are built on this idea.</p>
+        <p>A <strong>pool</strong> keeps reusable objects or buffers: take one per request, give it back when done, instead of allocating fresh each time. Go's <code>sync.Pool</code> and .NET's <code>ArrayPool&lt;T&gt;</code> are standard versions.</p>
+        <p>Both trade safety for speed. Keep using arena memory after it's dropped, or a pooled buffer after returning it, and you've rebuilt use-after-free by hand. In a GC language it won't crash; one request's data shows up in another, which is arguably worse. Use them only when a profiler says allocation is the problem.</p>
+
+        <h2 id="why-care">&ldquo;I use a GC language, why care?&rdquo;</h2>
+        <p>Fair question. Modern collectors are very good, and most code shouldn't think about memory. Three reasons it still matters. First, leaks are still on you: the collector can't know a cache entry from last Tuesday is useless. Second, the cost lands where you care: tail latency, and memory reserved on every instance so the GC has room.</p>
+        <p>Third, the stack-and-heap picture explains things you'll meet anyway: deep recursion failing, structs and classes behaving differently, a profiler blaming allocations.</p>
+        <p>When can you honestly ignore all this? Short scripts, CLI tools and batch jobs that exit quickly. The operating system takes everything back when the process ends.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <p>For a long-running backend service in a GC language:</p>
+        <div class="callout">
+          <ul>
+            <li>Every cache has a maximum size or an expiry time. No static map that only grows.</li>
+            <li>Every subscribe has a matching unsubscribe, ideally in the same change.</li>
+            <li>Every in-memory queue is bounded, and you've decided what happens when it's full: block, drop or reject.</li>
+            <li>Long-lived maps hold IDs or small summaries, not whole request bodies or query results.</li>
+            <li>After a load test, check heap usage right after full collections, not just the peak. A rising floor means a leak.</li>
+            <li>Heap and container memory limits are set on purpose, with headroom for the collector.</li>
+            <li>Files, sockets and connections are closed with <code>try</code>-with-resources, <code>using</code>, <code>defer</code> or <code>with</code>. That's about resources, not memory, and the GC won't do it in time.</li>
+            <li>You've taken a heap dump of the service at least once, before you need one during an incident.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>The stack cleans up after itself; the heap needs someone to. C trusts you. Rust trusts its compiler. Swift and Python count. Java, C#, Go and JavaScript hire a collector and pay it in CPU and memory.</p>
+        <p>For most backend services, a garbage collector is the right trade. Just remember what it actually promises: it cleans up whatever you let go of. Deciding what to let go of is still your job.</p>
+        <p>Next in the series: <a href="../garbage-collection/">garbage collection, up close</a>, where we open up the collector itself and look at what it really costs a running service.</p>
+      </div>
+

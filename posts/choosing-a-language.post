@@ -1,0 +1,228 @@
+---
+title: How to choose a programming language for your project
+description: Not which language is best, but which one fits: your problem, your team, and the next five years. A practical way to decide, using everything in this series.
+date: 2026-12-11
+draft: true
+read: 12
+cta: Choosing a stack for a new project? I&#x27;m happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#wrong-ways">The wrong ways to choose</a></li>
+          <li><a href="#framework">Six questions, in order</a></li>
+          <li><a href="#scenarios">Five projects, five picks</a></li>
+          <li><a href="#scorecard">A scorecard you can copy</a></li>
+          <li><a href="#polyglot">Using more than one language</a></li>
+          <li><a href="#faster">&ldquo;But language X is faster&rdquo;</a></li>
+          <li><a href="#rewrite">When to rewrite</a></li>
+          <li><a href="#recap">The whole series in one page</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's the same small job in two languages. Python first:</p>
+        <pre><code><span class="k">def</span> total(prices):
+    <span class="k">return</span> sum(prices)</code></pre>
+        <p>And C#:</p>
+        <pre><code><span class="k">static decimal</span> Total(IEnumerable&lt;<span class="k">decimal</span>&gt; prices) =&gt; prices.Sum();</code></pre>
+        <p>Which one is better? People argue about this kind of thing for hours. The Python version is shorter. The C# version tells you, and the compiler, exactly what goes in and what comes out, and it uses a decimal type that won't round your money in strange ways.</p>
+        <p>Both are fine. And that's the point of this post: the choice between them is almost never decided by the two lines of code. It's decided by everything around them. Who will write and maintain this? What libraries exist for the problem? Where does it run? Will the language still be well supported in five years?</p>
+        <p>This is part 10, the last part of a series on programming languages. The earlier parts looked at languages one idea at a time. This one puts them back together and asks the practical question: for <em>your</em> project, which one?</p>
+
+        <!-- series -->
+
+        <p>My take, up front: language choice is mostly decided by things <strong>outside</strong> the language. The language's own traits (its types, its runtime, how it handles memory, concurrency and errors) do matter, but as tie-breakers and constraints. Not as a beauty contest.</p>
+
+        <h2 id="wrong-ways">The wrong ways to choose</h2>
+        <p>Most bad language choices come from one of four places.</p>
+        <p><strong>Hype.</strong> A language is all over your feed, the conference talks are exciting, and the examples look beautiful. But examples are written to look beautiful. What you'll live with is the debugger, the build tool, the library you need that has one maintainer, and the error message at 2am.</p>
+        <p><strong>Benchmarks.</strong> Someone shows a chart where language A handles ten times more requests per second than language B. Those benchmarks usually measure a tiny program doing almost nothing, like returning &ldquo;hello world&rdquo; over HTTP. Your service talks to a database, calls three other services and serialises JSON. That's where its time goes, not in the language (more on this below).</p>
+        <p><strong>Resume-driven development.</strong> This is the half-joking name for picking a technology because it would look good on <em>your</em> CV, not because it's good for the project. It's understandable. It's also how teams end up with a service that only one person can change, and that person has left.</p>
+        <p><strong>&ldquo;The big company uses it.&rdquo;</strong> Large tech companies pick languages for problems you probably don't have: thousands of engineers, huge fleets of machines, and whole teams just for tooling. What works for them can be a heavy load for a team of five.</p>
+        <p>There's a well-known essay by Dan McKinley called <em>Choose Boring Technology</em> that puts this well. His idea, roughly: every team gets a small number of &ldquo;innovation tokens&rdquo;, a budget for trying new and unproven things. Spend one on a new language and you've got fewer left for the thing that actually makes your product different. Boring technology isn't bad technology. It's technology whose problems are already known, documented and searchable.</p>
+
+        <h2 id="framework">Six questions, in order</h2>
+        <p>Here's the process I'd use. The order matters: each question removes candidates, and the early ones remove the most.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 370" role="img" aria-labelledby="c1-title c1-desc">
+            <title id="c1-title">The decision funnel</title>
+            <desc id="c1-desc">A funnel of six steps that narrows the list of candidate languages: hard constraints, domain ecosystem, team and hiring, runtime needs, correctness needs, and longevity, ending in a choice.</desc>
+            <defs>
+              <marker id="c1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-dim" x="320" y="24" text-anchor="middle">every language you could use</text>
+            <rect class="box box-hi" x="30" y="40" width="580" height="34" rx="3"/><text class="t t-amber" x="320" y="62" text-anchor="middle">1. hard constraints (pass / fail): platform, existing code</text>
+            <line class="ln" x1="320" y1="74" x2="320" y2="86" marker-end="url(#c1-arrow)"/>
+            <rect class="box" x="60" y="86" width="520" height="34" rx="3"/><text class="t" x="320" y="108" text-anchor="middle">2. ecosystem for your problem</text>
+            <line class="ln" x1="320" y1="120" x2="320" y2="132" marker-end="url(#c1-arrow)"/>
+            <rect class="box" x="90" y="132" width="460" height="34" rx="3"/><text class="t" x="320" y="154" text-anchor="middle">3. team and hiring</text>
+            <line class="ln" x1="320" y1="166" x2="320" y2="178" marker-end="url(#c1-arrow)"/>
+            <rect class="box" x="120" y="178" width="400" height="34" rx="3"/><text class="t" x="320" y="200" text-anchor="middle">4. runtime needs</text>
+            <line class="ln" x1="320" y1="212" x2="320" y2="224" marker-end="url(#c1-arrow)"/>
+            <rect class="box" x="150" y="224" width="340" height="34" rx="3"/><text class="t" x="320" y="246" text-anchor="middle">5. correctness needs</text>
+            <line class="ln" x1="320" y1="258" x2="320" y2="270" marker-end="url(#c1-arrow)"/>
+            <rect class="box" x="180" y="270" width="280" height="34" rx="3"/><text class="t" x="320" y="292" text-anchor="middle">6. longevity</text>
+            <line class="ln" x1="320" y1="304" x2="320" y2="316" marker-end="url(#c1-arrow)"/>
+            <rect class="box box-ok" x="230" y="316" width="180" height="36" rx="3"/><text class="t t-ok" x="320" y="339" text-anchor="middle">your choice</text>
+          </svg>
+          <figcaption>The first two steps usually leave two or three candidates. The rest decide between them.</figcaption>
+        </figure>
+
+        <h3>1. Hard constraints</h3>
+        <p>Some choices are made for you, and it's better to notice that first. If the code runs in a web browser, it's JavaScript, or TypeScript (JavaScript with types added, compiled back to JavaScript). WebAssembly opens the door a little, but the page itself still speaks JavaScript. A native iOS app means Swift. A native Android app means Kotlin, which Google has recommended for Android for years. A tiny embedded device with a few kilobytes of memory means C, C++ or, more and more, Rust.</p>
+        <p>The most common hard constraint is the boring one: <strong>the system you already have</strong>. If you're adding a module to a large Java codebase, the answer is almost always Java (or Kotlin, which runs on the same JVM and calls Java code directly). These constraints aren't scored. A language either passes or it's out.</p>
+
+        <h3>2. The ecosystem for your problem</h3>
+        <p>A language is maybe a fifth of what you're choosing. The rest is its ecosystem: libraries, frameworks, tools, tutorials, and the answers already written to the questions you'll have. Every field has gathered around a few languages:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 230" role="img" aria-labelledby="c2-title c2-desc">
+            <title id="c2-title">Typical languages by domain</title>
+            <desc id="c2-desc">Six boxes. Web frontend: TypeScript, JavaScript. Mobile: Swift, Kotlin, Dart. Backend services: Java, C#, Go. Data and machine learning: Python, SQL, R. Systems and infrastructure: Go, Rust, C and C++. Scripting: Python, Bash, PowerShell.</desc>
+
+            <rect class="box" x="20" y="20" width="190" height="84" rx="3"/>
+            <text class="t t-amber" x="115" y="50" text-anchor="middle">web frontend</text>
+            <text class="t" x="115" y="76" text-anchor="middle">TypeScript</text>
+            <text class="t" x="115" y="94" text-anchor="middle">JavaScript</text>
+
+            <rect class="box" x="225" y="20" width="190" height="84" rx="3"/>
+            <text class="t t-amber" x="320" y="50" text-anchor="middle">mobile</text>
+            <text class="t" x="320" y="76" text-anchor="middle">Swift, Kotlin</text>
+            <text class="t" x="320" y="94" text-anchor="middle">Dart (Flutter)</text>
+
+            <rect class="box" x="430" y="20" width="190" height="84" rx="3"/>
+            <text class="t t-amber" x="525" y="50" text-anchor="middle">backend services</text>
+            <text class="t" x="525" y="76" text-anchor="middle">Java, C#</text>
+            <text class="t" x="525" y="94" text-anchor="middle">Go, Kotlin</text>
+
+            <rect class="box" x="20" y="124" width="190" height="84" rx="3"/>
+            <text class="t t-amber" x="115" y="154" text-anchor="middle">data / ML</text>
+            <text class="t" x="115" y="180" text-anchor="middle">Python</text>
+            <text class="t" x="115" y="198" text-anchor="middle">SQL, R</text>
+
+            <rect class="box" x="225" y="124" width="190" height="84" rx="3"/>
+            <text class="t t-amber" x="320" y="154" text-anchor="middle">systems / infra</text>
+            <text class="t" x="320" y="180" text-anchor="middle">Go, Rust</text>
+            <text class="t" x="320" y="198" text-anchor="middle">C, C++</text>
+
+            <rect class="box" x="430" y="124" width="190" height="84" rx="3"/>
+            <text class="t t-amber" x="525" y="154" text-anchor="middle">scripting</text>
+            <text class="t" x="525" y="180" text-anchor="middle">Python, Bash</text>
+            <text class="t" x="525" y="198" text-anchor="middle">PowerShell</text>
+          </svg>
+          <figcaption>Where each field has gathered. Typical, not rules, but going against the grain has a cost.</figcaption>
+        </figure>
+
+        <p>You can do machine learning in Java, and you can write a web backend in Rust. But in data and ML, the libraries everyone uses (NumPy, pandas, PyTorch) live in Python, and so do the examples, the courses and the people. Going against the grain means you'll be the one writing the missing library.</p>
+
+        <h3>3. Team and hiring</h3>
+        <p>This is the one people underweight. A team that knows a language well will ship faster and safer in it than in a &ldquo;better&rdquo; language they're learning on the job. They know its traps and how to debug it in production. Ask two questions: what does the team know <em>today</em>, and who can we hire to work on this next year? A language that's easy to hire for in your city or market is worth a lot.</p>
+
+        <h3>4. Runtime needs</h3>
+        <p>Now the language's own traits start to matter. How fast does it need to start (a CLI, or a serverless function that cold-starts on each burst of traffic)? How much memory per instance can you afford? Is the work <strong>CPU-bound</strong> (the processor is the bottleneck, like image processing) or <strong>I/O-bound</strong> (it's mostly waiting on the network or disk, like most web services)? Part 5 covers <a href="../how-code-runs/">how code actually runs</a>, part 6 covers <a href="../memory-management/">memory management</a> and garbage collection pauses, and part 8 covers <a href="../concurrency-models/">concurrency models</a>. For a typical I/O-bound service, almost every mainstream language is fast enough.</p>
+
+        <h3>5. Correctness needs</h3>
+        <p>How bad is a bug? If the code moves money, controls hardware, or handles medical data, lean towards strong static types (the compiler checks types before the code runs, see <a href="../type-systems/">part 4</a>) and explicit error handling (failures you can't silently ignore, see <a href="../error-handling/">part 9</a>). If it's a one-off script that renames files, a quick dynamic language is perfect, and the extra ceremony would just slow you down.</p>
+
+        <h3>6. Longevity</h3>
+        <p>Most code lives much longer than anyone planned. So ask: does the language keep old code working when it releases new versions? Is it backed by more than one company or a healthy foundation? Is the tooling (build, test, format, debug) mature? The move from Python 2 to Python 3 is the classic warning: Python 3 came out in 2008, Python 2 reached end of life in 2020, and many teams spent years of that gap migrating. On the other side, Java and Go are known for taking backwards compatibility very seriously.</p>
+
+        <h2 id="scenarios">Five projects, five picks</h2>
+        <p>Here's how the questions play out on a few hypothetical projects. These are my opinions, not laws. Reasonable people would swap some of the runner-ups with the picks, and that's fine.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Project</th><th>My pick</th><th>Why</th><th>Runner-up</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Payments API, small team</td><td>Java or C#, whichever the team knows</td><td>Static types, a real decimal type, mature libraries for databases, auth and HTTP</td><td>Go</td></tr>
+              <tr><td>Data pipeline with ML</td><td>Python</td><td>The libraries, the examples and the data people are all there</td><td>Scala or Java, if you're already on a JVM data platform</td></tr>
+              <tr><td>CLI tool on many machines</td><td>Go</td><td>One static binary per platform, fast startup, easy cross-compiling</td><td>Rust</td></tr>
+              <tr><td>Mobile app, iOS and Android, small team</td><td>Cross-platform: TypeScript with React Native, or Dart with Flutter</td><td>One codebase for two platforms</td><td>Native Swift and Kotlin, if the app leans hard on platform features</td></tr>
+              <tr><td>High-throughput proxy</td><td>Go</td><td>Cheap concurrency, a strong networking library, simple to operate</td><td>Rust, when tail latency and memory per connection matter most</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Two notes. For the proxy, the boring first question is whether an existing proxy like nginx, HAProxy or Envoy already does the job, because the best code is the code you don't write. And for the payments API, Go is a fine runner-up, but it has no decimal type in the standard library, so you'd pick a library for money on day one.</p>
+
+        <h2 id="scorecard">A scorecard you can copy</h2>
+        <p>When a team can't agree, I like to make the trade-offs visible. Write the candidates as columns and the six questions as rows. Hard constraints are pass or fail, so they come first and aren't scored. Everything else gets a weight (how much it matters <em>for this project</em>, 1 to 3) and a score per language (1 to 5).</p>
+        <p>Here's a filled-in example for the payments API, for a hypothetical team that mostly knows C#. The numbers are judgment calls for that team, not facts about the languages:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Weight</th><th>C#</th><th>Python</th><th>Go</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1. Hard constraints</td><td>pass / fail</td><td>pass</td><td>pass</td><td>pass</td></tr>
+              <tr><td>2. Ecosystem</td><td>2</td><td>5</td><td>5</td><td>4</td></tr>
+              <tr><td>3. Team and hiring</td><td>3</td><td>5</td><td>2</td><td>2</td></tr>
+              <tr><td>4. Runtime needs</td><td>1</td><td>4</td><td>3</td><td>5</td></tr>
+              <tr><td>5. Correctness needs</td><td>3</td><td>5</td><td>3</td><td>4</td></tr>
+              <tr><td>6. Longevity</td><td>2</td><td>5</td><td>4</td><td>5</td></tr>
+              <tr><td><strong>Total (weight &times; score)</strong></td><td>max 55</td><td><strong>54</strong></td><td>36</td><td>41</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Notice what decided it: not runtime speed (a payments API mostly waits on its database), but the team and correctness rows. The scorecard starts the right conversation; it doesn't end it. A different team, say one full of Python developers, would score the same languages very differently, and that's the whole point.</p>
+        <div class="callout">
+          <ul>
+            <li>Agree on the weights <em>before</em> anyone scores. Otherwise people tune the weights to get the answer they already wanted.</li>
+            <li>If two candidates end up within a few points, pick the one the team knows better.</li>
+            <li>Write the result down in a short decision record: the candidates, the scores, and one paragraph on why. Future you will want to know.</li>
+          </ul>
+        </div>
+
+        <h2 id="polyglot">Using more than one language</h2>
+        <p>Most real systems already use several languages, and that's fine: TypeScript in the browser, something else on the backend, SQL for the database, a bit of Bash in the deploy scripts.</p>
+        <p>But every new language has a running cost that's easy to miss on day one:</p>
+        <ul>
+          <li><strong>CI and builds:</strong> another toolchain to install, cache, upgrade and keep secure.</li>
+          <li><strong>Libraries twice:</strong> two HTTP clients, two logging setups, two ways to read config, each needing the same security patches.</li>
+          <li><strong>On-call knowledge:</strong> when that service breaks at night, can the person on call read its stack trace?</li>
+        </ul>
+        <p>My rule of thumb: add a language when a hard constraint forces you to (the frontend must be TypeScript) or the ecosystem win is big (the ML model must be Python). Not because one service would be slightly nicer in it.</p>
+
+        <h2 id="faster">&ldquo;But language X is faster&rdquo;</h2>
+        <p>This is the strongest objection, so let's take it seriously. Yes, some languages are much faster than others at raw computation. A tight loop in Rust or C++ can beat the same loop in Python by a wide margin.</p>
+        <p>But look at where a typical backend request spends its time. It parses a request, runs a few database queries, calls another service or two, and writes JSON back. Most of that time is <em>waiting</em>: for the network, for the database, for the disk. As <a href="../how-code-runs/">part 5</a> showed, the language mostly affects the small slice where your own code is actually running on the CPU. Make that slice ten times faster and the whole request barely changes.</p>
+        <p>The things that usually fix a slow system are not a new language. They're a missing database index, a query run once per item in a loop instead of once for all of them, a call that could be cached, or work that could be done in batches. Those are design problems, and they follow you into any language.</p>
+        <p>Where the objection <em>is</em> right: CPU-heavy work like video encoding, compression, search engines or game engines, very tight latency budgets, and systems so large that memory per instance turns into a real hosting bill. Even then, you often don't need to move the whole system. Write the hot path in a fast language and call it from the rest. That's exactly how Python's data libraries work: the heavy maths runs in compiled C and C++ underneath.</p>
+        <p>&ldquo;So much better&rdquo; is a weaker claim than &ldquo;faster&rdquo;. Better at what, and for whom? A language your team finds elegant but has to learn from scratch is, for the next year at least, a slower language.</p>
+
+        <h2 id="rewrite">When to rewrite</h2>
+        <p>Rarely. Joel Spolsky wrote a famous essay arguing that rewriting working software from scratch is one of the worst mistakes a software company can make, using Netscape as his example. The old code is ugly partly because it's full of fixes for real bugs that the shiny rewrite will have to rediscover, one incident at a time.</p>
+        <p>Good reasons to move to another language usually mean a hard constraint changed:</p>
+        <ul>
+          <li>The platform moved: you now need to run in the browser, on a phone, or on a device the old language doesn't support.</li>
+          <li>The runtime is reaching end of life and the upgrade path is close to a rewrite anyway (the Python 2 situation).</li>
+          <li>The ecosystem died: the key framework is abandoned and nobody is fixing security issues.</li>
+          <li>You genuinely can't hire anyone to work on it.</li>
+          <li>You've measured a performance ceiling <em>after</em> fixing the design, and it's costing real money.</li>
+        </ul>
+        <p>Even then, avoid the big bang. Replace the system piece by piece: move one feature or endpoint at a time behind the same interface, and switch the old code off when nothing calls it. You keep shipping the whole time, and you can stop halfway if the reason goes away.</p>
+
+        <h2 id="recap">The whole series in one page</h2>
+        <p>If you've read every part, here's how they connect to this choice. If you haven't, this is the map:</p>
+        <ol>
+          <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a>: knowing the complaint behind a language tells you what it's good at.</li>
+          <li><a href="../language-concepts/">The ideas that shape every language</a>: a short tour of the ideas in parts 3 to 9.</li>
+          <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a>: what code means matters more than how it looks, so &ldquo;I like the syntax&rdquo; is a weak reason to choose.</li>
+          <li><a href="../type-systems/">Type systems</a>: what the compiler knows, and when. Question 5 leans on this.</li>
+          <li><a href="../how-code-runs/">How your code actually runs</a>: compiled, interpreted and JIT, and why startup and speed differ. Question 4.</li>
+          <li><a href="../memory-management/">Memory management</a>: who cleans up, and what that costs in pauses and memory. Also question 4.</li>
+          <li><a href="../garbage-collection/">Garbage collection, up close</a>: how collectors work and what they cost in latency, CPU and memory. Question 4 again, for latency-sensitive services.</li>
+          <li><a href="../concurrency-models/">Concurrency models</a>: threads, async and friends, and which suits I/O-bound or CPU-bound work.</li>
+          <li><a href="../error-handling/">Error handling</a>: exceptions, error values and Result types. Question 5 again.</li>
+          <li>And this post: how to weigh all of that against the things outside the language.</li>
+        </ol>
+
+        <h2 id="closing">Last thought</h2>
+        <p>It's tempting to treat choosing a language as a search for the best one. There isn't one. There's the one that fits your platform, your problem, your team and the next five years, and it's usually more boring than the one you wanted to try.</p>
+        <p>That's not a sad conclusion. The ideas in this series (types, runtimes, memory, concurrency, errors) show up in every language. Once you understand them, picking up a new language is mostly learning new syntax for ideas you already know. So choose the boring one for the project, and save your curiosity, and your innovation tokens, for the part of the work that's actually new.</p>
+      </div>
+

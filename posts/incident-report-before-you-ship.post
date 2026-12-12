@@ -1,0 +1,213 @@
+---
+title: Write the incident report before you ship
+description: A postmortem is the most honest document a team writes, and we only write it after the damage. What if every risky change came with one written in advance?
+date: 2026-12-10
+draft: true
+read: 9
+cta: Shipping a risky change and want a second pair of eyes on how it could fail? I help teams review exactly that.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#too-late">The best document, written too late</a></li>
+          <li><a href="#pre-incident">The pre-incident report</a></li>
+          <li><a href="#template">The template</a></li>
+          <li><a href="#example">A worked example</a></li>
+          <li><a href="#how-would-we-know">&ldquo;How would we know?&rdquo;</a></li>
+          <li><a href="#undo">Not everything rolls back</a></li>
+          <li><a href="#lightweight">Keeping it lightweight</a></li>
+          <li><a href="#objection">&ldquo;This is just bureaucracy&rdquo;</a></li>
+          <li><a href="#when-not">When not to bother</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Think about the last good postmortem you read. It probably said things nobody would have written down a week earlier: the alert didn't exist, the rollback took forty minutes because nobody had tried it, the script that fixed the data was written at 2am by whoever was still awake.</p>
+        <p>A postmortem is the most honest document a team produces. Everyone is finally asking the right questions: what broke, who was affected, how did we find out, why did it take so long, how did we undo it. The problem is timing. We ask those questions after the customers have already paid for the answers.</p>
+        <p>So here's my proposal, and I think it's slightly unfashionable because it sounds like process: <strong>for risky changes, write the incident report before you ship.</strong> Not a risk matrix, not a design doc section called &ldquo;Risks&rdquo; that says &ldquo;low&rdquo;. An actual incident report, written in the past tense, as if the change already broke production.</p>
+
+        <h2 id="too-late">The best document, written too late</h2>
+        <p>Code review is good at one thing: is this code correct? Reviewers read the diff, spot the off-by-one, ask for a test. That's valuable, and it's also the wrong question for the changes that actually hurt.</p>
+        <p>The changes that hurt are usually correct-looking code that meets a production reality nobody pictured. And the damage they do isn't decided by the bug itself. It's decided by everything around it: how long until someone notices, how much traffic goes through it in that time, whether it can be undone, and whether the bad data can be found and fixed afterwards.</p>
+        <p>None of that is in the diff. In my experience reviewing designs and PRs, it's rarely asked about either. A reviewer looking at a rounding change will happily debate the rounding mode and never ask &ldquo;if this is wrong, which dashboard turns red?&rdquo;</p>
+        <p>A postmortem asks exactly those questions. So does a pre-incident report. The only difference is which side of the damage you're standing on.</p>
+
+        <h2 id="pre-incident">The pre-incident report</h2>
+        <p>The idea is small. If a PR touches something on your team's risk list (money, data migrations, auth, anything you can't take back), the PR description includes a short report written as if the change has already caused an incident.</p>
+        <p>The past tense matters more than it looks. &ldquo;What could go wrong?&rdquo; invites optimism: the author knows the code, they just tested it, nothing will go wrong. &ldquo;It went wrong. How did we find out?&rdquo; skips that argument entirely. You're not being asked whether it'll fail, only to describe the failure. People are surprisingly good at that once they're allowed to assume it.</p>
+        <p>It's close to what some people call a pre-mortem, but aimed lower. A pre-mortem is usually a meeting about a project. This is ten minutes of writing, by the author, attached to one change, and reviewed alongside the code.</p>
+
+        <h2 id="template">The template</h2>
+        <p>Here's the template I'd drop into the repo as a PR template section. Eight fields, each a sentence or two:</p>
+        <pre><code><span class="k">## Pre-incident report</span>
+<span class="c">&lt;!-- Only for changes on the risk list. Write it as if this change
+     already broke production. Ten minutes, not an essay. --&gt;</span>
+
+<span class="k">**What broke:**</span>
+<span class="c">&lt;!-- The most likely way this goes wrong, in one sentence. --&gt;</span>
+
+<span class="k">**What the customer saw:**</span>
+<span class="c">&lt;!-- Error page? Wrong amount? Nothing at all (yet)? --&gt;</span>
+
+<span class="k">**How we found out:**</span>
+<span class="c">&lt;!-- Which alert, metric or dashboard. If the honest answer is
+     "a customer told us", write that. --&gt;</span>
+
+<span class="k">**Time to notice:**</span>
+<span class="c">&lt;!-- Minutes? Hours? The next nightly job? --&gt;</span>
+
+<span class="k">**Blast radius:**</span>
+<span class="c">&lt;!-- Who is affected, and how many per hour until we stop it. --&gt;</span>
+
+<span class="k">**How we stopped it:**</span>
+<span class="c">&lt;!-- Rollback, flag off, or roll forward? How long does it take? --&gt;</span>
+
+<span class="k">**What can't be undone:**</span>
+<span class="c">&lt;!-- Emails sent, money moved, rows overwritten, events published. --&gt;</span>
+
+<span class="k">**How we repaired the damage:**</span>
+<span class="c">&lt;!-- How we find the affected records, and what fixes them. --&gt;</span></code></pre>
+        <p>That's all of it. Notice what's not there: no severity score, no probability estimate, no sign-off box. Those invite people to argue about numbers nobody knows. Every field here is something you'd need to know at 2am anyway.</p>
+
+        <h2 id="example">A worked example</h2>
+        <p>Let's fill it in for an imagined change. Say you own a fee service and you're switching the currency-rounding function from half-up to half-even (banker's rounding), because finance asked for it. The diff is fifteen lines and a few new unit tests. Every reviewer will approve it.</p>
+        <p>Now pretend it broke:</p>
+        <pre><code><span class="k">## Pre-incident report</span>
+
+<span class="k">**What broke:**</span> Fees are now rounded half-even here, but the payout
+service still rounds half-up when it recomputes totals. Amounts that
+land exactly on a half differ by one minor unit between the two.
+
+<span class="k">**What the customer saw:**</span> Nothing immediately. Some merchant
+statements show line items that don't add up to the payout total.
+
+<span class="k">**How we found out:**</span> The nightly ledger reconciliation flagged
+mismatches the next morning. Or a merchant opened a ticket.
+
+<span class="k">**Time to notice:**</span> Up to 24 hours. Nothing alerts in real time.
+
+<span class="k">**Blast radius:**</span> Every fee that lands on a half. Tiny amounts,
+but a large share of transactions on round-number prices.
+
+<span class="k">**How we stopped it:**</span> Revert the deploy, roughly 15 minutes.
+
+<span class="k">**What can't be undone:**</span> Payouts already sent and statements
+already emailed for that day.
+
+<span class="k">**How we repaired the damage:**</span> Find affected transactions by
+the half-boundary condition, correct them in the next payout cycle,
+finance signs off on the adjustment list.</code></pre>
+        <p>Read it back as a reviewer. Three things jump out that the diff would never have shown you.</p>
+        <p>First, there's a second service that rounds money, and nobody mentioned it. Second, time to notice is a day, which means the blast radius is a full day of transactions before anyone even starts the rollback. Third, the repair step depends on being able to identify affected rows after the fact, which only works if you store the unrounded amount somewhere.</p>
+        <p>The likely outcome isn't &ldquo;don't ship it&rdquo;. It's a better plan: run the new function in shadow mode for a few days, compare it against the old one and the payout service, emit a metric for every disagreement, then flip a flag. Same change, a much smaller incident if it happens.</p>
+
+        <h2 id="how-would-we-know">&ldquo;How would we know?&rdquo;</h2>
+        <p>If you only keep one field, keep &ldquo;How we found out&rdquo;. It's the one I'd argue is worth the whole exercise, because it's the one people most often can't answer.</p>
+        <p>Here's the shape of most incidents:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 240" role="img" aria-labelledby="ir1-title ir1-desc">
+            <title id="ir1-title">The timeline of an incident</title>
+            <desc id="ir1-desc">A timeline: the change is shipped, later the failure starts, much later it is noticed, then mitigated, then the data is repaired. The long gap between the failure starting and someone noticing is highlighted as time to notice, which is what the pre-incident report attacks.</desc>
+            <defs>
+              <marker id="ir1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <line class="ln" x1="30" y1="100" x2="620" y2="100" marker-end="url(#ir1-arrow)"/>
+
+            <rect class="box" x="45" y="95" width="10" height="10"/>
+            <text class="t" x="50" y="80" text-anchor="middle">shipped</text>
+
+            <rect class="box box-bad" x="165" y="95" width="10" height="10"/>
+            <text class="t t-bad" x="170" y="80" text-anchor="middle">failure starts</text>
+
+            <rect class="box box-hi" x="395" y="95" width="10" height="10"/>
+            <text class="t t-amber" x="400" y="80" text-anchor="middle">noticed</text>
+
+            <rect class="box" x="485" y="95" width="10" height="10"/>
+            <text class="t" x="490" y="80" text-anchor="middle">mitigated</text>
+
+            <rect class="box box-ok" x="575" y="95" width="10" height="10"/>
+            <text class="t t-ok" x="580" y="80" text-anchor="middle">repaired</text>
+
+            <line class="ln-dash" x1="170" y1="110" x2="170" y2="136"/>
+            <line class="ln-dash" x1="400" y1="110" x2="400" y2="136"/>
+            <rect class="box box-hi" x="170" y="136" width="230" height="40" rx="3"/>
+            <text class="t t-amber" x="285" y="161" text-anchor="middle">time to notice</text>
+
+            <text class="t t-dim" x="285" y="206" text-anchor="middle">damage grows the whole time</text>
+          </svg>
+          <figcaption>Mitigation and repair get the attention in a postmortem. The gap before anyone notices usually decides how bad it was.</figcaption>
+        </figure>
+
+        <p>Mitigation is often quick: revert, flip a flag, done. Repair scales with how much damage piled up. And the damage piles up during the gap between &ldquo;failure starts&rdquo; and &ldquo;noticed&rdquo;. Shrink that gap and you shrink everything after it.</p>
+        <p>When you force yourself to name the alert that would fire, one of three things happens. You name it, great. You realise the metric exists but nothing alerts on it. Or you realise there's no metric at all, and the honest answer is &ldquo;support would tell us&rdquo;. The second and third answers are the point. They turn into a small extra task in the same PR: emit a counter, add an alert, put a panel on the dashboard.</p>
+        <p>The &ldquo;time to notice&rdquo; estimate keeps people honest here. &ldquo;We have logs&rdquo; is not an answer. Logs that nobody reads have an infinite time to notice. If the honest number is &ldquo;the next nightly batch&rdquo; or &ldquo;when the merchant checks their statement&rdquo;, write that down and let the reviewer decide whether it's acceptable.</p>
+
+        <h2 id="undo">Not everything rolls back</h2>
+        <p>The other field that changes plans is &ldquo;What can't be undone&rdquo;. Teams tend to assume rollback is their safety net, and for a lot of changes it is. Revert the deploy and the code is back to normal.</p>
+        <p>But a revert only rolls back code. It doesn't unsend an email, un-move money, un-publish an event that three other services already consumed, or restore the column a migration overwrote. For those, the real question is: <em>how do we stop it from doing more damage while we figure things out?</em> That usually means a kill switch or a feature flag you can turn off in seconds without a deploy, and sometimes a roll-forward plan instead of a rollback, because the old code can't read the new data.</p>
+        <p>Putting the two questions together gives you a simple way to see where the report earns its keep:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 270" role="img" aria-labelledby="ir2-title ir2-desc">
+            <title id="ir2-title">Where a pre-incident report matters most</title>
+            <desc id="ir2-desc">A two by two grid. Columns: easy to detect, hard to detect. Rows: reversible, irreversible. Reversible and easy to detect: skip the report. Reversible and hard to detect: add the missing metric. Irreversible and easy to detect: add a kill switch first. Irreversible and hard to detect, highlighted: write the report, this is where it pays off.</desc>
+
+            <text class="t t-dim" x="265" y="34" text-anchor="middle">easy to detect</text>
+            <text class="t t-dim" x="495" y="34" text-anchor="middle">hard to detect</text>
+            <text class="t t-dim" x="138" y="104" text-anchor="end">reversible</text>
+            <text class="t t-dim" x="138" y="204" text-anchor="end">irreversible</text>
+
+            <rect class="box" x="150" y="50" width="230" height="100" rx="3"/>
+            <text class="t" x="265" y="94" text-anchor="middle">skip the report</text>
+            <text class="t t-dim" x="265" y="116" text-anchor="middle">ship and watch</text>
+
+            <rect class="box" x="380" y="50" width="230" height="100" rx="3"/>
+            <text class="t" x="495" y="94" text-anchor="middle">add the metric</text>
+            <text class="t t-dim" x="495" y="116" text-anchor="middle">noticing is the gap</text>
+
+            <rect class="box" x="150" y="150" width="230" height="100" rx="3"/>
+            <text class="t" x="265" y="194" text-anchor="middle">kill switch first</text>
+            <text class="t t-dim" x="265" y="216" text-anchor="middle">noticing isn't enough</text>
+
+            <rect class="box box-hi" x="384" y="154" width="222" height="92" rx="3"/>
+            <text class="t t-amber" x="495" y="194" text-anchor="middle">write the report</text>
+            <text class="t t-amber" x="495" y="216" text-anchor="middle">this is where it pays</text>
+          </svg>
+          <figcaption>Hard to detect and impossible to undo: the quadrant where incidents quietly get expensive.</figcaption>
+        </figure>
+
+        <p>The bottom-right corner is where the worst incidents I can imagine live: something wrong, nobody watching, and every hour adds damage you can't reverse. Data migrations and anything that moves money tend to sit there. If you only adopt this for one kind of change, adopt it there.</p>
+        <p>Irreversible effects are also where <a href="../idempotency/">idempotency</a> and the <a href="../outbox-pattern/">outbox</a> come back in. If your repair plan is &ldquo;replay the affected events&rdquo;, the report should say whether replaying is actually safe.</p>
+
+        <h2 id="lightweight">Keeping it lightweight</h2>
+        <p>The fastest way to kill this practice is to make it mandatory for everything. A few rules keep it useful:</p>
+        <ul>
+          <li><strong>Only for the risk list.</strong> Write down, once, what counts: money movement, schema and data migrations, auth and permissions, anything that sends messages to customers, anything irreversible. If the PR doesn't touch the list, the section gets deleted.</li>
+          <li><strong>Ten minutes.</strong> If it takes longer, that's a signal in itself: the author doesn't know how the change would fail, which is worth a conversation.</li>
+          <li><strong>Review the report, not just the code.</strong> Reviewers should comment on it the same way they comment on a diff. &ldquo;Time to notice: 24h&rdquo; deserves a comment as much as a missing null check.</li>
+          <li><strong>Calibrate afterwards.</strong> When a real incident happens on something that had a report, put them side by side. Did we predict the failure? Was our time to notice right? Over time this tells you which of your instincts to trust.</li>
+        </ul>
+        <p>That last point is the one I find most interesting. Most teams have no record of what they <em>expected</em> to go wrong. The reports give you one, and comparing it to reality is a cheap way to get better at judging risk.</p>
+
+        <h2 id="objection">&ldquo;This is just bureaucracy&rdquo;</h2>
+        <p>This is the strongest objection, and it deserves a real answer, because I've also seen good ideas turn into box-ticking. A template that everyone fills with &ldquo;N/A&rdquo; and &ldquo;we'd roll back&rdquo; is worse than nothing: it gives a feeling of safety without the thinking.</p>
+        <p>My answer has two parts. First, it's short. Eight sentences, on a small fraction of PRs. Compare that with the postmortem you'd write if the change went wrong: a timeline, a meeting, action items, a follow-up review. The pre-incident report is the cheapest version of that document you'll ever write.</p>
+        <p>Second, the value isn't the document. It's the two or three questions it forces before merge, which almost always produce something concrete: a metric, an alert, a flag, a backfill query tested in advance. If a report produces nothing concrete for months, your risk list is too broad, or the reports have gone stale. Fix that rather than keep a ritual.</p>
+
+        <h2 id="when-not">When not to bother</h2>
+        <p>Plenty of changes don't need this, and pretending otherwise is how the practice dies:</p>
+        <ul>
+          <li>Changes that are easy to see and easy to undo: UI tweaks, internal tools, logging, most refactors behind good tests.</li>
+          <li>Anything already behind a flag that's off by default, where &ldquo;turn it off&rdquo; is instant and nothing irreversible happens while it's on. Write the report when you're about to turn it on for real traffic.</li>
+          <li>Early prototypes with no real users. There's no customer to describe.</li>
+        </ul>
+        <p>The test I'd use: if the honest answer to every field would be &ldquo;we'd see it immediately and revert, nothing to repair&rdquo;, skip it.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Most of the hard lessons in a postmortem were available before the change shipped. Nobody asked for them, because the review process is built to check the code, not the consequences.</p>
+        <p>A pre-incident report is just a way to ask early. Pretend it already broke, write down how you found out and what you couldn't take back, and let your reviewers argue with that. If it's ten minutes of your time and it saves one 2am data repair, it's the best ten minutes in the PR.</p>
+      </div>
+

@@ -1,0 +1,247 @@
+---
+title: Every state needs a way out
+description: Most stuck orders aren't bugs in a transition. They're states nobody gave an exit. Treat time as an event and design the timeout first.
+date: 2026-12-10
+draft: true
+read: 10
+cta: Got workflows that quietly get stuck? I help teams design and review this kind of thing.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#nothing-happens">Nothing happening is the common failure</a></li>
+          <li><a href="#contract">The state contract</a></li>
+          <li><a href="#sweeper">Deadlines in the row, one sweeper</a></li>
+          <li><a href="#ask-first">Ask before you give up</a></li>
+          <li><a href="#lint">Make dead ends fail the build</a></li>
+          <li><a href="#alerting">Alert on age, not errors</a></li>
+          <li><a href="#objection">&ldquo;Timeouts race the real event&rdquo;</a></li>
+          <li><a href="#when-not">When not to bother</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>When a team designs a workflow, like an order, a payment, a payout, or a KYC check, the first thing they draw is the happy path. <code>CREATED</code> goes to <code>PENDING</code>, <code>PENDING</code> goes to <code>SUCCEEDED</code> or <code>FAILED</code>. Then they add the error edges, like a declined card. The diagram looks complete, everyone nods, and it ships.</p>
+        <p>What's missing is the most common thing that will ever happen to that workflow: <strong>nothing</strong>. The webhook never arrives. The worker that was supposed to pick up the job got killed by a deploy. The other team's service accepted the request and then forgot about it. No error, no exception, no transition. The row just sits in <code>PENDING</code>, and it will sit there until a customer emails support.</p>
+        <p>Here's my slightly contrarian take: most stuck orders aren't bugs in a transition. The transition code is usually fine. They're <strong>states nobody gave an exit</strong>. And the fix isn't more careful transition code, it's treating the passing of time as an event, just like a webhook or an API call, and designing it first.</p>
+
+        <h2 id="nothing-happens">Nothing happening is the common failure</h2>
+        <p>Every transition needs something to push it: a user request, a queue message, a provider callback. Each of those can fail to show up. And unlike an error, a missing event doesn't produce a log line, a stack trace, or a 500. It produces silence.</p>
+        <p>That's why I think &ldquo;what happens if nothing happens?&rdquo; is the most useful question you can ask in a design review. Point at every state that isn't final and ask it. If the answer is &ldquo;well, the webhook will come&rdquo;, that state is a dead end waiting for a bad day.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 420" role="img" aria-labelledby="t1-title t1-desc">
+            <title id="t1-title">A payment state machine with and without a timeout</title>
+            <desc id="t1-desc">Top: CREATED goes to PENDING, which only leaves on a webhook to SUCCEEDED or FAILED. If the webhook never comes, the payment is stuck forever. Bottom: the same machine, but PENDING also has a timeout edge after 15 minutes to CHECK_PROVIDER, which asks the provider what happened, applies the answer if it finds one, and moves to NEEDS_REVIEW if the result is still unknown.</desc>
+            <defs>
+              <marker id="t1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="20" y="24">before: PENDING has no exit</text>
+            <rect class="box" x="20" y="60" width="110" height="32" rx="3"/><text class="t" x="75" y="81" text-anchor="middle">CREATED</text>
+            <line class="ln" x1="130" y1="76" x2="188" y2="76" marker-end="url(#t1-arrow)"/>
+            <rect class="box box-bad" x="190" y="60" width="110" height="32" rx="3"/><text class="t" x="245" y="81" text-anchor="middle">PENDING</text>
+            <line class="ln" x1="300" y1="70" x2="398" y2="52" marker-end="url(#t1-arrow)"/>
+            <line class="ln" x1="300" y1="82" x2="398" y2="110" marker-end="url(#t1-arrow)"/>
+            <rect class="box box-ok" x="400" y="36" width="130" height="32" rx="3"/><text class="t t-ok" x="465" y="57" text-anchor="middle">SUCCEEDED</text>
+            <rect class="box" x="400" y="96" width="130" height="32" rx="3"/><text class="t" x="465" y="117" text-anchor="middle">FAILED</text>
+            <text class="t t-dim" x="545" y="87">webhook</text>
+            <text class="t t-bad" x="245" y="124" text-anchor="middle">no webhook:</text>
+            <text class="t t-bad" x="245" y="142" text-anchor="middle">stuck forever</text>
+
+            <line class="sep" x1="20" y1="172" x2="620" y2="172"/>
+
+            <text class="t t-amber" x="20" y="204">after: time is an event</text>
+            <rect class="box" x="20" y="250" width="110" height="32" rx="3"/><text class="t" x="75" y="271" text-anchor="middle">CREATED</text>
+            <line class="ln" x1="130" y1="266" x2="188" y2="266" marker-end="url(#t1-arrow)"/>
+            <rect class="box" x="190" y="250" width="110" height="32" rx="3"/><text class="t" x="245" y="271" text-anchor="middle">PENDING</text>
+            <line class="ln" x1="300" y1="260" x2="398" y2="242" marker-end="url(#t1-arrow)"/>
+            <line class="ln" x1="300" y1="272" x2="398" y2="300" marker-end="url(#t1-arrow)"/>
+            <rect class="box box-ok" x="400" y="226" width="130" height="32" rx="3"/><text class="t t-ok" x="465" y="247" text-anchor="middle">SUCCEEDED</text>
+            <rect class="box" x="400" y="286" width="130" height="32" rx="3"/><text class="t" x="465" y="307" text-anchor="middle">FAILED</text>
+            <text class="t t-dim" x="545" y="277">webhook</text>
+
+            <line class="ln ln-dash" x1="245" y1="282" x2="245" y2="338" marker-end="url(#t1-arrow)"/>
+            <text class="t t-amber" x="256" y="315">after 15m</text>
+            <rect class="box box-hi" x="170" y="340" width="150" height="32" rx="3"/><text class="t t-amber" x="245" y="361" text-anchor="middle">CHECK_PROVIDER</text>
+            <line class="ln" x1="320" y1="356" x2="398" y2="356" marker-end="url(#t1-arrow)"/>
+            <text class="t t-dim" x="359" y="347" text-anchor="middle">unknown</text>
+            <rect class="box box-hi" x="400" y="340" width="130" height="32" rx="3"/><text class="t" x="465" y="361" text-anchor="middle">NEEDS_REVIEW</text>
+            <text class="t t-dim" x="245" y="396" text-anchor="middle">found it: apply the same result</text>
+            <text class="t t-dim" x="245" y="412" text-anchor="middle">a webhook would have</text>
+          </svg>
+          <figcaption>Same happy path. The only difference is that PENDING now has an exit that doesn't depend on anyone else showing up.</figcaption>
+        </figure>
+
+        <p>The bottom version is barely bigger, but the top one has a failure mode that's completely invisible.</p>
+
+        <h2 id="contract">The state contract</h2>
+        <p>The tool I reach for is a small table, written before any code. One row per non-terminal state, and every cell has to be filled in:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">State</th><th scope="col">Normal exit</th><th scope="col">Max age</th><th scope="col">Timeout action</th><th scope="col">Owner</th></tr></thead>
+            <tbody>
+              <tr><td><code>CREATED</code></td><td>we submit to the provider</td><td>5 min</td><td>retry submit (same idempotency key)</td><td>payments service</td></tr>
+              <tr><td><code>PENDING</code></td><td>provider webhook</td><td>15 min</td><td>go to <code>CHECK_PROVIDER</code></td><td>payments service</td></tr>
+              <tr><td><code>CHECK_PROVIDER</code></td><td>provider lookup returns a result</td><td>1 hour</td><td>go to <code>NEEDS_REVIEW</code></td><td>payments service</td></tr>
+              <tr><td><code>NEEDS_REVIEW</code></td><td>an operator resolves it</td><td>24 hours</td><td>escalate to on-call</td><td>payments ops</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A few things about this table that I think matter more than they look.</p>
+        <p><strong>Max age is a number, not a feeling.</strong> &ldquo;Should be quick&rdquo; isn't an answer. Take roughly how long the slowest normal cases take, plus slack. If you don't know, guess and tune it from real data. A wrong number is fixable; a missing one isn't.</p>
+        <p><strong>The timeout action is a transition, not a log line.</strong> &ldquo;Log a warning&rdquo; doesn't count. Nobody reads warnings at 3am, and the row is still stuck afterwards. The action has to move the row somewhere, even if that somewhere is a state whose whole job is &ldquo;a human needs to look at this&rdquo;.</p>
+        <p><strong>Every state has an owner.</strong> Not the whole workflow, each state. When a payout sits in <code>AWAITING_BANK</code> for two days, the question &ldquo;whose problem is this?&rdquo; should be answered by the table, not by a Slack thread.</p>
+        <p>Notice that even <code>NEEDS_REVIEW</code> has a timeout. The human queue is a state too, and humans are very good at not looking at queues.</p>
+
+        <h2 id="sweeper">Deadlines in the row, one sweeper</h2>
+        <p>Once you have the table, the implementation is pleasantly boring. Put the contract in code, next to the transitions, so it can't drift away from them:</p>
+        <pre><code><span class="k">const</span> payment = defineMachine({
+  CREATED: {
+    on:      { SUBMITTED: <span class="s">'PENDING'</span> },
+    timeout: { after: <span class="s">'5m'</span>,  fire: <span class="s">'RETRY_SUBMIT'</span> },
+    owner:   <span class="s">'payments'</span>,
+  },
+  PENDING: {
+    on:      { PROVIDER_SUCCEEDED: <span class="s">'SUCCEEDED'</span>, PROVIDER_FAILED: <span class="s">'FAILED'</span> },
+    timeout: { after: <span class="s">'15m'</span>, fire: <span class="s">'CHECK_PROVIDER'</span> },
+    owner:   <span class="s">'payments'</span>,
+  },
+  <span class="c">// ... CHECK_PROVIDER, NEEDS_REVIEW ...</span>
+  SUCCEEDED: { terminal: <span class="k">true</span> },
+  FAILED:    { terminal: <span class="k">true</span> },
+});</code></pre>
+        <p>Then store two columns on the row: <code>state_entered_at</code> and <code>deadline_at</code>. Every transition sets both, in the same update that changes the state. Terminal states set <code>deadline_at</code> to <code>NULL</code>. Now &ldquo;which rows are overdue?&rdquo; is one indexed query instead of a join against your memory of how long each state should take:</p>
+        <pre><code>CREATE INDEX payments_due ON payments (deadline_at)
+WHERE deadline_at IS NOT NULL;     <span class="c">-- terminal rows drop out of the index</span></code></pre>
+        <p>And then you write <strong>one</strong> sweeper. Not a cron script per incident (I've seen codebases with a folder full of those, each one written after a different outage), but a single generic worker that knows nothing about payments:</p>
+        <pre><code><span class="c">-- every few seconds, on as many workers as you like</span>
+BEGIN;
+SELECT id, state
+FROM   payments
+WHERE  deadline_at &lt;= now()
+ORDER  BY deadline_at
+LIMIT  100
+FOR UPDATE SKIP LOCKED;            <span class="c">-- workers never grab the same rows</span>
+
+<span class="c">-- for each row: machine.fire(id, 'TIMEOUT', expectedState = state)</span>
+<span class="c">-- same transition code a webhook would call</span>
+COMMIT;</code></pre>
+        <figure class="diagram">
+          <svg viewBox="0 0 640 260" role="img" aria-labelledby="t2-title t2-desc">
+            <title id="t2-title">One sweeper feeding the normal transition code</title>
+            <desc id="t2-desc">An index on deadline_at finds overdue rows. A generic sweeper reads them and fires a timeout event. The timeout event goes into the same transition function that webhooks and API calls use, which applies a conditional update on the row: update where state equals the expected state.</desc>
+            <defs>
+              <marker id="t2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="20" y="110" width="130" height="44" rx="3"/>
+            <text class="t" x="85" y="129" text-anchor="middle">deadline_at</text>
+            <text class="t" x="85" y="146" text-anchor="middle">index</text>
+            <text class="t t-dim" x="85" y="174" text-anchor="middle">past due</text>
+            <line class="ln" x1="150" y1="132" x2="188" y2="132" marker-end="url(#t2-arrow)"/>
+
+            <rect class="box" x="190" y="110" width="110" height="44" rx="3"/>
+            <text class="t" x="245" y="137" text-anchor="middle">sweeper</text>
+            <text class="t t-dim" x="245" y="174" text-anchor="middle">SKIP LOCKED</text>
+            <line class="ln" x1="300" y1="132" x2="333" y2="132" marker-end="url(#t2-arrow)"/>
+
+            <rect class="box box-hi" x="335" y="110" width="120" height="44" rx="3"/>
+            <text class="t t-amber" x="395" y="129" text-anchor="middle">timeout</text>
+            <text class="t t-amber" x="395" y="146" text-anchor="middle">event</text>
+            <line class="ln" x1="455" y1="132" x2="488" y2="132" marker-end="url(#t2-arrow)"/>
+
+            <rect class="box" x="490" y="20" width="134" height="40" rx="3"/>
+            <text class="t" x="557" y="45" text-anchor="middle">webhook / API</text>
+            <text class="t t-dim" x="476" y="45" text-anchor="end">real events</text>
+            <line class="ln" x1="557" y1="60" x2="557" y2="108" marker-end="url(#t2-arrow)"/>
+
+            <rect class="box" x="490" y="110" width="134" height="44" rx="3"/>
+            <text class="t" x="557" y="137" text-anchor="middle">transition()</text>
+            <line class="ln" x1="557" y1="154" x2="557" y2="198" marker-end="url(#t2-arrow)"/>
+
+            <rect class="box box-ok" x="330" y="200" width="294" height="40" rx="3"/>
+            <text class="t t-ok" x="477" y="225" text-anchor="middle">UPDATE ... WHERE state = X</text>
+          </svg>
+          <figcaption>The sweeper doesn't fix anything itself. It just turns &ldquo;time passed&rdquo; into an event and hands it to the code that already knows what to do.</figcaption>
+        </figure>
+        <p>That last point is the important one. The sweeper doesn't contain business logic. It doesn't know what a stuck payment means or how to fix it. It fires an event, and the event goes through the exact same transition function as a webhook. So there's one place where state changes, one place to test, and one place to read when you're debugging.</p>
+        <p>One more thing: keep slow work out of the sweeper's transaction. If entering <code>CHECK_PROVIDER</code> means calling the provider, the transition should record that intent (an <a href="../outbox-pattern/">outbox</a> row is perfect for this) and let a worker make the call. Otherwise a slow provider holds your row locks open and your sweeper backs up.</p>
+
+        <h2 id="ask-first">Ask before you give up</h2>
+        <p>The naive timeout is &ldquo;15 minutes in <code>PENDING</code>? Mark it failed.&rdquo; In payments, that's how you end up telling a customer their payment failed while the money has actually left their account. A missing webhook tells you that you don't know, not that it failed.</p>
+        <p>So the first timeout should almost always be a question, not a verdict. Move to a state like <code>CHECK_PROVIDER</code> and ask the external system directly: &ldquo;what happened to payment X?&rdquo; Most payment providers I've worked with have some way to look up a payment by your own reference, which is one more reason to send them a stable reference (ideally your <a href="../idempotency/">idempotency key</a>) in the first place.</p>
+        <p>The answer maps cleanly onto the machine:</p>
+        <ul>
+          <li><strong>It succeeded or failed.</strong> Apply exactly the transition the webhook would have applied. If the webhook turns up later, it's a no-op.</li>
+          <li><strong>It's still in progress.</strong> Stay in <code>CHECK_PROVIDER</code> with a new deadline, and back off between checks.</li>
+          <li><strong>Nobody knows, or the provider has never heard of it.</strong> After a bounded number of tries, move to <code>NEEDS_REVIEW</code>. This is the one place where a human really is the right answer.</li>
+        </ul>
+        <p>The same shape works outside payments. A KYC check stuck with a vendor, a payout waiting on a bank file, a shipment waiting on a warehouse: ask first, decide later, escalate last.</p>
+
+        <h2 id="lint">Make dead ends fail the build</h2>
+        <p>Here's the part I like most. Because the timeouts are declared in the machine definition, you can test for their absence. Walk the definition and fail if any non-terminal state has no way out:</p>
+        <pre><code>test(<span class="s">'every non-terminal state has a way out'</span>, () =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> [name, s] <span class="k">of</span> Object.entries(payment.states)) {
+    <span class="k">if</span> (s.terminal) <span class="k">continue</span>;
+    expect(s.timeout, <span class="s">`${name} has no timeout`</span>).toBeDefined();
+    expect(s.owner,   <span class="s">`${name} has no owner`</span>).toBeDefined();
+  }
+});</code></pre>
+        <p>It's ten lines. Six months from now, someone adds an <code>AWAITING_3DS</code> state for a new flow. They don't need to remember this blog post or the design review. The build tells them, and they have to make a decision about what happens when the customer closes the tab.</p>
+
+        <h2 id="alerting">Alert on age, not errors</h2>
+        <p>Error-rate alerts are great at catching things that break loudly. Stuck workflows break quietly, so they don't show up there at all. A webhook that never arrives produces zero errors.</p>
+        <p>What does show up is age. For each state, track <strong>the age of the oldest row in that state</strong> (<code>now() - min(state_entered_at)</code>). It's cheap with the columns you already have, and it's the most honest signal I know:</p>
+        <ul>
+          <li>If the oldest <code>PENDING</code> row is older than its max age, your sweeper isn't running or the timeout isn't firing.</li>
+          <li>If <code>CHECK_PROVIDER</code> keeps growing, the provider's lookup is down or your client is broken.</li>
+          <li>If anything is sitting in <code>NEEDS_REVIEW</code> past its deadline, the human side of the process is the bottleneck.</li>
+        </ul>
+        <p>Counts per state are worth a dashboard too, but the oldest-row age is the one I'd page on. A thousand rows in <code>PENDING</code> might just be a busy Friday. One row in <code>PENDING</code> for six hours is a bug.</p>
+
+        <h2 id="objection">&ldquo;Timeouts race the real event&rdquo;</h2>
+        <p>This is the strongest objection, and it's fair. Timeouts add moving parts, and now two things can try to move the same row at the same time. The webhook arrives at 14:59:59, the sweeper fires at 15:00:00, and both think they own the transition. What then?</p>
+        <p>My answer: that race already existed. Webhooks get delivered twice, retries overlap, and two instances of your consumer can pick up the same message. If your transitions can't handle two events arriving together, the timeout didn't create that bug, it just made it more likely you'll notice.</p>
+        <p>The fix is the same one from the <a href="../idempotency/#natural">idempotency post</a>: every transition is a conditional update on the state it expects to leave.</p>
+        <pre><code>UPDATE payments
+SET    state            = <span class="s">'CHECK_PROVIDER'</span>,
+       state_entered_at = now(),
+       deadline_at      = now() + interval <span class="s">'2 minutes'</span>
+WHERE  id = $1 AND state = <span class="s">'PENDING'</span>;
+<span class="c">-- 0 rows updated: someone else moved it first. Do nothing.</span></code></pre>
+        <p>Whoever gets there first wins, and the loser sees zero rows and stops. If the webhook wins, the timeout is a no-op. If the timeout wins, the payment is in <code>CHECK_PROVIDER</code>, and the late webhook should still be accepted from there (it's just another valid exit). Either way, the row ends up in the right place.</p>
+        <p>As for complexity: it's an extra edge per state and one generic worker. The alternative is stuck rows discovered by customers and fixed by hand in production. I know which I'd rather own.</p>
+
+        <h2 id="when-not">When not to bother</h2>
+        <p>Not every state machine needs this. Skip it when:</p>
+        <ul>
+          <li>The flow lives entirely in memory and is short-lived, like a parser, a UI wizard, or a request handler. If the process dies, the whole thing dies with it, and the caller's own timeout covers you.</li>
+          <li>The state is driven by your own synchronous code, start to finish, in one transaction. There's nobody else who can fail to show up.</li>
+          <li>&ldquo;Stuck&rdquo; is harmless, like a draft that a user abandoned. Then the honest design is to say so: make it a state that's allowed to live forever, and clean it up on a schedule if storage matters.</li>
+        </ul>
+        <p>The rule of thumb: if a state is waiting on anything outside your own process, like a person, a provider, another service, or a queue, it needs a deadline.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <div class="callout">
+          <ul>
+            <li>Every non-terminal state has a written max age, timeout action, and owner.</li>
+            <li>Timeout actions are transitions to a real state, never just a log line.</li>
+            <li>Rows store <code>state_entered_at</code> and <code>deadline_at</code>, set by every transition.</li>
+            <li>One generic sweeper fires timeout events, using <code>FOR UPDATE SKIP LOCKED</code>.</li>
+            <li>Timeout events go through the same transition code as every other event.</li>
+            <li>Every transition is a conditional update on the expected current state.</li>
+            <li>The first timeout asks the external system before declaring failure.</li>
+            <li>Human review states have deadlines and escalation too.</li>
+            <li>A test fails the build if any non-terminal state has no timeout.</li>
+            <li>Alerts fire on the age of the oldest row per state, not just error rates.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>We spend most of our design time on what happens when things happen. But in distributed systems, the thing you can count on is that sometimes nothing will. A webhook will go missing, a worker will die quietly, a person will go on holiday.</p>
+        <p>So next time you draw a state machine, before the happy path, ask of every box: how long is too long here, and what happens then? If you can't answer, you haven't finished the design. You've just drawn the part where everything goes well.</p>
+      </div>
+

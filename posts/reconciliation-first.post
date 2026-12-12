@@ -1,0 +1,222 @@
+---
+title: Build the reconciliation job first
+description: Teams treat reconciliation as a finance chore for later. I think it's the first thing a payment system should have, because it's the only part that tells you the truth.
+date: 2026-12-10
+draft: true
+read: 10
+cta: Designing a payment integration and want a second opinion on the reconciliation side? I help teams design and review this kind of thing.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#claim">Your database is a claim</a></li>
+          <li><a href="#three-sources">Three sources, one matcher</a></li>
+          <li><a href="#keys">Design the matching keys on day one</a></li>
+          <li><a href="#join">The matcher is a join</a></li>
+          <li><a href="#queue">Mismatches are a queue, not a CSV</a></li>
+          <li><a href="#feedback">Every mismatch points at a bug</a></li>
+          <li><a href="#too-early">&ldquo;We're too early for this&rdquo;</a></li>
+          <li><a href="#when-not">When you don't need it</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>When a team builds a payment system, the plan usually looks something like this: the checkout flow, the provider integration, retries, webhooks, refunds, a nice dashboard. Somewhere near the bottom, often in a later phase, there's a line that says &ldquo;reconciliation&rdquo;. It's treated as a finance chore. Something you do at month-end, once there's enough money moving to be worth checking.</p>
+        <p>I think that order is backwards. If I could only build one thing before going live, beyond the happy path itself, it would be the reconciliation job. Not the retry logic, not the dashboard. The job that compares what we think happened with what actually happened.</p>
+        <p>The reason is simple: it's the only part of the system that tells you the truth. Everything else tells you what your code <em>believes</em>.</p>
+
+        <h2 id="claim">Your database is a claim</h2>
+        <p>Here's the mental shift. In any system that moves money, your <code>payments</code> table is not the source of truth. It's a claim. It says &ldquo;we believe this customer was charged 250 EGP at 14:02&rdquo;. Whether that's true is decided somewhere else: at the payment provider, and eventually at the bank, when the money actually lands in your account (or doesn't).</p>
+        <p>Every interesting failure in payments is a case where the claim is wrong. A timeout you recorded as a failure, while the provider actually charged the card (the exact scene from my <a href="../idempotency/">idempotency post</a>). A webhook that never arrived, so a refund is still &ldquo;pending&rdquo; on your side three weeks later. A retry that charged twice. A currency conversion that rounded differently from how you expected.</p>
+        <p>None of these throw an exception. The only way to find them is to ask the other side what it thinks happened, and compare. That's all reconciliation is.</p>
+        <p>This isn't only about money. Inventory synced to a marketplace, subscriptions mirrored in an app store: if there are two copies, they will drift, and you want to be the one who notices first.</p>
+
+        <h2 id="three-sources">Three sources, one matcher</h2>
+        <p>For payments there are usually three sources worth comparing:</p>
+        <ul>
+          <li><strong>Your ledger</strong>: the payments, refunds and payouts your system recorded.</li>
+          <li><strong>The provider</strong>: their API, or better, the daily transaction or settlement report they publish.</li>
+          <li><strong>The bank</strong>: the settlement deposits that actually arrived in your account.</li>
+        </ul>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 240" role="img" aria-labelledby="r1-title r1-desc">
+            <title id="r1-title">Three-way reconciliation</title>
+            <desc id="r1-desc">Three sources feed a matcher: our ledger (what we think happened), the provider report (what they did), and the bank settlement (what arrived). The matcher joins them by our own payment id. Most rows come out matched; the rest become rows in a mismatch queue, each with an owner.</desc>
+            <defs>
+              <marker id="r1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="20" y="30" width="170" height="50" rx="3"/>
+            <text class="t" x="105" y="51" text-anchor="middle">our ledger</text>
+            <text class="t t-dim" x="105" y="69" text-anchor="middle">what we think</text>
+
+            <rect class="box" x="20" y="100" width="170" height="50" rx="3"/>
+            <text class="t" x="105" y="121" text-anchor="middle">provider</text>
+            <text class="t t-dim" x="105" y="139" text-anchor="middle">what they did</text>
+
+            <rect class="box" x="20" y="170" width="170" height="50" rx="3"/>
+            <text class="t" x="105" y="191" text-anchor="middle">bank</text>
+            <text class="t t-dim" x="105" y="209" text-anchor="middle">what arrived</text>
+
+            <line class="ln" x1="190" y1="55" x2="256" y2="108" marker-end="url(#r1-arrow)"/>
+            <line class="ln" x1="190" y1="125" x2="256" y2="125" marker-end="url(#r1-arrow)"/>
+            <line class="ln" x1="190" y1="195" x2="256" y2="142" marker-end="url(#r1-arrow)"/>
+
+            <rect class="box box-hi" x="258" y="95" width="124" height="60" rx="3"/>
+            <text class="t t-amber" x="320" y="120" text-anchor="middle">matcher</text>
+            <text class="t t-dim" x="320" y="139" text-anchor="middle">by our id</text>
+
+            <line class="ln" x1="382" y1="112" x2="448" y2="72" marker-end="url(#r1-arrow)"/>
+            <line class="ln" x1="382" y1="138" x2="448" y2="172" marker-end="url(#r1-arrow)"/>
+
+            <rect class="box box-ok" x="450" y="40" width="170" height="50" rx="3"/>
+            <text class="t t-ok" x="535" y="61" text-anchor="middle">matched</text>
+            <text class="t t-dim" x="535" y="79" text-anchor="middle">most rows</text>
+
+            <rect class="box box-bad" x="450" y="150" width="170" height="50" rx="3"/>
+            <text class="t t-bad" x="535" y="171" text-anchor="middle">mismatch queue</text>
+            <text class="t t-dim" x="535" y="189" text-anchor="middle">rows with owners</text>
+          </svg>
+          <figcaption>Three opinions about the same money. The matcher's only job is to find where they disagree.</figcaption>
+        </figure>
+
+        <p>Ledger against provider catches most of the bugs in your own code: lost responses, missed webhooks, duplicates. Provider against bank catches the money side: fees you didn't expect, payouts that were held, settlements that never arrived. You don't need all three on day one. Ledger against provider is the one I'd start with, because it's the one that finds <em>your</em> bugs.</p>
+        <p>One cheap trick before any row matching: reconcile your reconciliation. Compare counts and totals per day, per currency, per status. If your ledger says 1,204 captured payments totalling some amount and the provider report says 1,203, you already know there's exactly one problem to find, and roughly how big it is. If the totals match, the row-level job is a confirmation, not a search. It also checks the job itself: zero row mismatches with different totals means the matcher is broken.</p>
+
+        <h2 id="keys">Design the matching keys on day one</h2>
+        <p>This is the real reason to start early. The matching logic is easy. The <em>keys</em> are hard, and they're the part you can't add later, because you can't go back and attach a reference to a payment that already happened.</p>
+        <p>What I want in place before the first real payment:</p>
+        <ul>
+          <li><strong>Our id, stored at the provider.</strong> Most providers let you attach your own reference or metadata to a payment. Put your internal payment id there, every time. Then their report carries your key, and matching is a join instead of a fuzzy guess on amount and timestamp.</li>
+          <li><strong>Their id, stored on our side.</strong> Save the provider's transaction id as soon as you get it. Two-way keys mean you can match from either direction.</li>
+          <li><strong>Amounts in minor units.</strong> Integers in the smallest unit (piastres, cents), never floats. Comparing <code>250.00</code> with <code>249.99999</code> is not a mismatch you want to investigate.</li>
+          <li><strong>Currency on every row.</strong> An amount without a currency is not an amount. This bites the moment you add a second currency, and it's always earlier than planned.</li>
+          <li><strong>Timestamps in UTC</strong>, and a clear idea of which timestamp the provider's report uses (authorised, captured, settled). A payment at 23:58 Cairo time can land in a different &ldquo;day&rdquo; on their report than on yours.</li>
+          <li><strong>A status vocabulary you can map.</strong> Their <code>succeeded</code> is your <code>CAPTURED</code>. Write the mapping down once, in a table, instead of in five <code>if</code> statements.</li>
+        </ul>
+        <p>None of this is reconciliation code. It's the design of the payment flow itself. If reconciliation is on the plan from the start, these decisions get made for free. If it's in phase three, you discover in phase three that half your history can't be matched.</p>
+
+        <h2 id="join">The matcher is a join</h2>
+        <p>Once the keys are right, the core of the job is embarrassingly small. Import the provider report into a table, then do a <code>FULL OUTER JOIN</code> against your own payments for the same window and classify every row:</p>
+        <pre><code><span class="c">-- provider_report: imported from the provider's daily report</span>
+<span class="k">WITH</span> ours <span class="k">AS</span> (
+  <span class="k">SELECT</span> id, amount_minor, currency, status
+  <span class="k">FROM</span>   payments
+  <span class="k">WHERE</span>  captured_at &gt;= $1 <span class="k">AND</span> captured_at &lt; $2
+),
+theirs <span class="k">AS</span> (
+  <span class="k">SELECT</span> r.our_ref <span class="k">AS</span> id, r.amount_minor, r.currency,
+         m.our_status <span class="k">AS</span> status,             <span class="c">-- map their vocabulary to ours</span>
+         COUNT(*) <span class="k">OVER</span> (<span class="k">PARTITION BY</span> r.our_ref) <span class="k">AS</span> n
+  <span class="k">FROM</span>   provider_report r
+  <span class="k">JOIN</span>   status_map m <span class="k">ON</span> m.provider_status = r.status
+  <span class="k">WHERE</span>  r.report_date = $3
+)
+<span class="k">SELECT</span> COALESCE(o.id, t.id) <span class="k">AS</span> payment_id,
+       <span class="k">CASE</span>
+         <span class="k">WHEN</span> o.id <span class="k">IS NULL</span>                      <span class="k">THEN</span> <span class="s">'missing_ours'</span>
+         <span class="k">WHEN</span> t.id <span class="k">IS NULL</span>                      <span class="k">THEN</span> <span class="s">'missing_theirs'</span>
+         <span class="k">WHEN</span> t.n &gt; 1                           <span class="k">THEN</span> <span class="s">'duplicate'</span>
+         <span class="k">WHEN</span> o.amount_minor &lt;&gt; t.amount_minor
+           <span class="k">OR</span> o.currency     &lt;&gt; t.currency     <span class="k">THEN</span> <span class="s">'amount_differs'</span>
+         <span class="k">WHEN</span> o.status       &lt;&gt; t.status       <span class="k">THEN</span> <span class="s">'status_differs'</span>
+         <span class="k">ELSE</span> <span class="s">'matched'</span>
+       <span class="k">END AS</span> result
+<span class="k">FROM</span>   ours o
+<span class="k">FULL OUTER JOIN</span> theirs t <span class="k">ON</span> t.id = o.id;</code></pre>
+        <p>Two details that are easy to get wrong. First, filter <em>inside</em> the two CTEs, not in a <code>WHERE</code> after the join. A filter on <code>o.captured_at</code> after a full outer join quietly throws away every row where <code>o</code> is null, which turns it into an inner join and hides exactly the &ldquo;missing on our side&rdquo; rows you were looking for.</p>
+        <p>Second, &ldquo;missing&rdquo; often just means &ldquo;not yet&rdquo;. A payment captured a minute before midnight might only show up in tomorrow's report. So don't treat a mismatch as real the first time you see it. Give it an age, re-check it on the next run, and only escalate when it's still there after a grace period you've chosen on purpose. Most timing mismatches fix themselves; the ones that don't are the interesting ones.</p>
+
+        <h2 id="queue">Mismatches are a queue, not a CSV</h2>
+        <p>The most common way I've seen reconciliation fail isn't the matching. It's the output: a CSV of differences, emailed to someone who isn't sure what it means. Nobody owns the rows, so nobody resolves them, and next month's CSV is a bit longer.</p>
+        <p>I'd treat each mismatch as a row in a table with a lifecycle, the same way you'd treat a support ticket:</p>
+        <ul>
+          <li>a <strong>class</strong> from a small, fixed taxonomy (the five in the query above are enough to start),</li>
+          <li>an <strong>owner</strong>, chosen by class, so engineering gets duplicates and finance gets fee differences,</li>
+          <li>a <strong>status</strong>: open, investigating, resolved, accepted (with a reason),</li>
+          <li>and <strong>first seen</strong> and <strong>last seen</strong> timestamps, so you can tell a fresh mismatch from one that's been rotting for a month.</li>
+        </ul>
+        <p>And run it continuously, daily at least, hourly if your provider's data allows it. Month-end reconciliation means a bug that started on the 2nd has had four weeks to affect customers before anyone looks. Daily means you lose a day, at most.</p>
+        <p>Then treat the open mismatch count as a production metric. If it jumps after a deploy, that's an alert, not a finance ticket for next month. I don't know a better signal for &ldquo;something about money is quietly wrong&rdquo;.</p>
+
+        <h2 id="feedback">Every mismatch points at a bug</h2>
+        <p>Here's the part I like most. Reconciliation is the best integration test you'll ever have: real traffic, the real provider, every edge case your test suite missed. And each class of mismatch tends to point at a specific kind of bug:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 262" role="img" aria-labelledby="r2-title r2-desc">
+            <title id="r2-title">Mismatch classes and their usual root causes</title>
+            <desc id="r2-desc">Missing on our side usually means a timeout or a missed webhook. Missing on theirs usually means the request was never sent, or we marked it done too early. Amount or currency differences usually come from fees, FX, rounding or units. Status differences usually come from a late refund or chargeback. Duplicates usually mean a missing idempotency key.</desc>
+            <defs>
+              <marker id="r2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="145" y="24" text-anchor="middle">mismatch class</text>
+            <text class="t t-amber" x="485" y="24" text-anchor="middle">usual suspect</text>
+
+            <rect class="box box-bad" x="20" y="40" width="250" height="32" rx="3"/><text class="t t-bad" x="145" y="61" text-anchor="middle">missing on our side</text>
+            <line class="ln" x1="270" y1="56" x2="348" y2="56" marker-end="url(#r2-arrow)"/>
+            <rect class="box" x="350" y="40" width="270" height="32" rx="3"/><text class="t" x="485" y="61" text-anchor="middle">timeout or missed webhook</text>
+
+            <rect class="box box-bad" x="20" y="84" width="250" height="32" rx="3"/><text class="t t-bad" x="145" y="105" text-anchor="middle">missing on theirs</text>
+            <line class="ln" x1="270" y1="100" x2="348" y2="100" marker-end="url(#r2-arrow)"/>
+            <rect class="box" x="350" y="84" width="270" height="32" rx="3"/><text class="t" x="485" y="105" text-anchor="middle">never sent, or marked early</text>
+
+            <rect class="box box-bad" x="20" y="128" width="250" height="32" rx="3"/><text class="t t-bad" x="145" y="149" text-anchor="middle">amount/currency differs</text>
+            <line class="ln" x1="270" y1="144" x2="348" y2="144" marker-end="url(#r2-arrow)"/>
+            <rect class="box" x="350" y="128" width="270" height="32" rx="3"/><text class="t" x="485" y="149" text-anchor="middle">fees, FX, rounding, units</text>
+
+            <rect class="box box-bad" x="20" y="172" width="250" height="32" rx="3"/><text class="t t-bad" x="145" y="193" text-anchor="middle">status differs</text>
+            <line class="ln" x1="270" y1="188" x2="348" y2="188" marker-end="url(#r2-arrow)"/>
+            <rect class="box" x="350" y="172" width="270" height="32" rx="3"/><text class="t" x="485" y="193" text-anchor="middle">late refund or chargeback</text>
+
+            <rect class="box box-bad" x="20" y="216" width="250" height="32" rx="3"/><text class="t t-bad" x="145" y="237" text-anchor="middle">duplicate</text>
+            <line class="ln" x1="270" y1="232" x2="348" y2="232" marker-end="url(#r2-arrow)"/>
+            <rect class="box box-hi" x="350" y="216" width="270" height="32" rx="3"/><text class="t t-amber" x="485" y="237" text-anchor="middle">missing idempotency key</text>
+          </svg>
+          <figcaption>Not a law, but a good first guess. The class tells you where to start reading code.</figcaption>
+        </figure>
+
+        <p>So the workflow isn't just &ldquo;fix the row&rdquo;. It's &ldquo;fix the row, then ask why the class exists&rdquo;. A steady trickle of duplicates means some path is retrying without an <a href="../idempotency/#keys">idempotency key</a>. Payments missing on our side, where the provider has a capture we don't, usually mean we're treating timeouts as failures, or a webhook handler is dropping events (an <a href="../outbox-pattern/">outbox</a> and an idempotent consumer help with that one). Status differences that cluster around refunds mean your refund flow trusts a webhook that sometimes doesn't come, and needs a polling fallback.</p>
+        <p>Every one of those is a bug in code that passed review and tests. That's why I think reconciliation makes every other bug survivable. You will ship bugs in payment code. The question is whether you find out within a day, from your own job, with the affected payment ids in a table, or in six weeks, from an angry customer.</p>
+
+        <h2 id="too-early">&ldquo;We're too early for this&rdquo;</h2>
+        <p>This is the strongest objection, and it's a fair one. You have twelve payments a day. You could check them by hand. Why build a job, a queue and an alert for that?</p>
+        <p>A few reasons I'd still do it.</p>
+        <p><strong>Early is the cheapest it will ever be.</strong> With twelve payments a day, the first version is a script and a table. It takes a day or two. With twelve thousand, you're also cleaning up a backlog of historical mismatches nobody has looked at, and you can't tell old noise from new bugs.</p>
+        <p><strong>The keys are the hard part to retrofit.</strong> If you skip the job but design the keys properly, fine, you've done the important half. But in practice, nobody designs matching keys for a job that doesn't exist. Building the job is what forces the questions: which id do we send? Which timestamp does their report use? What do we call a partial refund?</p>
+        <p><strong>Low volume is when bugs are easiest to read.</strong> One mismatch among twelve payments is a story. Among twelve thousand, it's a needle.</p>
+        <p>What I would accept is starting small: a nightly job, ledger against provider, counts and totals first, a mismatch table, and an alert when it's not empty. Grow it as volume grows.</p>
+
+        <h2 id="when-not">When you don't need it</h2>
+        <p>Reconciliation is about comparing two copies of the same facts. So the rule is easy: if there's no second copy, there's nothing to reconcile.</p>
+        <ul>
+          <li>If your system is the only record (an internal tool, a game's virtual currency with no external payout), a reconciliation job has nothing to compare against. You still want internal invariants, like a double-entry ledger where every entry balances, but that's a different post.</li>
+          <li>If drift really doesn't matter, like a newsletter count mirrored in a CRM, a periodic full re-sync beats a matcher.</li>
+        </ul>
+        <p>But if real money, real stock or a real contract lives in someone else's system as well as yours, I'd build the comparison before I build anything clever on top of it.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <div class="callout">
+          <ul>
+            <li>Our payment id is sent to the provider as a reference on every request.</li>
+            <li>The provider's transaction id is stored on our side as soon as we see it.</li>
+            <li>Amounts are integers in minor units, with a currency on every row.</li>
+            <li>All timestamps are UTC, and we know which event the provider's report dates by.</li>
+            <li>Provider statuses map to ours through one table, not scattered code.</li>
+            <li>The provider report is imported automatically, at least daily.</li>
+            <li>Counts and totals are compared before row-level matching.</li>
+            <li>Each mismatch is a row with a class, an owner, a status and first/last seen.</li>
+            <li>Mismatches get a grace period before they escalate, so timing noise fixes itself.</li>
+            <li>The open mismatch count is on the production dashboard and alerts when it grows.</li>
+            <li>Each recurring mismatch class has a linked bug, not just a manual fix.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Most of what we build in payments is about making the happy path reliable: retries, idempotency keys, outboxes. All of that matters. But every one of those mechanisms is code, and code has bugs. Reconciliation is the one piece that doesn't trust any of it.</p>
+        <p>So build it first. Not because finance will ask for it eventually (they will), but because it's the only part of your system that will tell you, every day, whether the rest of it is actually working.</p>
+      </div>
+

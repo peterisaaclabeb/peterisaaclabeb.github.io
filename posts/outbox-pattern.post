@@ -1,0 +1,216 @@
+---
+title: The outbox pattern: stop losing events
+description: Saving to the database and publishing an event look like one step. They're two, and the gap between them is where events disappear.
+date: 2026-12-11
+draft: false
+read: 9
+cta: Untangling events and side effects in your own system? I help teams design and review this kind of thing.
+feed_date: Fri, 11 Dec 2026 12:00:00 +0200
+feed_description: Saving to the database and publishing an event look like one step. They're two, and the gap between them is where events disappear. Why dual writes lose events, how the transactional outbox fixes it, and the details that bite.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#dual-write">The dual-write problem</a></li>
+          <li><a href="#obvious-fixes">The obvious fixes don't work</a></li>
+          <li><a href="#outbox">The outbox pattern</a></li>
+          <li><a href="#relay">Getting events out: the relay</a></li>
+          <li><a href="#consumers">The consumer side</a></li>
+          <li><a href="#details">The details that bite</a></li>
+          <li><a href="#when-not">When you don't need it</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's a piece of code I've seen in almost every codebase I've worked on, in one form or another:</p>
+        <pre><code>orderRepository.save(order);                    <span class="c">// 1. write to the database</span>
+eventPublisher.publish(<span class="k">new</span> OrderPlaced(order));   <span class="c">// 2. tell everyone else</span></code></pre>
+        <p>Two lines. Looks harmless. Save the order, then publish an event so the payment service, the email service, and the warehouse can do their part.</p>
+        <p>The problem is that these two lines talk to two different systems, and nothing ties them together. If your process dies between line 1 and line 2, the order exists but nobody ever hears about it. No payment, no confirmation email, no shipment. And nothing in your logs will scream about it, because from the database's point of view everything went fine.</p>
+        <p>In my <a href="../idempotency/">last post</a> I mentioned the transactional outbox in one paragraph. It deserves its own post, because it's one of those patterns that quietly saves you from a whole category of &ldquo;how did this order get stuck?&rdquo; investigations.</p>
+
+        <h2 id="dual-write">The dual-write problem</h2>
+        <p>Writing to two systems that don't share a transaction is called a <strong>dual write</strong>. Your database has transactions. Your message broker (Kafka, SQS, RabbitMQ, whatever you use) has its own idea of &ldquo;sent&rdquo;. There's no switch that makes both succeed or both fail together.</p>
+        <p>So there are two ways it goes wrong, depending on the order you do things:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 270" role="img" aria-labelledby="o1-title o1-desc">
+            <title id="o1-title">Two ways a dual write fails</title>
+            <desc id="o1-desc">Left: the order is committed to the database, then the service crashes before publishing, so the event is lost. Right: the event is published first, then the database transaction rolls back, so consumers act on an order that does not exist.</desc>
+            <defs>
+              <marker id="o1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="155" y="22" text-anchor="middle">save, then publish</text>
+            <rect class="box" x="105" y="40" width="100" height="32" rx="3"/><text class="t" x="155" y="61" text-anchor="middle">service</text>
+            <line class="ln" x1="130" y1="72" x2="70" y2="118" marker-end="url(#o1-arrow)"/>
+            <rect class="box box-ok" x="20" y="120" width="100" height="32" rx="3"/><text class="t t-ok" x="70" y="141" text-anchor="middle">DB &#x2713;</text>
+            <line class="ln" x1="180" y1="72" x2="220" y2="103"/>
+            <text class="t-x" x="228" y="116" text-anchor="middle">&#x2715;</text>
+            <rect class="box" x="190" y="120" width="100" height="32" rx="3"/><text class="t t-dim" x="240" y="141" text-anchor="middle">broker</text>
+            <text class="t t-dim" x="232" y="96">crash</text>
+            <rect class="box box-bad" x="30" y="196" width="250" height="44" rx="3"/>
+            <text class="t t-bad" x="155" y="215" text-anchor="middle">order saved</text>
+            <text class="t t-bad" x="155" y="232" text-anchor="middle">nobody hears about it</text>
+
+            <line class="sep" x1="320" y1="10" x2="320" y2="260"/>
+
+            <text class="t t-amber" x="485" y="22" text-anchor="middle">publish, then save</text>
+            <rect class="box" x="435" y="40" width="100" height="32" rx="3"/><text class="t" x="485" y="61" text-anchor="middle">service</text>
+            <line class="ln" x1="510" y1="72" x2="570" y2="118" marker-end="url(#o1-arrow)"/>
+            <rect class="box box-ok" x="520" y="120" width="100" height="32" rx="3"/><text class="t t-ok" x="570" y="141" text-anchor="middle">broker &#x2713;</text>
+            <line class="ln" x1="460" y1="72" x2="420" y2="103"/>
+            <text class="t-x" x="412" y="116" text-anchor="middle">&#x2715;</text>
+            <rect class="box" x="350" y="120" width="100" height="32" rx="3"/><text class="t t-dim" x="400" y="141" text-anchor="middle">DB</text>
+            <text class="t t-dim" x="348" y="96">rollback</text>
+            <rect class="box box-bad" x="360" y="196" width="250" height="44" rx="3"/>
+            <text class="t t-bad" x="485" y="215" text-anchor="middle">event sent for an</text>
+            <text class="t t-bad" x="485" y="232" text-anchor="middle">order that doesn't exist</text>
+          </svg>
+          <figcaption>Whichever order you choose, there's a crash that leaves the two systems disagreeing.</figcaption>
+        </figure>
+
+        <p>The second case is honestly worse. The payment service charges a card for an order that was rolled back, and now you're writing a refund script.</p>
+        <p>&ldquo;But crashes are rare&rdquo;, you might say. Sure, but crashes aren't the only cause. Deployments kill processes. The broker has a bad minute. The publish call times out, and you don't know whether it went through (sound familiar?). At enough traffic, rare things happen every day.</p>
+
+        <h2 id="obvious-fixes">The obvious fixes don't work</h2>
+        <p>Before getting to the real fix, it's worth seeing why the first ideas everyone has don't hold up. I've seen each of these in code reviews.</p>
+        <p><strong>&ldquo;Publish inside the transaction.&rdquo;</strong> Open the DB transaction, save, publish, commit. But if the commit fails after the publish succeeded, you're back to the second failure. And now you're also holding a database transaction open while waiting on a network call to the broker, which is a nice way to run out of connections under load.</p>
+        <p><strong>&ldquo;Retry the publish until it works.&rdquo;</strong> Retries help with a flaky broker, but they can't help if the process itself is gone. The retry loop died with it.</p>
+        <p><strong>&ldquo;Use a distributed transaction (two-phase commit).&rdquo;</strong> In theory, yes. In practice, most modern brokers don't support XA, it couples the availability of your database and your broker, and it's slow. I've never seen a team happy with this choice.</p>
+        <p>The real fix is simpler than all of these: stop doing two writes.</p>
+
+        <h2 id="outbox">The outbox pattern</h2>
+        <p>The idea is almost embarrassingly simple. Instead of publishing the event directly, you <strong>write the event into a table in the same database, in the same transaction as the business change</strong>. That table is the outbox. A separate process reads the outbox and publishes the events to the broker.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 250" role="img" aria-labelledby="o2-title o2-desc">
+            <title id="o2-title">The transactional outbox</title>
+            <desc id="o2-desc">The service writes the order row and an outbox row in one database transaction. A relay reads unpublished outbox rows, publishes them to the broker, and marks them as published. Consumers receive events at least once and deduplicate by event ID.</desc>
+            <defs>
+              <marker id="o2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box box-hi" x="20" y="30" width="104" height="44" rx="3"/><text class="t t-amber" x="72" y="57" text-anchor="middle">service</text>
+            <line class="ln" x1="124" y1="52" x2="198" y2="52" marker-end="url(#o2-arrow)"/>
+            <text class="t t-dim" x="161" y="42" text-anchor="middle">one tx</text>
+
+            <rect class="box" x="200" y="16" width="230" height="110" rx="3"/>
+            <text class="t" x="315" y="38" text-anchor="middle">database</text>
+            <rect class="box box-inner" x="214" y="52" width="96" height="30" rx="2"/><text class="t" x="262" y="72" text-anchor="middle">orders</text>
+            <rect class="box box-inner box-hi" x="320" y="52" width="96" height="30" rx="2"/><text class="t t-amber" x="368" y="72" text-anchor="middle">outbox</text>
+            <text class="t t-dim" x="315" y="110" text-anchor="middle">all or nothing</text>
+
+            <path class="ln" d="M368 126 V170 H302" marker-end="url(#o2-arrow)"/>
+            <text class="t t-dim" x="376" y="152">poll / CDC</text>
+            <rect class="box" x="180" y="150" width="120" height="40" rx="3"/><text class="t" x="240" y="175" text-anchor="middle">relay</text>
+            <line class="ln" x1="180" y1="170" x2="132" y2="170" marker-end="url(#o2-arrow)"/>
+            <rect class="box" x="20" y="150" width="110" height="40" rx="3"/><text class="t" x="75" y="175" text-anchor="middle">broker</text>
+
+            <line class="ln" x1="75" y1="190" x2="75" y2="214" marker-end="url(#o2-arrow)"/>
+            <rect class="box box-ok" x="20" y="214" width="390" height="30" rx="3"/><text class="t t-ok" x="215" y="234" text-anchor="middle">consumers: at least once, dedupe by id</text>
+          </svg>
+          <figcaption>One transaction for the order and its event. Everything after that is just reliable delivery.</figcaption>
+        </figure>
+
+        <p>Now there's only one write that matters, and the database guarantees it: either the order and its event are both committed, or neither is. The relay can crash, the broker can be down for an hour, and nothing is lost. The event is sitting in the outbox, waiting.</p>
+        <p>The table is nothing special:</p>
+        <pre><code>CREATE TABLE outbox (
+  id            UUID        PRIMARY KEY,         <span class="c">-- the event id consumers dedupe on</span>
+  aggregate_id  TEXT        NOT NULL,            <span class="c">-- e.g. the order id, used for ordering</span>
+  event_type    TEXT        NOT NULL,            <span class="c">-- OrderPlaced, OrderCancelled, ...</span>
+  payload       JSONB       NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at  TIMESTAMPTZ                      <span class="c">-- NULL until the relay sends it</span>
+);
+CREATE INDEX outbox_unpublished ON outbox (created_at) WHERE published_at IS NULL;</code></pre>
+        <p>And the business code changes very little:</p>
+        <pre><code>@Transactional
+<span class="k">public void</span> placeOrder(Order order) {
+    orderRepository.save(order);
+    outboxRepository.save(OutboxEvent.of(
+        UUID.randomUUID(), order.id(), <span class="s">"OrderPlaced"</span>, toJson(order)));
+    <span class="c">// no broker call here: commit, and we're done</span>
+}</code></pre>
+        <p>That's the whole pattern on the write side. The service doesn't even know the broker exists anymore, which I think is a nice side effect.</p>
+
+        <h2 id="relay">Getting events out: the relay</h2>
+        <p>Something has to move rows from the outbox to the broker. There are two common ways to do it.</p>
+
+        <h3>Option 1: polling</h3>
+        <p>A background worker runs in a loop: grab a batch of unpublished rows, publish them, mark them as published.</p>
+        <pre><code><span class="c">-- inside a transaction, every few hundred milliseconds</span>
+SELECT id, aggregate_id, event_type, payload
+FROM   outbox
+WHERE  published_at IS NULL
+ORDER  BY created_at
+LIMIT  100
+FOR UPDATE SKIP LOCKED;          <span class="c">-- lets several relay instances share the work</span>
+
+<span class="c">-- publish each row to the broker, then:</span>
+UPDATE outbox SET published_at = now() WHERE id = ANY($1);</code></pre>
+        <p><code>FOR UPDATE SKIP LOCKED</code> is the trick that makes this scale: two relay instances never grab the same rows, and neither waits for the other. Polling is simple, easy to debug, and works with any relational database. The cost is a bit of latency (your polling interval) and some constant load on the database.</p>
+
+        <h3>Option 2: change data capture</h3>
+        <p>Instead of polling, you read the database's own transaction log (the Postgres WAL, the MySQL binlog) with a tool like Debezium, and stream new outbox rows to the broker as they're committed. Latency is lower and there's no polling load, but you're running and operating another piece of infrastructure. On DynamoDB, Streams give you the same thing almost for free.</p>
+        <p>My rule of thumb: start with polling. It's boring and it works. Move to CDC when you have a measured reason, like latency or database load, not because it sounds more modern.</p>
+
+        <h2 id="consumers">The consumer side</h2>
+        <p>Here's the part people miss. Look at the relay again: it publishes, <em>then</em> marks the row as published. If it crashes between those two steps, the next run publishes the same event again.</p>
+        <p>That's not a bug in the pattern. It's the deal you're making: the outbox gives you <strong>at-least-once delivery</strong>, never exactly-once. Nothing is lost, but some things arrive twice. So every consumer has to be idempotent, and this is exactly where the <a href="../idempotency/#end-to-end">consumer dedupe from the idempotency post</a> comes in:</p>
+        <pre><code>BEGIN;
+INSERT INTO processed_events (event_id) VALUES ($1)
+ON CONFLICT DO NOTHING;              <span class="c">-- 0 rows? We've seen this one: commit and ack.</span>
+<span class="c">-- ... apply the effect ...</span>
+COMMIT;</code></pre>
+        <p>That's why the outbox <code>id</code> matters so much. It's created once, when the business change happens, and it travels with the event forever. Every retry, every redelivery carries the same ID, so consumers can recognise it.</p>
+        <blockquote><p>outbox (nothing lost) + idempotent consumers (nothing doubled) = every event handled once</p></blockquote>
+
+        <h2 id="details">The details that bite</h2>
+
+        <h3>1. Ordering</h3>
+        <p>If an order is placed and then cancelled, consumers must see <code>OrderPlaced</code> before <code>OrderCancelled</code>. With several relay instances and a partitioned broker, that's not automatic. Usually you don't need global ordering, only ordering <em>per entity</em>. So use the <code>aggregate_id</code> as the partition key (Kafka) or message group ID (SQS FIFO), and make sure one entity's events aren't published out of order by the relay. Consumers can also protect themselves with a version number on each event and ignore anything older than what they've already applied.</p>
+
+        <h3>2. The outbox grows forever</h3>
+        <p>Every event is a row, so the table only grows. Delete or archive published rows on a schedule, for example everything published more than seven days ago. Keep them long enough to be useful when you're debugging &ldquo;did we ever send this?&rdquo;, then let them go.</p>
+
+        <h3>3. Poison events</h3>
+        <p>Sometimes one event can't be published, maybe the payload is too big for the broker, or the serialization is broken. If your relay processes rows strictly in order and keeps retrying that one, it blocks everything behind it. Track attempts per row, and after a few failures move it aside (an <code>attempts</code> column and a <code>failed_at</code>, or a separate dead-letter table) and alert someone.</p>
+
+        <h3>4. Watch the lag</h3>
+        <p>The outbox moves failures from &ldquo;events silently lost&rdquo; to &ldquo;events delayed&rdquo;. That's a huge improvement, but only if you notice the delay. Alert on the age of the oldest unpublished row. If it's growing, your relay is stuck or the broker is down, and you want to know before customers do.</p>
+
+        <h3>5. Design the event, not just the table</h3>
+        <p>Put enough in the payload for consumers to act without calling you back, and version it (<code>"version": 2</code>), because the event is now a contract with every team that consumes it. Changing it is like changing a public API.</p>
+
+        <h2 id="when-not">When you don't need it</h2>
+        <p>Like any pattern, it's not free: an extra table, a relay to run, and lag to monitor. Skip it when:</p>
+        <ul>
+          <li>Losing the occasional event is genuinely fine, like analytics pings or cache invalidation that will be fixed by the next update anyway.</li>
+          <li>The side effect can be driven from the data itself, for example a job that regularly picks up orders in <code>PLACED</code> state and processes them. That's basically an outbox where the orders table <em>is</em> the outbox.</li>
+          <li>Your datastore can do it for you, like DynamoDB Streams or Postgres logical replication feeding consumers directly.</li>
+        </ul>
+        <p>But if an event triggers money moving, a customer email, or another team's workflow, I'd use an outbox every time.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <div class="callout">
+          <ul>
+            <li>No code path writes to the database and the broker as two separate steps.</li>
+            <li>The business change and its outbox row are written in one transaction.</li>
+            <li>Every event has a unique ID created at write time, and it never changes.</li>
+            <li>The relay can run as several instances safely (<code>SKIP LOCKED</code>, or CDC).</li>
+            <li>Events for the same entity are published in order, partitioned by entity ID.</li>
+            <li>Consumers deduplicate by event ID in the same transaction as the effect.</li>
+            <li>Published rows are cleaned up on a schedule.</li>
+            <li>Poison events are moved aside instead of blocking the queue.</li>
+            <li>There's an alert on the age of the oldest unpublished event.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>The outbox is one of my favourite patterns because it doesn't try to be clever. It doesn't fight the fact that networks fail; it just makes sure that when they do, you've written down what still needs to happen, in the one place that can keep a promise: your database's transaction.</p>
+        <p>If you combine it with idempotent consumers, you get something that's very hard to get any other way: events that are never lost and never applied twice. That's worth one extra table.</p>
+      </div>
+

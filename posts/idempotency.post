@@ -1,0 +1,346 @@
+---
+title: Idempotency: how to make &ldquo;try again&rdquo; safe
+description: Retries are the only honest answer to a timeout, and also how customers get charged twice. A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.
+date: 2026-12-10
+draft: false
+read: 11
+lede: If you work on payments long enough, you stop asking &ldquo;will this request be sent twice?&rdquo; and start asking &ldquo;what happens when it is?&rdquo; This post is my answer to that second question.
+og_description: A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.
+card: Retries are the only honest answer to a timeout, and they are also how customers get charged twice. Here's how to make an API safe to call more than once.
+cta: Building a payments integration, or a system where duplicates are expensive? I help teams design and review this kind of thing.
+subject: Idempotency post
+image_alt: Idempotency: how to make try again safe, by Peter Isaac
+updated: 2026-12-11
+feed_date: Thu, 10 Dec 2026 12:00:00 +0200
+feed_description: If you work on payments long enough, you stop asking "will this request be sent twice?" and start asking "what happens when it is?" A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#what">What idempotent actually means</a></li>
+          <li><a href="#exactly-once">Exactly-once delivery is a myth</a></li>
+          <li><a href="#keys">Idempotency keys</a></li>
+          <li><a href="#details">The details that bite</a></li>
+          <li><a href="#end-to-end">Idempotency is end to end</a></li>
+          <li><a href="#natural">Even better: idempotent by design</a></li>
+          <li><a href="#testing">How I test it</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Let me start with a simple scene. A customer taps <em>Pay</em>. Your service calls the payment processor. Ten seconds pass, and the call times out.</p>
+        <p>So, what happened?</p>
+        <p>Honestly, you don't know. And the important part is that you <em>can't</em> know. Maybe the request never reached the processor. Or maybe the processor charged the card, and only the response got lost on its way back to you. From your side, both look exactly the same: a timeout.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 300" role="img" aria-labelledby="d1-title d1-desc">
+            <title id="d1-title">Two different failures that look the same</title>
+            <desc id="d1-desc">Left: the request is lost before reaching the processor, so no charge happens. Right: the processor charges the card but the response is lost. In both cases your service only sees a timeout.</desc>
+            <defs>
+              <marker id="d1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="155" y="22" text-anchor="middle">world A: request lost</text>
+            <rect class="box" x="20" y="40" width="100" height="32" rx="3"/><text class="t" x="70" y="61" text-anchor="middle">service</text>
+            <rect class="box" x="190" y="40" width="100" height="32" rx="3"/><text class="t" x="240" y="61" text-anchor="middle">processor</text>
+            <line class="life" x1="70" y1="72" x2="70" y2="272"/><line class="life" x1="240" y1="72" x2="240" y2="272"/>
+            <line class="ln" x1="70" y1="112" x2="146" y2="112"/>
+            <text class="t-x" x="155" y="118" text-anchor="middle">&#x2715;</text>
+            <text class="t t-dim" x="105" y="102" text-anchor="middle">charge</text>
+            <text class="t t-dim" x="240" y="170" text-anchor="middle">nothing</text>
+            <text class="t t-dim" x="240" y="186" text-anchor="middle">happens</text>
+            <rect class="box box-hi" x="22" y="226" width="96" height="30" rx="3"/><text class="t t-amber" x="70" y="246" text-anchor="middle">timeout</text>
+
+            <line class="sep" x1="320" y1="10" x2="320" y2="290"/>
+
+            <text class="t t-amber" x="485" y="22" text-anchor="middle">world B: response lost</text>
+            <rect class="box" x="350" y="40" width="100" height="32" rx="3"/><text class="t" x="400" y="61" text-anchor="middle">service</text>
+            <rect class="box" x="520" y="40" width="100" height="32" rx="3"/><text class="t" x="570" y="61" text-anchor="middle">processor</text>
+            <line class="life" x1="400" y1="72" x2="400" y2="272"/><line class="life" x1="570" y1="72" x2="570" y2="272"/>
+            <line class="ln" x1="400" y1="112" x2="566" y2="112" marker-end="url(#d1-arrow)"/>
+            <text class="t t-dim" x="485" y="102" text-anchor="middle">charge</text>
+            <rect class="box box-ok" x="522" y="128" width="96" height="30" rx="3"/><text class="t t-ok" x="570" y="148" text-anchor="middle">charged</text>
+            <line class="ln" x1="570" y1="182" x2="494" y2="182"/>
+            <text class="t-x" x="485" y="188" text-anchor="middle">&#x2715;</text>
+            <text class="t t-dim" x="530" y="200" text-anchor="middle">ok</text>
+            <rect class="box box-hi" x="352" y="226" width="96" height="30" rx="3"/><text class="t t-amber" x="400" y="246" text-anchor="middle">timeout</text>
+          </svg>
+          <figcaption>Two very different realities. Your service sees the same thing in both: a timeout.</figcaption>
+        </figure>
+
+        <p>Now you have to choose, and both choices hurt. If you give up, you might drop a payment that actually went through. If you retry, you might charge the customer twice. In practice we almost always retry, because retrying is the right default. And that's exactly why <strong>idempotency</strong> matters so much. It's the thing that makes the retry safe.</p>
+        <p>I've spent the last few years building payment processor integrations, and idempotency is part of every single one of them. Not as a nice-to-have. It's part of the definition of &ldquo;done&rdquo;. So I want to share how I think about it, and the details that are easy to get wrong.</p>
+
+        <h2 id="what">What idempotent actually means</h2>
+        <p>An operation is idempotent if doing it many times has the same effect as doing it once. In maths you'd write <code>f(f(x)) = f(x)</code>. The classic example is the elevator button: press it five times, you still get one elevator. Adding 10 to a balance is the opposite. Press that five times and you've added 50.</p>
+        <p>For APIs, I like this version: <strong>sending the same request N times leaves the system in the same state as sending it once.</strong> Notice it says <em>state</em>, not <em>response</em>. If you delete an order twice, the first call might return <code>200</code> and the second <code>404</code>. That's fine. The order was deleted exactly once, so the operation is idempotent.</p>
+        <p>HTTP already tells us which methods should behave this way:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Method</th><th scope="col">Idempotent?</th><th scope="col">Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>GET</code></td><td>Yes</td><td>Reads don't change anything.</td></tr>
+              <tr><td><code>PUT</code></td><td>Yes</td><td>&ldquo;Set this to X&rdquo; twice still ends at X.</td></tr>
+              <tr><td><code>DELETE</code></td><td>Yes</td><td>Gone is gone.</td></tr>
+              <tr><td><code>POST</code></td><td>No</td><td>&ldquo;Create a new thing&rdquo; twice gives you two things.</td></tr>
+              <tr><td><code>PATCH</code></td><td>Depends</td><td>&ldquo;Set name&rdquo; is; &ldquo;increment counter&rdquo; isn't.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Here's the annoying part. The operations we care about the most, like <em>create a payment</em>, <em>place an order</em>, or <em>send a transfer</em>, are all <code>POST</code>s. So those are exactly the ones we have to make idempotent ourselves.</p>
+
+        <h2 id="exactly-once">Exactly-once delivery is a myth</h2>
+        <p>A lot of people treat duplicates as a rare edge case. They're not. They come from everywhere:</p>
+        <ul>
+          <li>Clients and SDKs that retry on timeouts and <code>5xx</code> errors.</li>
+          <li>Users who double-click, refresh the page, or go back and submit again.</li>
+          <li>Load balancers and proxies that quietly retry on another host.</li>
+          <li>Queues that deliver <em>at least once</em>. If a consumer crashes before it acknowledges a message, it gets that message again.</li>
+          <li>Your own retry logic, plus the retry logic of every service between you and the user.</li>
+        </ul>
+        <p>Over a network that can fail, you simply can't guarantee a message is delivered exactly once. What you <em>can</em> get is an exactly-once <strong>effect</strong>. This is the one line I'd want you to remember from this whole post:</p>
+        <blockquote><p>at-least-once delivery + idempotent processing = exactly-once effect</p></blockquote>
+        <p>Keep retrying until you're sure the message arrived, and make sure processing it a second time does nothing new. That's the whole trick. The rest of this post is about the second half, because that's where the work is.</p>
+
+        <h2 id="keys">Idempotency keys</h2>
+        <p>The standard way to make a <code>POST</code> idempotent is an <strong>idempotency key</strong>. The <em>client</em> generates a unique ID for one logical operation, and sends it with every attempt of that operation, usually as a header:</p>
+        <pre><code>POST /payments
+Idempotency-Key: 4f9c2b1e-8a7d-4e3f-9b6a-2d1c0e5f7a88
+Content-Type: application/json
+
+{ "amount": 4999, "currency": "EGP", "source": "card_123" }</code></pre>
+        <p>Stripe, Adyen, PayPal, and most serious payment APIs work like this, and there's an IETF draft to standardise the <code>Idempotency-Key</code> header. The server's promise is simple: <em>the first request with a key does the work, and every later request with the same key gets the same result back, without doing the work again.</em></p>
+        <p>To keep that promise, the server needs to remember each key and what happened to it:</p>
+        <pre><code>CREATE TABLE idempotency_keys (
+  client_id      TEXT        NOT NULL,
+  idem_key       TEXT        NOT NULL,
+  request_hash   TEXT        NOT NULL,  <span class="c">-- fingerprint of the request body</span>
+  status         TEXT        NOT NULL,  <span class="c">-- IN_PROGRESS | COMPLETED</span>
+  response_code  INT,
+  response_body  JSONB,
+  locked_until   TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (client_id, idem_key)
+);</code></pre>
+        <p>And every request goes through the same decision tree. I find it much easier to see as a picture:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 430" role="img" aria-labelledby="d2-title d2-desc">
+            <title id="d2-title">How a server handles a request with an idempotency key</title>
+            <desc id="d2-desc">The server tries to claim the key with an atomic insert. If the claim succeeds it does the work, saves the result as completed, and returns it. If the key already exists: a different request body is rejected with 422, a completed key replays the saved response, and a key still in progress returns 409 unless its lease expired, in which case the request takes over.</desc>
+            <defs>
+              <marker id="d2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="30" y="16" width="240" height="40" rx="3"/><text class="t" x="150" y="41" text-anchor="middle">request + Idempotency-Key</text>
+            <line class="ln" x1="150" y1="56" x2="150" y2="88" marker-end="url(#d2-arrow)"/>
+
+            <rect class="box box-hi" x="30" y="90" width="240" height="40" rx="3"/><text class="t t-amber" x="150" y="115" text-anchor="middle">claim key (atomic INSERT)</text>
+            <line class="ln" x1="150" y1="130" x2="150" y2="178" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="160" y="159">claimed</text>
+
+            <rect class="box" x="30" y="180" width="240" height="40" rx="3"/><text class="t" x="150" y="205" text-anchor="middle">do the work</text>
+            <line class="ln" x1="150" y1="220" x2="150" y2="258" marker-end="url(#d2-arrow)"/>
+            <rect class="box" x="30" y="260" width="240" height="40" rx="3"/><text class="t" x="150" y="285" text-anchor="middle">save result, COMPLETED</text>
+            <line class="ln" x1="150" y1="300" x2="150" y2="338" marker-end="url(#d2-arrow)"/>
+            <rect class="box box-ok" x="30" y="340" width="240" height="40" rx="3"/><text class="t t-ok" x="150" y="365" text-anchor="middle">return response</text>
+
+            <line class="ln" x1="270" y1="110" x2="348" y2="110" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="309" y="100" text-anchor="middle">exists</text>
+
+            <rect class="box" x="350" y="90" width="150" height="40" rx="3"/><text class="t" x="425" y="115" text-anchor="middle">same body?</text>
+            <line class="ln" x1="500" y1="110" x2="528" y2="110" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="514" y="100" text-anchor="middle">no</text>
+            <rect class="box box-bad" x="530" y="90" width="100" height="40" rx="3"/><text class="t t-bad" x="580" y="115" text-anchor="middle">422</text>
+
+            <line class="ln" x1="425" y1="130" x2="425" y2="178" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="435" y="159">yes</text>
+            <rect class="box" x="350" y="180" width="150" height="40" rx="3"/><text class="t" x="425" y="205" text-anchor="middle">status?</text>
+
+            <line class="ln" x1="425" y1="220" x2="425" y2="258" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="435" y="254">COMPLETED</text>
+            <rect class="box box-ok" x="350" y="260" width="150" height="40" rx="3"/><text class="t t-ok" x="425" y="285" text-anchor="middle">replay saved</text>
+
+            <line class="ln" x1="500" y1="200" x2="516" y2="200" marker-end="url(#d2-arrow)"/>
+            <rect class="box" x="518" y="180" width="116" height="40" rx="3"/><text class="t" x="576" y="205" text-anchor="middle">IN_PROGRESS</text>
+            <line class="ln" x1="600" y1="220" x2="600" y2="338" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="592" y="290" text-anchor="end">lease</text><text class="t t-dim" x="592" y="305" text-anchor="end">valid</text>
+            <rect class="box box-bad" x="530" y="340" width="100" height="40" rx="3"/><text class="t t-bad" x="580" y="365" text-anchor="middle">409</text>
+            <path class="ln ln-dash" d="M548 220 V234 H290 V200 H272" marker-end="url(#d2-arrow)"/>
+            <text class="t t-dim" x="440" y="410" text-anchor="middle">dashed: lease expired, take over and do the work</text>
+          </svg>
+          <figcaption>The happy path is on the left. Everything on the right exists because of retries.</figcaption>
+        </figure>
+
+        <p>In code it looks something like this. It's simplified, but every line here hides a decision, and we'll go through them next:</p>
+        <figure>
+<pre><code><span class="k">public</span> Response createPayment(String clientId, String key, PaymentRequest req) {
+    String hash = sha256(canonicalJson(req));
+
+    <span class="c">// 1. Claim the key. The primary key does the locking for us.</span>
+    <span class="k">if</span> (!store.insertIfAbsent(clientId, key, hash, IN_PROGRESS, now().plus(LEASE))) {
+        IdempotencyRecord rec = store.get(clientId, key);
+
+        <span class="k">if</span> (!rec.requestHash().equals(hash)) {
+            <span class="k">return</span> Response.status(422, <span class="s">"Idempotency-Key reused with a different request"</span>);
+        }
+        <span class="k">if</span> (rec.status() == COMPLETED) {
+            <span class="k">return</span> rec.storedResponse();          <span class="c">// 2. replay, don't re-execute</span>
+        }
+        <span class="k">if</span> (rec.lockedUntil().isAfter(now())
+                || !store.takeOver(clientId, key, rec.lockedUntil(), now().plus(LEASE))) {
+            <span class="k">return</span> Response.status(409, <span class="s">"A request with this key is in progress"</span>);
+        }
+        <span class="c">// The previous attempt died mid-flight and its lease expired: we take over.</span>
+    }
+
+    Response res;
+    <span class="k">try</span> {
+        res = processor.charge(req, key);          <span class="c">// 3. do the work, passing the key on</span>
+    } <span class="k">catch</span> (TransientException e) {
+        store.release(clientId, key);              <span class="c">// let a retry genuinely retry</span>
+        <span class="k">throw</span> e;
+    }
+
+    store.complete(clientId, key, res);            <span class="c">// 4. remember the outcome</span>
+    <span class="k">return</span> res;
+}</code></pre>
+          <figcaption>A simplified idempotent handler.</figcaption>
+        </figure>
+        <p>Looks easy, right? The interesting part is everything around it.</p>
+
+        <h2 id="details">The details that bite</h2>
+
+        <h3>1. Check-then-insert is a race</h3>
+        <p>This is the most common bug I see. The code does a <code>SELECT</code> for the key, sees nothing, then does an <code>INSERT</code>. Now imagine two retries arriving one millisecond apart. Both see &ldquo;not found&rdquo;, and both charge the card. The claim has to be one atomic operation, and the database should be the referee:</p>
+        <pre><code>INSERT INTO idempotency_keys (client_id, idem_key, request_hash, status, locked_until)
+VALUES ($1, $2, $3, 'IN_PROGRESS', now() + interval '30 seconds')
+ON CONFLICT (client_id, idem_key) DO NOTHING;
+<span class="c">-- 1 row inserted: you own it. 0 rows: someone else got there first.</span></code></pre>
+        <p>In DynamoDB it's a <code>PutItem</code> with the condition <code>attribute_not_exists(pk)</code>. Whatever store you use, the uniqueness constraint is your lock.</p>
+
+        <h3>2. Same key, different request</h3>
+        <p>Clients have bugs too. Say a client reuses a key for a different payment. If you blindly replay the saved response, the client thinks a &euro;500 payment succeeded when you actually processed a &euro;5 one. So store a hash of the request and reject a mismatch (<code>422</code> is a common choice). Hash a canonical form of the body, so harmless differences like field order don't count as a different request.</p>
+
+        <h3>3. The process dies halfway</h3>
+        <p>You claimed the key, called the processor, and then your instance crashed before saving the result. Now the key is stuck in <code>IN_PROGRESS</code>, and you really don't know if the card was charged.</p>
+        <p>Two things save you here. The first is a <strong>lease</strong>: <code>locked_until</code> means an abandoned key isn't locked forever, so a later retry can take it over. The second one is more important: <strong>pass the key downstream</strong>. When the retry takes over and calls the processor again with the same key, the processor's own idempotency turns a possible double charge into a harmless replay. If the system you call isn't idempotent, no amount of care in your own service can fully close this gap. One more tip: make the lease longer than your worst-case downstream timeout, so a slow request that's still alive doesn't get taken over.</p>
+
+        <h3>4. Which outcomes to remember</h3>
+        <p>If you store every response, a request that failed because the database blinked for a second will &ldquo;fail&rdquo; forever, because every retry just replays the error. The rule I follow:</p>
+        <ul>
+          <li><strong>Store deterministic outcomes:</strong> success, validation errors, a declined card. Retrying won't change them, so replaying them is correct.</li>
+          <li><strong>Don't store transient failures:</strong> timeouts, <code>503</code>s, dropped connections. Release the key so the next retry actually runs.</li>
+        </ul>
+        <p>There's one tricky case: a downstream timeout <em>after</em> the side effect might have happened. That one isn't safe to release, and it isn't safe to store. Keep the key in progress and reconcile it: ask the downstream system what happened, using the same key, before you decide anything. Never guess with money.</p>
+
+        <h3>5. One key per operation, not per attempt</h3>
+        <p>The client has a job too. This code looks fine, and it's completely broken:</p>
+        <pre><code><span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt &lt;= 3; attempt++) {
+    String key = UUID.randomUUID().toString();     <span class="c">// BUG: a new key every attempt</span>
+    <span class="k">try</span> { <span class="k">return</span> client.createPayment(req, key); }
+    <span class="k">catch</span> (TimeoutException e) { sleep(backoffWithJitter(attempt)); }
+}</code></pre>
+        <p>A new key on every attempt makes every retry look like a brand-new payment, so you've built a very polite way to charge someone three times. Create the key once, when the user's intent is created, and reuse it on every attempt. Even better, save it in the client's own database next to the order or cart, so it survives an app restart too.</p>
+
+        <h3>6. Scope and lifetime</h3>
+        <p>Scope keys to the caller. That's why the primary key above is <code>(client_id, idem_key)</code>: two merchants who both send <code>order-1</code> must never collide. And keep keys at least as long as anyone might retry. Stripe, for example, keeps them for at least 24 hours. If your keys expire before your longest retry window, a late retry becomes a duplicate.</p>
+
+        <h2 id="end-to-end">Idempotency is end to end</h2>
+        <p>Here's something that took me a while to really appreciate: your API being idempotent is necessary, but it's not enough. Every step that has a side effect needs the same care. This is the picture I keep in my head:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 290" role="img" aria-labelledby="d3-title d3-desc">
+            <title id="d3-title">Idempotency across a whole payment flow</title>
+            <desc id="d3-desc">The client sends a key to your API. Your API passes a derived key to the processor. Your API writes the payment and an outbox event in one database transaction. A publisher sends outbox events to a queue, and the consumer deduplicates by message ID.</desc>
+            <defs>
+              <marker id="d3-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="10" y="30" width="120" height="44" rx="3"/><text class="t" x="70" y="57" text-anchor="middle">client</text>
+            <line class="ln" x1="130" y1="52" x2="248" y2="52" marker-end="url(#d3-arrow)"/>
+            <text class="t t-amber" x="190" y="42" text-anchor="middle">key</text>
+
+            <rect class="box box-hi" x="250" y="30" width="140" height="44" rx="3"/><text class="t t-amber" x="320" y="57" text-anchor="middle">your API</text>
+            <line class="ln" x1="390" y1="52" x2="508" y2="52" marker-end="url(#d3-arrow)"/>
+            <text class="t t-amber" x="450" y="42" text-anchor="middle">key:charge</text>
+
+            <rect class="box" x="510" y="30" width="120" height="44" rx="3"/><text class="t" x="570" y="57" text-anchor="middle">processor</text>
+            <text class="t t-dim" x="570" y="94" text-anchor="middle">dedupes by key</text>
+
+            <line class="ln" x1="320" y1="74" x2="320" y2="128" marker-end="url(#d3-arrow)"/>
+            <text class="t t-dim" x="330" y="106">one transaction</text>
+
+            <rect class="box" x="200" y="130" width="240" height="70" rx="3"/>
+            <text class="t" x="320" y="152" text-anchor="middle">database</text>
+            <rect class="box box-inner" x="214" y="162" width="100" height="26" rx="2"/><text class="t" x="264" y="180" text-anchor="middle">payment</text>
+            <rect class="box box-inner" x="326" y="162" width="100" height="26" rx="2"/><text class="t" x="376" y="180" text-anchor="middle">outbox</text>
+
+            <path class="ln" d="M376 200 V240 H308" marker-end="url(#d3-arrow)"/>
+            <rect class="box" x="186" y="220" width="120" height="40" rx="3"/><text class="t" x="246" y="245" text-anchor="middle">publisher</text>
+            <line class="ln" x1="186" y1="240" x2="148" y2="240" marker-end="url(#d3-arrow)"/>
+            <rect class="box" x="38" y="220" width="108" height="40" rx="3"/><text class="t" x="92" y="245" text-anchor="middle">queue</text>
+            <path class="ln" d="M92 220 V130" marker-end="url(#d3-arrow)"/>
+            <text class="t t-dim" x="100" y="200" text-anchor="start">at least once</text>
+            <rect class="box box-ok" x="22" y="104" width="140" height="24" rx="3"/><text class="t t-ok" x="92" y="121" text-anchor="middle">consumer</text>
+            <text class="t t-dim" x="22" y="96">dedupes by msg id</text>
+          </svg>
+          <figcaption>Every hop that can be retried carries an ID, and every receiver deduplicates.</figcaption>
+        </figure>
+
+        <p><strong>Downstream calls</strong> should carry a key, either the caller's key or one derived from it, like <code>{key}:charge</code> or <code>{key}:capture</code>. That way a retried request becomes a retried downstream call, and the downstream system deduplicates it.</p>
+        <p><strong>Events and emails</strong> are side effects too. If you write to the database and then publish an event, a crash between the two loses the event. A retry of both publishes it twice. The <a href="../outbox-pattern/"><strong>transactional outbox</strong></a> pattern fixes the first problem: write the event into an <code>outbox</code> table in the same transaction as the business change, and let a separate process publish it. That publisher delivers at least once, which brings us to the last piece.</p>
+        <p><strong>Consumers</strong> must deduplicate. Record every message ID you've processed, in the same transaction as the effect:</p>
+        <pre><code>BEGIN;
+INSERT INTO processed_messages (message_id) VALUES ($1)
+ON CONFLICT DO NOTHING;                <span class="c">-- 0 rows? Already handled: commit and ack.</span>
+UPDATE orders SET status = 'PAID' WHERE id = $2;
+COMMIT;</code></pre>
+        <p>Because the dedupe record and the effect commit together, there's no moment where one happened without the other.</p>
+
+        <h2 id="natural">Even better: idempotent by design</h2>
+        <p>Keys are a safety net. My favourite designs barely need one, because the operations are idempotent by nature.</p>
+        <p><strong>Set state, don't apply deltas.</strong> <code>balance = balance - 100</code> charges again on every retry. Recording a transaction with a unique ID and calculating the balance from the ledger doesn't.</p>
+        <p><strong>Use state machines with guarded transitions.</strong> A payment moves from <code>AUTHORIZED</code> to <code>CAPTURED</code> exactly once:</p>
+        <pre><code>UPDATE payments
+SET    status = 'CAPTURED', captured_at = now()
+WHERE  id = $1 AND status = 'AUTHORIZED';
+<span class="c">-- 0 rows updated? If it's already CAPTURED, return success, not an error.</span></code></pre>
+        <p>A retried capture finds the payment already captured and just says &ldquo;done&rdquo;. The condition in the <code>WHERE</code> clause is doing the deduplication for you.</p>
+        <p><strong>Let the client choose the ID.</strong> <code>PUT /orders/{client-generated-id}</code> is idempotent by definition: the second request finds the order already there. It's really an idempotency key that also happens to be the resource's ID.</p>
+        <p><strong>Use conditional writes.</strong> Version numbers or ETags (<code>If-Match</code>) turn &ldquo;update this&rdquo; into &ldquo;update this only if nobody changed it since I read it&rdquo;, which also protects you from lost updates.</p>
+
+        <h2 id="testing">How I test it</h2>
+        <p>Idempotency bugs hide in timing, so happy-path tests won't find them. These are the tests I actually trust:</p>
+        <ul>
+          <li><strong>Replay:</strong> send the same request twice. Expect one charge and identical responses.</li>
+          <li><strong>Race:</strong> fire the same request from 20 threads at once. Expect exactly one side effect. This is the test that catches check-then-insert.</li>
+          <li><strong>Mismatch:</strong> reuse a key with a different body. Expect a rejection.</li>
+          <li><strong>Crash:</strong> inject a failure between &ldquo;call downstream&rdquo; and &ldquo;save result&rdquo;, retry after the lease expires, and check the customer was charged once.</li>
+          <li><strong>Transient failure:</strong> make the downstream return <code>503</code> once and then succeed. Check that the retry really went through.</li>
+        </ul>
+
+        <h2 id="checklist">My checklist</h2>
+        <p>When I review a design or a PR that moves money, this is roughly what I go through:</p>
+        <div class="callout">
+          <ul>
+            <li>Every non-idempotent write endpoint accepts an idempotency key.</li>
+            <li>Keys are claimed with an atomic insert or conditional write, never check-then-insert.</li>
+            <li>Keys are scoped per client and kept longer than the longest retry window.</li>
+            <li>The request is fingerprinted, and a reused key with a different body is rejected.</li>
+            <li>Deterministic outcomes are stored and replayed; transient failures release the key.</li>
+            <li>In-progress keys have a lease, and unclear outcomes are reconciled, not guessed.</li>
+            <li>Keys are passed downstream, and the downstream is idempotent too.</li>
+            <li>Events go through an outbox, and consumers deduplicate by message ID.</li>
+            <li>Clients generate one key per operation and reuse it on every retry.</li>
+            <li>Concurrency and crash tests prove all of the above.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Your requests will be delivered twice. That's not a bug you can fix; it's just how networks work. What you do control is whether the second delivery is a non-event or a support ticket. Design every write so that &ldquo;try again&rdquo; is always safe to say, and a whole class of incidents just stops happening. Your on-call self will thank you.</p>
+        <p>If you have a war story about duplicates, or you handle any of this differently, I'd honestly love to hear it.</p>
+      </div>
+

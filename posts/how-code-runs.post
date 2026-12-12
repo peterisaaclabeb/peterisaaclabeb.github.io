@@ -1,0 +1,212 @@
+---
+title: Compiled, interpreted, JIT: how your code actually runs
+description: "Python is slow" and "Java starts slowly" are both true, and both misleading. What really happens between your source file and the CPU.
+date: 2026-12-11
+draft: true
+read: 11
+cta: Choosing a stack for a new project? I&#x27;m happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#cpu">What the CPU actually understands</a></li>
+          <li><a href="#compile-interpret">Compilers and interpreters</a></li>
+          <li><a href="#vm-jit">Bytecode, virtual machines and the JIT</a></li>
+          <li><a href="#implementations">It's the implementation, not the language</a></li>
+          <li><a href="#python-slow">So is Python slow?</a></li>
+          <li><a href="#startup">Startup time vs top speed</a></li>
+          <li><a href="#deployment">What you actually ship</a></li>
+          <li><a href="#objection">&ldquo;Performance rarely matters&rdquo;</a></li>
+          <li><a href="#checklist">Which matters for your project</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's the same tiny program written twice. It counts up to a hundred million and adds up the remainders. First in Python:</p>
+        <pre><code>total = 0
+<span class="k">for</span> i <span class="k">in</span> range(100_000_000):
+    total += i % 3
+print(total)</code></pre>
+        <p>Then in C:</p>
+        <pre><code><span class="k">#include</span> &lt;stdio.h&gt;
+
+<span class="k">int</span> main(<span class="k">void</span>) {
+    <span class="k">long long</span> total = 0;
+    <span class="k">for</span> (<span class="k">long long</span> i = 0; i &lt; 100000000; i++) {
+        total += i % 3;
+    }
+    printf(<span class="s">"%lld\n"</span>, total);
+    <span class="k">return</span> 0;
+}</code></pre>
+        <p>Both print the same number. On a normal laptop the C version finishes in a blink, and the Python version takes long enough that you notice the wait. For tight number-crunching loops like this one, the standard Python is often tens of times slower than C.</p>
+        <p>So Python is slow and C is fast? Not quite. Put the same Python on a web server that mostly waits for a database, and it keeps up fine. A Java service feels sluggish for its first few seconds, then gets very fast. A Go program starts instantly and ships as one file.</p>
+        <p>None of this is about the language's syntax. It's about what happens between your source file and the CPU, and the honest answer is that &ldquo;compiled&rdquo; and &ldquo;interpreted&rdquo; are properties of a particular <em>implementation</em>, not of a language. Once you see that path, a lot of arguments about &ldquo;slow languages&rdquo;, cold starts and container sizes stop being mysterious.</p>
+
+        <!-- series -->
+
+        <h2 id="cpu">What the CPU actually understands</h2>
+        <p>A CPU doesn't understand Python, Java or C. It understands <strong>machine code</strong>: a long list of very small instructions, encoded as numbers, like &ldquo;load this value from memory&rdquo;, &ldquo;add these two registers&rdquo;, &ldquo;jump back to that instruction if the result isn't zero&rdquo;. A register is just a tiny storage slot inside the CPU itself.</p>
+        <p>Each CPU family has its own instruction set. The x86-64 chip in most desktops and servers and the ARM chip in your phone (and in recent Macs) speak different machine code. A program compiled for one won't run on the other.</p>
+        <p>So every program, in every language, has to end up as machine code somehow. The only question is <em>when</em> that happens and <em>who</em> does it. That's the whole topic of this post.</p>
+
+        <h2 id="compile-interpret">Compilers and interpreters</h2>
+        <p>A <strong>compiler</strong> is a program that translates your whole source code into another form before it runs. When that other form is machine code, and it happens on your build machine before you ship, it's called <strong>ahead-of-time (AOT) compilation</strong>. C, C++, Rust and Go normally work this way. You run the compiler once, you get an executable file, and that file runs directly on the CPU. Nobody needs your source code or the compiler to run it.</p>
+        <p>An <strong>interpreter</strong> is a program that reads your code and carries out what it says, step by step, while it runs. It never produces a machine-code version of <em>your</em> program. The interpreter itself is machine code (usually written in C), and it acts on your behalf: &ldquo;the next step says add two numbers, so let me add two numbers&rdquo;.</p>
+        <p>A useful picture: a compiler is a translator who translates a whole book once, and then anyone can read the translation. An interpreter is a translator who sits next to you and translates each sentence aloud while you listen, every time you read the book.</p>
+        <p>The translated book is faster to read. The live translator is more flexible: no translation step up front. That trade-off shows up again and again below.</p>
+
+        <h2 id="vm-jit">Bytecode, virtual machines and the JIT</h2>
+        <p>In practice, almost nothing is a &ldquo;pure&rdquo; interpreter that re-reads your text line by line. Most languages add a middle step: they first compile your source into <strong>bytecode</strong>, a compact set of simple instructions for a CPU that doesn't physically exist. Then a <strong>virtual machine</strong> (VM), a normal program, runs that bytecode.</p>
+        <p>Java made this famous when it launched in 1995 with the slogan &ldquo;write once, run anywhere&rdquo;. The <code>javac</code> compiler turns your code into bytecode in <code>.class</code> files. The same files run on any machine that has a Java Virtual Machine (JVM) installed, whatever the CPU or operating system. C# does the same thing with .NET's Common Language Runtime. Even CPython, the standard Python, compiles your code to bytecode first (those <code>.pyc</code> files in <code>__pycache__</code>) and then runs it with an interpreter loop.</p>
+        <p>The big difference is what the VM does with that bytecode. A plain interpreter loop, like CPython's, just runs it: fetch the next instruction, work out what it means, do it, repeat. The JVM, .NET and the V8 engine that runs JavaScript in Chrome and Node.js go one step further, with a <strong>JIT</strong> (just-in-time) compiler.</p>
+        <p>A JIT starts out interpreting, but it watches. It counts which functions and loops run often (the &ldquo;hot&rdquo; code). Once something is hot enough, the JIT compiles that piece into real machine code, while the program is running, and from then on the CPU runs it directly. Code that runs once stays interpreted, since compiling it wouldn't pay off.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 410" role="img" aria-labelledby="h1-title h1-desc">
+            <title id="h1-title">Three ways from source code to the CPU</title>
+            <desc id="h1-desc">Left, ahead of time, used by C, C++, Rust and Go: source code goes through a compiler and becomes machine code before the program ships. Middle, bytecode plus JIT, used by Java, C# and JavaScript in V8: source is compiled to bytecode, a virtual machine interprets it, and a JIT compiles hot code into machine code while the program runs. Right, interpreter, used by CPython: source becomes bytecode, and an interpreter loop runs it step by step. All three end at the CPU, which only runs machine code.</desc>
+            <defs>
+              <marker id="h1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="110" y="24" text-anchor="middle">ahead of time</text>
+            <text class="t t-dim" x="110" y="44" text-anchor="middle">C, C++, Rust, Go</text>
+            <rect class="box" x="25" y="60" width="170" height="30" rx="3"/><text class="t" x="110" y="80" text-anchor="middle">source code</text>
+            <line class="ln" x1="110" y1="90" x2="110" y2="106" marker-end="url(#h1-arrow)"/>
+            <rect class="box box-hi" x="25" y="108" width="170" height="30" rx="3"/><text class="t t-amber" x="110" y="128" text-anchor="middle">compiler</text>
+            <line class="ln" x1="110" y1="138" x2="110" y2="154" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="25" y="156" width="170" height="30" rx="3"/><text class="t" x="110" y="176" text-anchor="middle">machine code</text>
+            <text class="t t-dim" x="110" y="214" text-anchor="middle">all done before</text>
+            <text class="t t-dim" x="110" y="230" text-anchor="middle">you ship</text>
+            <line class="ln" x1="110" y1="244" x2="110" y2="358" marker-end="url(#h1-arrow)"/>
+
+            <line class="sep" x1="215" y1="10" x2="215" y2="340"/>
+
+            <text class="t t-amber" x="320" y="24" text-anchor="middle">bytecode + JIT</text>
+            <text class="t t-dim" x="320" y="44" text-anchor="middle">Java, C#, JS (V8)</text>
+            <rect class="box" x="235" y="60" width="170" height="30" rx="3"/><text class="t" x="320" y="80" text-anchor="middle">source code</text>
+            <line class="ln" x1="320" y1="90" x2="320" y2="106" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="235" y="108" width="170" height="30" rx="3"/><text class="t" x="320" y="128" text-anchor="middle">compiler</text>
+            <line class="ln" x1="320" y1="138" x2="320" y2="154" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="235" y="156" width="170" height="30" rx="3"/><text class="t" x="320" y="176" text-anchor="middle">bytecode</text>
+            <line class="ln" x1="320" y1="186" x2="320" y2="202" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="235" y="204" width="170" height="30" rx="3"/><text class="t" x="320" y="224" text-anchor="middle">VM interprets</text>
+            <line class="ln" x1="320" y1="234" x2="320" y2="250" marker-end="url(#h1-arrow)"/>
+            <rect class="box box-hi" x="235" y="252" width="170" height="30" rx="3"/><text class="t t-amber" x="320" y="272" text-anchor="middle">JIT: hot code</text>
+            <line class="ln" x1="320" y1="282" x2="320" y2="298" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="235" y="300" width="170" height="30" rx="3"/><text class="t" x="320" y="320" text-anchor="middle">machine code</text>
+            <line class="ln" x1="320" y1="330" x2="320" y2="358" marker-end="url(#h1-arrow)"/>
+
+            <line class="sep" x1="425" y1="10" x2="425" y2="340"/>
+
+            <text class="t t-amber" x="530" y="24" text-anchor="middle">interpreter</text>
+            <text class="t t-dim" x="530" y="44" text-anchor="middle">CPython</text>
+            <rect class="box" x="445" y="60" width="170" height="30" rx="3"/><text class="t" x="530" y="80" text-anchor="middle">source code</text>
+            <line class="ln" x1="530" y1="90" x2="530" y2="106" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="445" y="108" width="170" height="30" rx="3"/><text class="t" x="530" y="128" text-anchor="middle">bytecode</text>
+            <line class="ln" x1="530" y1="138" x2="530" y2="154" marker-end="url(#h1-arrow)"/>
+            <rect class="box" x="445" y="156" width="170" height="30" rx="3"/><text class="t" x="530" y="176" text-anchor="middle">interpreter loop</text>
+            <text class="t t-dim" x="530" y="214" text-anchor="middle">one step at a</text>
+            <text class="t t-dim" x="530" y="230" text-anchor="middle">time, every time</text>
+            <line class="ln" x1="530" y1="244" x2="530" y2="358" marker-end="url(#h1-arrow)"/>
+
+            <rect class="box box-ok" x="25" y="360" width="590" height="34" rx="3"/>
+            <text class="t t-ok" x="320" y="382" text-anchor="middle">CPU: only ever runs machine code</text>
+          </svg>
+          <figcaption>Every path ends at machine code. What changes is when the translation happens, and how much of it.</figcaption>
+        </figure>
+
+        <p>Here's the interesting part: a JIT can sometimes make better choices than an ahead-of-time compiler, because it sees the program actually running. If a function is always called with the same type of object, the JIT can compile a fast version just for that case, and fall back to slower code if the guess ever turns out wrong. An AOT compiler has to produce code that's correct for every possible input, without seeing any of them.</p>
+        <p>The price is <strong>warm-up</strong>. When a JIT-based program starts, nothing is hot yet, so it runs slowly, interpreted, while also spending CPU time on compiling. It reaches full speed only after the hot paths have been compiled.</p>
+        <p>(Most of these runtimes also include a garbage collector that frees memory for you. That's a big topic of its own: it's <a href="../memory-management/">part 6</a>.)</p>
+
+        <h2 id="implementations">It's the implementation, not the language</h2>
+        <p>Here's the thing people mix up. &ldquo;Python is interpreted&rdquo; really means &ldquo;CPython, the Python most people install, is a bytecode interpreter&rdquo;. The language itself, the syntax and its meaning, doesn't say how it must be run.</p>
+        <p>Many languages have several implementations:</p>
+        <ul>
+          <li><strong>Python:</strong> CPython interprets bytecode. PyPy runs the same Python code with a JIT, and is often much faster on pure-Python loops like the one at the top. CPython itself has started experimenting with a JIT in recent versions, though it's off by default.</li>
+          <li><strong>Java:</strong> normally runs on the JVM with a JIT. GraalVM's native image can compile a Java program ahead of time into a standalone executable, trading some flexibility (reflection needs extra configuration, for example) for a much faster start.</li>
+          <li><strong>C#:</strong> normally JIT-compiled by the .NET runtime, but recent .NET versions offer Native AOT, which produces a native executable for apps that can live within its limits.</li>
+          <li><strong>JavaScript:</strong> V8, the engine in Chrome and Node.js, interprets bytecode first and JIT-compiles hot functions. Other engines make different choices.</li>
+        </ul>
+        <p>So the honest picture isn't two boxes labelled &ldquo;compiled&rdquo; and &ldquo;interpreted&rdquo;. It's a spectrum, from &ldquo;everything translated before shipping&rdquo; to &ldquo;everything translated on the fly, every time&rdquo;, with most popular runtimes somewhere in the middle. When someone says a language is slow, ask: which implementation, doing what kind of work?</p>
+
+        <h2 id="python-slow">So is Python slow?</h2>
+        <p>For the loop at the top of this post, yes, and it's worth understanding why. In C, <code>total += i % 3</code> becomes a handful of machine instructions on plain numbers sitting in registers. In CPython, every single step goes through the interpreter loop: fetch the next bytecode instruction, look at the two objects involved, check their types at run time (Python is dynamically typed, more on that in <a href="../type-systems/">part 4</a>), find the right way to compute <code>%</code> for those types, create a new integer object for the result, and update the reference counts. Multiply that overhead by a hundred million and you feel it.</p>
+        <p>But look at what a typical web service does with its time: wait for the database, wait for another service, wait for the network. That's called being <strong>I/O-bound</strong>: the program is limited by input and output, not by the CPU. If a request spends most of its time waiting on a database query, making the Python part ten times faster barely changes the total.</p>
+        <p>And when Python does need to crunch numbers, the usual trick is to not do the crunching in Python at all. NumPy is the classic example:</p>
+        <pre><code><span class="k">import</span> numpy <span class="k">as</span> np
+
+i = np.arange(100_000_000, dtype=np.int64)
+print(int((i % 3).sum()))</code></pre>
+        <p>Same answer, much faster, because the loop over a hundred million numbers now runs inside NumPy's compiled C code. Python only makes a handful of calls. Python is the steering wheel; the engine is C. (The trade-off: this version builds big arrays in memory, so it buys speed with RAM.)</p>
+        <p>So &ldquo;Python is slow&rdquo; is true for tight loops written in pure Python, and mostly irrelevant for services that wait on I/O or push heavy work into compiled libraries.</p>
+
+        <h2 id="startup">Startup time vs top speed</h2>
+        <p>Speed isn't one number. There are at least two: how fast a program gets going (<strong>startup</strong>), and how fast it runs once it's warmed up (<strong>peak throughput</strong>). The three approaches trade these differently.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 300" role="img" aria-labelledby="h2-title h2-desc">
+            <title id="h2-title">Speed over time for three ways of running code</title>
+            <desc id="h2-desc">A qualitative chart with no real numbers. Ahead-of-time native code starts almost immediately at high speed and stays there. A virtual machine with a JIT starts a little later, runs slowly while interpreting and compiling, then warms up and climbs close to native speed. An interpreter starts quickly but stays at a lower, flat speed.</desc>
+            <defs>
+              <marker id="h2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <line class="ln" x1="70" y1="250" x2="70" y2="34" marker-end="url(#h2-arrow)"/>
+            <line class="ln" x1="70" y1="250" x2="600" y2="250" marker-end="url(#h2-arrow)"/>
+            <text class="t t-dim" x="70" y="22" text-anchor="middle">speed</text>
+            <text class="t t-dim" x="600" y="278" text-anchor="end">time since start</text>
+
+            <path class="ln" d="M78 70 H470"/>
+            <text class="t" x="482" y="74">AOT native</text>
+
+            <path class="ln life" d="M92 195 H470"/>
+            <text class="t t-dim" x="482" y="199">interpreter</text>
+
+            <path class="ln ln-dash" d="M140 228 H200 C250 228 270 112 330 106 H470"/>
+            <text class="t t-amber" x="482" y="110">VM + JIT</text>
+
+            <line class="life" x1="140" y1="250" x2="140" y2="228"/>
+            <text class="t t-dim" x="105" y="270" text-anchor="middle">startup</text>
+            <text class="t t-dim" x="282" y="214">warm-up</text>
+          </svg>
+          <figcaption>A sketch, not a benchmark: no real numbers, just the shapes. Where the lines sit depends on the program.</figcaption>
+        </figure>
+
+        <p>Different kinds of programs live on different parts of that chart.</p>
+        <p>A <strong>command-line tool</strong> that runs for half a second lives almost entirely in the startup zone. A JVM that has to start, load classes and warm up loses to a Go binary that's ready immediately.</p>
+        <p>A <strong>serverless function</strong> (code that a cloud platform starts on demand, runs for one request or a few, and may shut down when idle) has the same problem. When a new instance has to start from scratch, that's a <strong>cold start</strong>, and the user waits for all of it. This is why Java got a reputation for slow serverless cold starts, and why tools like native image and Native AOT exist.</p>
+        <p>A <strong>long-running server</strong> lives on the right side of the chart. It starts once and then runs for days, so a few seconds of warm-up is noise. Here a JIT runtime like the JVM or .NET is in its element, and its peak speed is often close to native code.</p>
+
+        <h2 id="deployment">What you actually ship</h2>
+        <p>The execution model also decides what goes onto the server.</p>
+        <p>A Go program usually compiles into a single self-contained binary: the machine code, the Go runtime and all your dependencies in one file. Deploying it can be as simple as copying that file. A container image for it can be nearly empty apart from the binary itself. The catch is that the binary is built for one operating system and CPU, so you build one per target (Go makes cross-compiling easy, which helps).</p>
+        <p>A Java, C# (without Native AOT), Python or Node.js program needs its runtime installed wherever it runs: a JVM, the .NET runtime, a Python interpreter, Node. In return, the same artifact runs on any CPU that has the runtime, which is the &ldquo;write once, run anywhere&rdquo; promise again. Containers mostly exist to bundle all of that together, which is also why these images tend to be bigger.</p>
+        <p>None of this is a dealbreaker; plenty of services ship a runtime in a container. It's just a cost: bigger images, more to patch, one more version to keep in sync.</p>
+
+        <h2 id="objection">&ldquo;Performance rarely matters&rdquo;</h2>
+        <p>The strongest objection to all of this: most applications are web apps that move data between a user and a database. They're I/O-bound, so the execution model barely matters, and developer speed matters far more than CPU speed.</p>
+        <p>I mostly agree. For a typical CRUD service, picking a language your team knows well will matter more than anything in this post. But there are two places where it stops being true.</p>
+        <p><strong>Cost at scale.</strong> If you run hundreds of instances, a runtime that needs half the CPU or memory for the same traffic is a real line on the cloud bill. Small per-request differences multiply.</p>
+        <p><strong>Latency tails.</strong> Averages hide a lot. The slowest 1% of requests (what people call the p99 latency) is often where warm-up, cold starts and garbage-collection pauses show up. If you scale up for a traffic spike and every new instance starts cold, the users who land on those instances feel it, even if your average looks fine.</p>
+        <p>So my take: don't choose a language for raw speed by default, but know where your program lives on that startup-vs-peak chart, and check that the runtime you picked is comfortable there.</p>
+
+        <h2 id="checklist">Which matters for your project</h2>
+        <div class="callout">
+          <ul>
+            <li><strong>CLI tool:</strong> startup is everything. Native binaries (Go, Rust) shine, and so does a fast-starting interpreter for small scripts. A JVM that needs warm-up is the awkward fit, unless compiled ahead of time.</li>
+            <li><strong>Serverless function:</strong> cold starts hit real users. Prefer fast-starting runtimes or AOT builds, keep the package small, and measure the cold start, not just the warm one.</li>
+            <li><strong>Long-running API:</strong> warm-up barely matters. JIT runtimes (JVM, .NET, Node) are great here. If it's mostly I/O-bound, pick for team skill, libraries and tooling.</li>
+            <li><strong>Data crunching:</strong> keep the hot loops out of pure Python. Use NumPy or similar libraries, or a compiled language for the core, or try PyPy if your libraries support it.</li>
+            <li><strong>Mobile:</strong> startup time and battery matter, and app stores have their own rules. The platform's own toolchains (Swift on iOS, Kotlin on Android) handle most of the compilation story for you.</li>
+            <li><strong>Deployment:</strong> if &ldquo;copy one file&rdquo; is valuable to you (edge devices, simple ops, small images), that's a real point for Go or Rust.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>&ldquo;Compiled vs interpreted&rdquo; sounds like a fact about a language, but it's really a choice about <em>when</em> to do the work of turning your code into machine code: all of it before you ship, some of it while running, or a little bit on every step. Each choice buys something (fast start, peak speed, portability, a simple deploy) and pays for it somewhere else.</p>
+        <p>Once you see it that way, &ldquo;Python is slow&rdquo; and &ldquo;Java starts slowly&rdquo; stop being slogans. They become questions with useful answers: slow at what, and does my program actually do that?</p>
+      </div>
+

@@ -336,3 +336,44 @@
   border-bottom: 1px dashed var(--line-2);
 }
 .post-footer .ai-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- contents sidebar on wide screens ----------
+   The post becomes two columns: the contents list on the left stays in view while you
+   scroll, and the section you're reading is highlighted (blog.js sets aria-current). */
+@media (min-width: 1200px) {
+  .blog-wrap:has(> .toc) {
+    width: min(100% - 2 * var(--gutter), 1060px);
+    display: grid;
+    grid-template-columns: 220px minmax(0, 760px);
+    column-gap: 80px;
+    align-items: start;
+  }
+  .blog-wrap:has(> .toc) > * { grid-column: 2; }
+  .blog-wrap > .toc {
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    position: sticky;
+    top: calc(var(--bar-h) + 1.5rem);
+    max-height: calc(100vh - var(--bar-h) - 3rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    scrollbar-width: thin;
+  }
+  .toc h2 { margin-bottom: var(--s-3); }
+  .toc ol { columns: auto; }
+  .toc a {
+    padding: .4rem 0 .4rem .9rem;
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+    line-height: 1.35;
+    transition: color .15s, border-color .15s;
+  }
+  .toc a:hover { color: var(--text); border-left-color: var(--line-2); }
+  .toc a[aria-current="true"] { color: var(--amber); border-left-color: var(--amber); }
+  .toc a[aria-current="true"]::before { color: var(--amber); }
+}
+@media (min-width: 1200px) and (prefers-reduced-motion: reduce) { .toc a { transition: none; } }

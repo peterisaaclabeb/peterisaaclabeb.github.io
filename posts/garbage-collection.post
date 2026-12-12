@@ -1,0 +1,266 @@
+---
+title: Garbage collection, up close: how it works and what it costs
+description: A garbage collector is a program inside your program, quietly deciding what's still in use. How it works, from the big idea down to the details, and what it really costs your service.
+date: 2026-12-12
+draft: true
+read: 14
+cta: Chasing GC pauses or memory limits in your own service? I&#x27;m happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#garbage">What counts as garbage</a></li>
+          <li><a href="#algorithms">The core algorithms</a></li>
+          <li><a href="#generations">Most objects die young</a></li>
+          <li><a href="#concurrent">Not stopping the world</a></li>
+          <li><a href="#runtimes">How real runtimes do it</a></li>
+          <li><a href="#costs">What it actually costs you</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#too-slow">&ldquo;GC is too slow for real systems&rdquo;</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Imagine a service whose dashboard mostly looks fine. The median request takes 20 ms. But p99 (the time the slowest 1 in 100 requests takes) jumps to 300 ms a few times a minute, with no pattern in the traffic. The database is quiet. No deploys. Then someone puts the garbage collector's metrics on the same graph, and the spikes line up almost exactly with collections.</p>
+        <p>That's usually the moment people realise there's a second program running inside theirs. The garbage collector (GC) shares your CPU and your memory, and decides how to use both without asking you. Most of the time that's a great deal.</p>
+        <p>My take: you need to tune a garbage collector far less often than people think, but you do need to understand what it charges. The bill always arrives as latency, CPU or memory, and to a surprising degree you get to choose which.</p>
+        <p>This is part 7 of a series on programming languages. It goes deeper than <a href="../memory-management/">part 6</a>, which covered the stack and the heap, manual memory, ownership and reference counting, and gave tracing collectors a few paragraphs. Here we open the collector up.</p>
+
+        <!-- series -->
+
+        <h2 id="garbage">What counts as garbage</h2>
+        <p>Here's the first surprise: a garbage collector doesn't look for objects you've stopped <em>using</em>. It can't know what you'll use later. It looks for objects you can no longer <em>reach</em>.</p>
+        <p>Reaching starts from the <strong>roots</strong>: the places the program can read directly, without following any pointer. There are three main kinds:</p>
+        <ul>
+          <li>Local variables on the stack of every thread.</li>
+          <li>Global and static variables.</li>
+          <li>CPU registers: values the running code is holding at this exact moment.</li>
+        </ul>
+        <p>Picture the heap as a graph: objects are the dots, references are the arrows. Any object you can get to by following arrows from a root is <strong>reachable</strong>, so the program might still use it. Anything else is garbage, because no line of code could ever find it again.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 300" role="img" aria-labelledby="g1-title g1-desc">
+            <title id="g1-title">Roots, reachable objects and garbage</title>
+            <desc id="g1-desc">Three roots on the left: a stack variable, a static field and a register. Each points to an object, and some of those point to further objects; all of these are reachable and marked. On the right, an old cart and its cart line, plus a temporary JSON object, are not reachable from any root, so they are garbage, even though the old cart points to a live object.</desc>
+            <defs>
+              <marker id="g1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="85" y="36" text-anchor="middle">roots</text>
+            <text class="t t-ok" x="330" y="36" text-anchor="middle">reachable (marked)</text>
+            <text class="t t-bad" x="560" y="36" text-anchor="middle">garbage</text>
+
+            <rect class="box box-hi" x="20" y="60" width="130" height="34" rx="3"/><text class="t t-amber" x="85" y="82" text-anchor="middle">stack var</text>
+            <rect class="box box-hi" x="20" y="140" width="130" height="34" rx="3"/><text class="t t-amber" x="85" y="162" text-anchor="middle">static field</text>
+            <rect class="box box-hi" x="20" y="220" width="130" height="34" rx="3"/><text class="t t-amber" x="85" y="242" text-anchor="middle">register</text>
+
+            <rect class="box box-ok" x="200" y="60" width="110" height="34" rx="3"/><text class="t t-ok" x="255" y="82" text-anchor="middle">Order</text>
+            <rect class="box box-ok" x="350" y="60" width="110" height="34" rx="3"/><text class="t t-ok" x="405" y="82" text-anchor="middle">Item list</text>
+            <rect class="box box-ok" x="200" y="140" width="110" height="34" rx="3"/><text class="t t-ok" x="255" y="162" text-anchor="middle">Cache</text>
+            <rect class="box box-ok" x="350" y="140" width="110" height="34" rx="3"/><text class="t t-ok" x="405" y="162" text-anchor="middle">Entry</text>
+            <rect class="box box-ok" x="200" y="220" width="110" height="34" rx="3"/><text class="t t-ok" x="255" y="242" text-anchor="middle">Buffer</text>
+
+            <line class="ln" x1="150" y1="77" x2="198" y2="77" marker-end="url(#g1-arrow)"/>
+            <line class="ln" x1="310" y1="77" x2="348" y2="77" marker-end="url(#g1-arrow)"/>
+            <line class="ln" x1="150" y1="157" x2="198" y2="157" marker-end="url(#g1-arrow)"/>
+            <line class="ln" x1="310" y1="157" x2="348" y2="157" marker-end="url(#g1-arrow)"/>
+            <line class="ln" x1="150" y1="237" x2="198" y2="237" marker-end="url(#g1-arrow)"/>
+
+            <line class="sep" x1="480" y1="50" x2="480" y2="260"/>
+
+            <rect class="box box-bad" x="500" y="60" width="120" height="34" rx="3"/><text class="t t-bad" x="560" y="82" text-anchor="middle">old cart</text>
+            <rect class="box box-bad" x="500" y="140" width="120" height="34" rx="3"/><text class="t t-bad" x="560" y="162" text-anchor="middle">cart line</text>
+            <rect class="box box-bad" x="500" y="220" width="120" height="34" rx="3"/><text class="t t-bad" x="560" y="242" text-anchor="middle">temp JSON</text>
+            <line class="ln-dash" x1="560" y1="94" x2="560" y2="138" marker-end="url(#g1-arrow)"/>
+            <line class="ln-dash" x1="500" y1="70" x2="462" y2="70" marker-end="url(#g1-arrow)"/>
+
+            <text class="t t-dim" x="320" y="288" text-anchor="middle">marking starts at the roots; whatever isn't reached is swept</text>
+          </svg>
+          <figcaption>The old cart points at a live list, but that doesn't save it. Only arrows coming <em>from</em> a root count.</figcaption>
+        </figure>
+
+        <p>This is also why a GC can't save you from every leak. A huge map that you'll never read again, but that a static field still points to, is reachable. To the collector, it's alive. (Part 6 has <a href="../memory-management/#gc-leaks">a section on exactly that</a>.)</p>
+        <p>So the deal a garbage collector offers is simple. You never call <code>free</code>. In return, it charges you three things: CPU time to find the garbage, extra memory so it doesn't have to run constantly, and pauses while it works. Everything in the rest of this post is about how collectors keep those three charges small, and which one they let grow when they can't.</p>
+
+        <h2 id="algorithms">The core algorithms</h2>
+        <p><strong>Reference counting</strong>, quickly, since <a href="../memory-management/#refcount">part 6</a> covers it: every object counts the references pointing to it and is freed the moment the count hits zero. It's simple and immediate, but two objects pointing at each other never reach zero, so cycles leak unless something else cleans them up.</p>
+        <p>Every other collector in this post is a <strong>tracing</strong> collector: it starts at the roots and follows the arrows. They differ in what they do with the result.</p>
+
+        <h3>Mark and sweep</h3>
+        <p>The oldest idea, described by John McCarthy for Lisp around 1960. <strong>Mark</strong>: walk the graph from the roots and set a &ldquo;live&rdquo; bit on every object you reach. <strong>Sweep</strong>: walk the whole heap, and every object without the bit goes back on a free list, ready to be reused.</p>
+        <p>Cycles are no problem: if nothing outside a cycle points into it, it's never marked. The weakness is <strong>fragmentation</strong>: free memory ends up scattered in small holes between live objects. You can have 200 MB free in total and no single hole big enough for a 10 MB array, and every allocation has to search for a hole that fits.</p>
+
+        <h3>Mark and compact</h3>
+        <p>Same marking, but instead of leaving holes, the collector slides all live objects together at one end of the heap and updates every reference to point at the new addresses. Now free memory is one big block. Allocation becomes trivial: keep a pointer to the start of the free space and bump it forward by the size of each new object. The price is the moving and pointer-fixing, which is real work.</p>
+
+        <h3>Copying (semi-space)</h3>
+        <p>Split the heap into two halves. Allocate in one half only. When it's full, copy every live object into the other half, packed together, and then treat the whole first half as empty. No sweep, no holes.</p>
+        <p>The interesting part: the work is proportional to the <em>live</em> objects, not the size of the heap. If 95% of the half is garbage, you copy the 5% that survived and the garbage costs nothing. The downside is that half your memory sits empty. That's a bad trade for a whole heap, but a perfect one for a small area where almost everything dies, which brings us to the most important idea in modern collectors.</p>
+
+        <h2 id="generations">Most objects die young</h2>
+        <p>Look at what a typical web request allocates: parsed JSON, a few strings, a list of results, a response object. All of it is garbage a few milliseconds later. Meanwhile, a handful of objects (the connection pool, the config, the caches) live for the whole life of the process.</p>
+        <p>That pattern is so common it has a name: the <strong>weak generational hypothesis</strong>, which just says that most objects die young. Generational collectors are built around it. They split the heap by age:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 240" role="img" aria-labelledby="g2-title g2-desc">
+            <title id="g2-title">A generational heap</title>
+            <desc id="g2-desc">New objects are allocated in the young generation, which is collected often and cheaply because most objects there are already dead. Objects that survive a few collections are promoted to the old generation, which is bigger and collected rarely. Long-lived caches end up in the old generation.</desc>
+            <defs>
+              <marker id="g2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="20" y="90" width="120" height="40" rx="3"/><text class="t" x="80" y="115" text-anchor="middle">new objects</text>
+            <line class="ln" x1="140" y1="110" x2="168" y2="110" marker-end="url(#g2-arrow)"/>
+
+            <rect class="box box-hi" x="170" y="50" width="180" height="120" rx="3"/>
+            <text class="t t-amber" x="260" y="80" text-anchor="middle">young generation</text>
+            <text class="t t-dim" x="260" y="112" text-anchor="middle">collected often</text>
+            <text class="t t-dim" x="260" y="136" text-anchor="middle">mostly dead: cheap</text>
+
+            <text class="t t-amber" x="390" y="32" text-anchor="middle">survivors promoted</text>
+            <line class="ln" x1="350" y1="110" x2="428" y2="110" marker-end="url(#g2-arrow)"/>
+
+            <rect class="box" x="430" y="50" width="190" height="120" rx="3"/>
+            <text class="t" x="525" y="80" text-anchor="middle">old generation</text>
+            <text class="t t-dim" x="525" y="112" text-anchor="middle">collected rarely</text>
+            <text class="t t-dim" x="525" y="136" text-anchor="middle">big, slower to scan</text>
+
+            <line class="ln" x1="260" y1="170" x2="260" y2="196" marker-end="url(#g2-arrow)"/>
+            <text class="t t-ok" x="260" y="218" text-anchor="middle">most objects die here</text>
+            <line class="ln" x1="525" y1="170" x2="525" y2="196" marker-end="url(#g2-arrow)"/>
+            <text class="t t-dim" x="525" y="218" text-anchor="middle">caches live here</text>
+          </svg>
+          <figcaption>Collect the young area often, because it's cheap. Collect the old area rarely, because it's expensive.</figcaption>
+        </figure>
+
+        <p>The <strong>young generation</strong> (sometimes called the nursery) is small and is usually collected by copying the survivors out. Since almost everything in it is dead, a young collection copies a few survivors and frees the rest in one go. These are called minor collections, and they're short.</p>
+        <p>An object that survives a few minor collections is <strong>promoted</strong> to the <strong>old generation</strong>. The old generation is much bigger and is collected far less often, typically with mark-sweep or mark-compact. These major collections cost more, because there's a lot more live data to walk.</p>
+        <p>This has a practical consequence that surprises people: in a generational collector, allocating lots of short-lived objects is <em>cheap</em>. Allocation is a pointer bump, and dead objects are never even looked at. What costs more is data that lives for a while. A big cache gets copied a few times in the young generation, gets promoted, and then sits in the old generation, making every major collection longer.</p>
+        <p>The worst case is the object that lives just long enough. Say you keep each user's session data for 30 seconds. It survives the minor collections, gets promoted, then dies in the old generation, which fills up with garbage that only a major collection can clear.</p>
+        <p>There's one more piece of machinery worth knowing. To collect only the young generation, the collector must know about every old object that points into it, without scanning the whole old generation each time. So the runtime records those pointers as they're created, using a <strong>write barrier</strong>: a few extra instructions the compiler adds to every pointer write. The next section needs it too.</p>
+
+        <h2 id="concurrent">Not stopping the world</h2>
+        <p>The simplest way to collect is <strong>stop-the-world</strong>: pause every application thread, do the whole collection, then let everyone continue. It's easy to get right, because nothing changes while you look. But the pause grows with the amount of live data, and walking gigabytes of objects takes a while.</p>
+        <p>There are three ways to shrink that pause, and the words are easy to mix up:</p>
+        <ul>
+          <li><strong>Parallel</strong>: still stop the world, but use many GC threads so the pause is shorter.</li>
+          <li><strong>Incremental</strong>: split the work into small slices and do one slice at a time, between bits of your program.</li>
+          <li><strong>Concurrent</strong>: run the GC threads <em>at the same time</em> as your program, which keeps going.</li>
+        </ul>
+        <p>Concurrent is the one modern collectors lean on, and it has a hard problem. Your program keeps changing pointers while the GC is marking. Say the GC has already scanned object A and decided it's done with it. Now your code takes a reference to object C out of B, which the GC hasn't scanned yet, and stores it in A. Then it clears B's field. The GC will never look at A again, B no longer leads to C, and C ends up unmarked. The collector frees an object your program is still using. That's not a slowdown, that's corrupted memory.</p>
+        <p>The fix is, again, a write barrier. Every time your code writes a pointer while marking is in progress, the barrier tells the GC about it, so C gets marked after all. The classic way to reason about this is the <strong>tri-color</strong> scheme from Dijkstra and colleagues in the late 1970s: objects are white (not seen yet), grey (seen, but their references not followed yet) or black (done). Marking turns white into grey and grey into black. The one rule the barrier must enforce: a black object must never point to a white one without the GC finding out.</p>
+        <p>None of this is free. The barriers make pointer writes slightly slower all the time. And the GC has to start each cycle early enough to finish before memory runs out, which means keeping spare room. If your code allocates faster than the collector can keep up, runtimes push back: Go makes the allocating goroutines help with marking (it calls this mark assist), and other collectors can fall back to a full stop-the-world collection, which is exactly the pause you were trying to avoid.</p>
+        <p>Moving objects while the program runs is harder still, because your code might read an object at the very moment it's being copied. Collectors that do it, like ZGC and Shenandoah on the JVM, add barriers on pointer <em>reads</em> as well.</p>
+
+        <h2 id="runtimes">How real runtimes do it</h2>
+        <p>Every major runtime mixes the ideas above differently. A rough map (details change between versions, so check the docs for the one you run):</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Runtime</th><th>How it collects</th><th>Knobs worth knowing</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>JVM (HotSpot)</td><td>Generational, with several collectors to choose from. G1 has been the default since Java 9 and aims at a pause-time target. Parallel GC goes for throughput. ZGC and Shenandoah do almost everything concurrently and aim for very short pauses, even on large heaps.</td><td><code>-Xmx</code>, <code>-XX:+UseZGC</code>, <code>-XX:MaxGCPauseMillis</code></td></tr>
+              <tr><td>.NET</td><td>Generational: gen 0, 1 and 2, plus a large object heap for big allocations. Workstation GC suits desktop apps; server GC uses a heap and a GC thread per core for throughput. Background GC collects gen 2 concurrently.</td><td>Server GC and concurrent GC settings in the project file</td></tr>
+              <tr><td>Go</td><td>Concurrent mark and sweep, tri-color. Not generational and doesn't move objects. Leans on escape analysis to keep many short-lived values on the stack.</td><td><code>GOGC</code>, <code>GOMEMLIMIT</code> (Go 1.19+)</td></tr>
+              <tr><td>JavaScript (V8)</td><td>Generational. The young generation is collected by a copying &ldquo;scavenger&rdquo;; the old generation by mark-compact, with much of the marking done concurrently and in parallel.</td><td><code>--max-old-space-size</code> in Node.js</td></tr>
+              <tr><td>CPython</td><td>Reference counting for almost everything, plus a generational cycle collector for the cycles counting can't free.</td><td>The <code>gc</code> module: <code>gc.collect()</code>, <code>gc.disable()</code>, <code>gc.freeze()</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Notice that the JVM makes you choose a collector by goal (pauses or throughput), while Go chose a simpler design and gives you two dials instead. <code>GOGC</code> (default 100) says how much the heap may grow over the live data before the next cycle: at 100, the heap can roughly double. <code>GOMEMLIMIT</code> sets a soft ceiling on total memory, so the GC works harder as you get close to it instead of letting the process grow past your container limit.</p>
+
+        <h2 id="costs">What it actually costs you</h2>
+        <p><strong>Pause time</strong> shows up as latency, and mostly as <em>tail</em> latency. A 50 ms pause doesn't move your average much, but every request in flight during that pause waits, so it lands squarely in your p99. It gets worse with fan-out: if one page calls twenty services, the chance that <em>at least one</em> of them is mid-pause is much higher than for any single service.</p>
+        <p><strong>Throughput</strong> is the share of CPU the collector uses instead of your code. Concurrent collectors lower pauses partly by doing more total work (barriers, extra bookkeeping), so a low-pause collector often costs a bit more CPU overall.</p>
+        <p><strong>Memory overhead</strong> is the headroom. A tracing GC needs free space beyond your live data, or it has to collect constantly. In containers there's a second trap: the heap isn't the whole process. Thread stacks, the runtime itself, and native buffers all count against the container limit. If the total crosses it, the kernel kills the process outright, with no error from your runtime at all. On the JVM, the default maximum heap is typically a quarter of the container's memory unless you set <code>-Xmx</code> or <code>-XX:MaxRAMPercentage</code>.</p>
+        <p>What drives all three? Mostly two numbers. The <strong>allocation rate</strong> (megabytes per second your code allocates) decides how often the collector has to run. The <strong>live set</strong> (how much data is actually reachable) decides how expensive each major collection is. Most GC problems are one of those two being bigger than it needs to be.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 280" role="img" aria-labelledby="g3-title g3-desc">
+            <title id="g3-title">The garbage collection trade-off triangle</title>
+            <desc id="g3-desc">A triangle with low latency at the top, high throughput at the bottom left and small heap at the bottom right. You can usually optimise for two of them, and giving the collector more memory buys you some of the other two.</desc>
+
+            <rect class="box box-hi" x="245" y="20" width="150" height="34" rx="3"/><text class="t t-amber" x="320" y="42" text-anchor="middle">low latency</text>
+            <rect class="box" x="40" y="220" width="160" height="34" rx="3"/><text class="t" x="120" y="242" text-anchor="middle">high throughput</text>
+            <rect class="box" x="440" y="220" width="160" height="34" rx="3"/><text class="t" x="520" y="242" text-anchor="middle">small heap</text>
+
+            <line class="ln" x1="300" y1="54" x2="140" y2="220"/>
+            <line class="ln" x1="340" y1="54" x2="500" y2="220"/>
+            <line class="ln" x1="200" y1="237" x2="440" y2="237"/>
+
+            <text class="t t-amber" x="320" y="150" text-anchor="middle">pick two, mostly</text>
+            <text class="t t-dim" x="320" y="178" text-anchor="middle">more memory buys you</text>
+            <text class="t t-dim" x="320" y="200" text-anchor="middle">some of the other two</text>
+          </svg>
+          <figcaption>Every collector setting is a point inside this triangle. Tuning moves you around it; it doesn't make it smaller.</figcaption>
+        </figure>
+
+        <h3>How to see it</h3>
+        <p>Every runtime will tell you what its collector is doing, and turning that on is cheap:</p>
+        <pre><code><span class="c"># JVM (Java 9+): one log line per collection</span>
+java -Xlog:gc -jar app.jar
+
+<span class="c"># .NET: live GC counters for a running process</span>
+dotnet-counters monitor --process-id 1234 System.Runtime
+
+<span class="c"># Go: a summary line on stderr after every cycle</span>
+GODEBUG=gctrace=1 ./app
+
+<span class="c"># Node.js: a line per collection</span>
+node --trace-gc server.js</code></pre>
+        <p>Look at four things: pause times (the longest and the p99, never the average), the share of time spent in GC, heap size right after each collection (if that floor keeps rising, it's a leak, not a GC problem), and the allocation rate. Then put pauses on the same graph as your request latency. If the spikes don't line up, the GC isn't your problem, and no amount of tuning will help.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <p>The cheapest fix is usually allocating less where it matters. A small Go example: the first version grows its slice step by step, allocating a new, bigger backing array several times along the way. The second allocates once, because the size is known up front.</p>
+        <pre><code><span class="k">type</span> Order <span class="k">struct</span>{ ID <span class="k">string</span> }
+
+<span class="c">// grows as it goes: several allocations and copies</span>
+<span class="k">func</span> idsSlow(orders []Order) []<span class="k">string</span> {
+    <span class="k">var</span> out []<span class="k">string</span>
+    <span class="k">for</span> _, o := <span class="k">range</span> orders {
+        out = append(out, o.ID)
+    }
+    <span class="k">return</span> out
+}
+
+<span class="c">// one allocation of exactly the right size</span>
+<span class="k">func</span> idsFast(orders []Order) []<span class="k">string</span> {
+    out := make([]<span class="k">string</span>, 0, len(orders))
+    <span class="k">for</span> _, o := <span class="k">range</span> orders {
+        out = append(out, o.ID)
+    }
+    <span class="k">return</span> out
+}</code></pre>
+        <p>Do this in the code that runs on every request, not everywhere. The full list, roughly in the order I'd go through it:</p>
+        <div class="callout">
+          <ul>
+            <li>GC logs or metrics are on in production, and pauses are graphed next to request latency. No tuning before that.</li>
+            <li>Hot paths don't allocate needlessly: pre-size collections, avoid copying large buffers, don't build log strings for log levels that are switched off.</li>
+            <li>Every cache and long-lived map has a size limit. A smaller live set makes every major collection cheaper.</li>
+            <li>The heap limit sits well below the container limit, leaving room for everything that isn't heap (<code>-XX:MaxRAMPercentage</code> on the JVM, <code>GOMEMLIMIT</code> in Go).</li>
+            <li>The collector matches the goal: a low-pause collector for latency-sensitive services, a throughput collector for batch jobs.</li>
+            <li>No object pooling &ldquo;for performance&rdquo; without a measurement. Pooled objects live forever, so they get promoted, grow the old generation, and keep pointing at young objects. Pool expensive things (connections, large buffers), not small objects.</li>
+            <li>No manual <code>System.gc()</code> or <code>GC.Collect()</code> calls in a service.</li>
+            <li>One change at a time, measured again under realistic load before the next.</li>
+          </ul>
+        </div>
+
+        <h2 id="too-slow">&ldquo;GC is too slow for real systems&rdquo;</h2>
+        <p>You'll hear this, often from someone burned by a long pause. For most backend services, it isn't true. A request that waits 30 ms on a database query won't notice a collector that takes a few percent of CPU and pauses for a millisecond or two. Huge, high-traffic systems run on the JVM, .NET and Go. And what you get back is real: no use-after-free, no double free, and far fewer of the memory bugs that <a href="../memory-management/#manual">part 6</a> showed are behind so many security problems.</p>
+        <p>Manual memory isn't free either, by the way. <code>malloc</code> and <code>free</code> take time and can fragment the heap, and reference counting can pause too: drop the last reference to a huge tree, and freeing every node in it happens right there, inside your request.</p>
+        <p>But there are places where the objection is right:</p>
+        <ul>
+          <li><strong>Hard real-time systems</strong>, where missing a deadline is a failure, not a slow request: brakes, medical devices, flight control.</li>
+          <li><strong>Tight latency budgets</strong>: a game running at 60 frames per second has about 16 ms per frame, and a pause that eats a few of those is visible. Low-latency trading is similar.</li>
+          <li><strong>Low-level systems</strong> like kernels, database engines and memory allocators, which need exact control over memory layout and timing.</li>
+        </ul>
+        <p>There you have two real options. Use a language without a GC, like Rust or C++, and pay in compiler strictness or your own attention. Or stay in a GC language and make the hot path allocation-free: allocate up front, reuse buffers, and give the collector nothing to do while it matters. Some latency-sensitive JVM systems are written exactly that way, but it's a stricter style of code, so use it only where the numbers demand it.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>A garbage collector is a deal: you stop freeing memory, and it charges you in pauses, CPU and headroom. Modern collectors are very good at keeping that bill small, and the knobs mostly let you move the charge from one column to another.</p>
+        <p>When the bill does get too big, the fix is rarely a clever flag. It's usually allocating less on hot paths, keeping less data alive, and giving the collector enough room. Measure first, and you'll often find the GC was fine all along.</p>
+        <p>Next in the series: <a href="../concurrency-models/">doing many things at once</a>, where many threads share one heap and the question of who touches what gets a lot harder.</p>
+      </div>
+

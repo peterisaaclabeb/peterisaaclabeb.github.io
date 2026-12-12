@@ -8,26 +8,41 @@ Plain HTML, CSS, and JavaScript served by GitHub Pages, with no build step.
 
 ## Blog
 
-Posts live in `blog/<slug>/index.html` and are listed in `blog/index.html`. Shared styles are in `blog.css`,
-copy buttons and email links in `blog.js`, and the light/dark toggle in `theme.js` (used by every page).
+Every post is one source file, `posts/<slug>.post`: a few `key: value` lines at the top (title,
+description, date, draft, read time, closing line), then the post's own content (contents list and
+article). Everything shared (head, header, draft banner, series box, AI note, author box, footer)
+lives once in `templates/post.html`. `scripts/build.py` combines them into `blog/<slug>/index.html`,
+and rebuilds the blog list, `feed.xml` and `sitemap.xml`. Don't edit the generated pages by hand.
+
+Shared styles are in `blog.css`, copy buttons, email links and the contents sidebar in `blog.js`,
+and the light/dark toggle in `theme.js`.
 
 ### Writing a new post
 
 ```powershell
-py scripts/new-post.py outbox-pattern "The outbox pattern, explained" "One sentence that sells the post."
+py scripts/build.py new outbox-pattern "The outbox pattern, explained" "One sentence that sells the post."
 ```
 
-This creates a draft at `blog/<slug>/index.html` from `templates/post.html` (noindex, draft banner and badge)
-and a share image at `assets/og/<slug>.png`. To remake the image after changing the title:
-`py scripts/og-image.py <slug> "<title>" "<subtitle>"`.
+This creates `posts/<slug>.post` (a draft) and a share image at `assets/og/<slug>.png`.
+To remake the image after changing the title: `py scripts/og-image.py <slug> "<title>" "<subtitle>"`.
+In a series post, put `<!-- series -->` where the series box should go; the series list is in `scripts/build.py`.
 
-Preview with `py -m http.server 4173`, then open http://localhost:4173.
+Build and preview:
+
+```powershell
+py scripts/build.py
+py -m http.server 4173 --bind 127.0.0.1
+```
+
+Then open http://localhost:4173/blog/. Drafts are built too, but `blog/.gitignore` keeps their pages
+out of git, so they never go live.
 
 ### Publishing a post
 
-1. Remove the draft banner and `draft` badge, and change the robots meta to `index, follow, max-image-preview:large`.
-2. Set the date and read time, and make sure the contents list matches the `<h2>` ids.
-3. Add the post to the top of the list in `blog/index.html`.
-4. Add an `<item>` to `feed.xml` and update its `lastBuildDate`.
-5. Add the post URL to `sitemap.xml`.
-6. Merge to `master`, then request indexing for the URL in Google Search Console.
+```powershell
+py scripts/build.py publish <slug>
+```
+
+This marks the post as published today and rebuilds everything: the post loses its draft banner and
+noindex, appears in the blog list, feed and sitemap, and links to it from other live posts turn on.
+Commit, push to `master`, then request indexing for the URL in Google Search Console.

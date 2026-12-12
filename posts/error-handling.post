@@ -1,0 +1,291 @@
+---
+title: When things fail: exceptions, error values and Result types
+description: Some languages throw, some return errors, some make you handle them before the code compiles. How each approach shapes the code you write, and the bugs you get.
+date: 2026-12-11
+draft: true
+read: 11
+cta: Deciding how your services should fail? I&rsquo;m happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#visibility">Can you see it fail?</a></li>
+          <li><a href="#exceptions">Exceptions: clean code, hidden exits</a></li>
+          <li><a href="#error-values">Go: errors are just values</a></li>
+          <li><a href="#result-types">Rust: Result, Option and the ? operator</a></li>
+          <li><a href="#same-function">One function, three languages</a></li>
+          <li><a href="#taxonomy">Expected, transient, or a bug?</a></li>
+          <li><a href="#mistakes">Where it goes wrong</a></li>
+          <li><a href="#verbose">&ldquo;Go&rsquo;s error handling is too verbose&rdquo;</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Look at this line and tell me how it can fail:</p>
+        <pre><code>receipt = charge(card, amount)</code></pre>
+        <p>You can't. Maybe the card is declined. Maybe the payment provider times out. Maybe <code>amount</code> is a string someone typed with a comma in it. Maybe <code>card</code> is <code>None</code>. The line looks exactly the same in every case, and nothing on it tells you that any of this can happen.</p>
+        <p>Now look at the same call in Go:</p>
+        <pre><code>receipt, err := Charge(gw, card, amount)
+<span class="k">if</span> err != <span class="k">nil</span> {
+    <span class="k">return</span> <span class="k">nil</span>, fmt.Errorf(<span class="s">"charge order %s: %w"</span>, orderID, err)
+}</code></pre>
+        <p>Four lines instead of one. Uglier, but you can see the failure and what the code does about it.</p>
+        <p>This post is <strong>part 9 of a series on programming languages</strong>. It's about the different ways languages deal with failure, and my argument is that the biggest difference between them isn't syntax or performance. It's <strong>visibility</strong>: when you read a call, can you see that it might fail?</p>
+
+        <!-- series -->
+
+        <h2 id="visibility">Can you see it fail?</h2>
+        <p>Every error-handling style sits somewhere on one line. At one end, failure is invisible at the call site: the error jumps out of the function on its own and lands wherever someone catches it. At the other end, failure is part of the function's return type, and the compiler won't let you use the result until you've dealt with the error case.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 230" role="img" aria-labelledby="e1-title e1-desc">
+            <title id="e1-title">The visibility spectrum of error handling</title>
+            <desc id="e1-desc">Three boxes from left to right. Exceptions, used by Java, C# and Python: failure is hidden at the call site. Error values, used by Go and C: failure is visible but nothing forces you to check it. Result types, used by Rust and Haskell: failure is visible and checked by the compiler. An arrow underneath points right, labelled: can you see it fail at the call site?</desc>
+            <defs>
+              <marker id="e1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="15" y="30" width="190" height="110" rx="3"/>
+            <text class="t" x="110" y="62" text-anchor="middle">exceptions</text>
+            <text class="t t-bad" x="110" y="90" text-anchor="middle">hidden</text>
+            <text class="t t-dim" x="110" y="118" text-anchor="middle">Java, C#, Python</text>
+
+            <rect class="box box-hi" x="225" y="30" width="190" height="110" rx="3"/>
+            <text class="t t-amber" x="320" y="62" text-anchor="middle">error values</text>
+            <text class="t" x="320" y="90" text-anchor="middle">visible</text>
+            <text class="t t-dim" x="320" y="118" text-anchor="middle">Go, C</text>
+
+            <rect class="box box-ok" x="435" y="30" width="190" height="110" rx="3"/>
+            <text class="t t-ok" x="530" y="62" text-anchor="middle">Result types</text>
+            <text class="t t-ok" x="530" y="90" text-anchor="middle">visible + checked</text>
+            <text class="t t-dim" x="530" y="118" text-anchor="middle">Rust, Haskell</text>
+
+            <line class="ln" x1="40" y1="172" x2="600" y2="172" marker-end="url(#e1-arrow)"/>
+            <text class="t t-dim" x="320" y="202" text-anchor="middle">can you see it fail at the call site?</text>
+          </svg>
+          <figcaption>Left to right: more typing, fewer surprises.</figcaption>
+        </figure>
+
+        <p>The oldest approach is C's. A function returns a special value when it fails, often <code>-1</code> or <code>NULL</code>, and puts the reason in a global variable called <code>errno</code>. <code>fopen</code> returns <code>NULL</code> if it can't open the file, and <code>errno</code> tells you why. It's visible, in a way, but nothing forces you to check it, and <code>errno</code> gets overwritten by the next call that fails. Forgetting to check a return code is a classic C bug.</p>
+        <p>The other styles are, each in its own way, answers to these problems. Here's the tour.</p>
+
+        <h2 id="exceptions">Exceptions: clean code, hidden exits</h2>
+        <p>Java, C#, Python, JavaScript, Ruby and C++ all use <strong>exceptions</strong>. When something fails, the function <code>throw</code>s (or <code>raise</code>s) an error object. The language then unwinds the call stack, skipping every line in between, until it finds a <code>catch</code> block that wants it. If nobody catches it, the program (or the request) dies with a stack trace.</p>
+        <p>The appeal is real. The happy path, the code for when everything works, reads cleanly. And an error can't be ignored by forgetting a check: if you do nothing, it keeps travelling up until something notices.</p>
+        <p>The cost is the thing from the opening: every function call is a possible exit, and you can't see which ones. To know what <code>charge()</code> can throw, you read its docs and the code of everything it calls. In practice, people don't, and they find out in production.</p>
+
+        <h3>Java tried to fix that</h3>
+        <p>Java has <strong>checked exceptions</strong>: if a method can throw one, it must say so in its signature, and every caller must either catch it or declare it too. The compiler enforces this.</p>
+        <pre><code><span class="c">// Callers must catch IOException or add "throws IOException" themselves</span>
+String readConfig(Path path) <span class="k">throws</span> IOException {
+    <span class="k">return</span> Files.readString(path);
+}</code></pre>
+        <p>That's visibility, enforced. But it got a mixed reception. Adding a new exception to a low-level method changes the signature of every method above it, so people often wrap everything in a generic exception, or catch and ignore it just to make the compiler happy. Java also has <strong>unchecked</strong> exceptions (subclasses of <code>RuntimeException</code>, like <code>NullPointerException</code>) that need no declaration, and many modern libraries lean on those.</p>
+        <p>C# looked at this and chose not to have checked exceptions at all. Anders Hejlsberg, C#'s lead designer, has said in interviews that his worry was mostly about versioning and scale: in big systems the <code>throws</code> lists grow, change often, and end up being worked around rather than handled. Kotlin later made the same choice.</p>
+        <p>One middle ground worth knowing: Swift uses <code>throw</code>, but every call to a function that can throw must be marked with <code>try</code>. The failure stays out of the return type, but you can see it at the call site.</p>
+
+        <h2 id="error-values">Go: errors are just values</h2>
+        <p>Go (2009) went back to C's idea and fixed its worst parts. A function that can fail returns two things: its result and an <code>error</code>. The error is a normal value, not a special number, and by convention it's always the last return value. If it's <code>nil</code>, things worked.</p>
+        <pre><code>f, err := os.Open(<span class="s">"config.json"</span>)
+<span class="k">if</span> err != <span class="k">nil</span> {
+    <span class="k">return</span> fmt.Errorf(<span class="s">"load config: %w"</span>, err)
+}
+<span class="k">defer</span> f.Close()</code></pre>
+        <p>The <code>%w</code> verb <strong>wraps</strong> the original error: the new error carries a message with context (&ldquo;load config&rdquo;) and keeps the original inside it. Later, <code>errors.Is(err, os.ErrNotExist)</code> can still find the original, however many layers of wrapping are on top. Your final log line reads like a breadcrumb trail: <code>handle order 812: load config: open config.json: no such file or directory</code>.</p>
+        <p>Every failure point is visible, and you decide, line by line, what happens. What Go doesn't do is <em>force</em> you. You can write <code>f, _ := os.Open(...)</code> and throw the error away, and the compiler is fine with it (linters will complain, which is one reason to always run them). So Go is visible but unchecked: in the middle of the diagram.</p>
+        <p>Go also has <code>panic</code>, which stops the normal flow and unwinds the stack, a lot like an exception. The convention is that panics are for bugs and impossible situations, not for things like a missing file or a declined card. That split will matter later.</p>
+
+        <h2 id="result-types">Rust: Result, Option and the ? operator</h2>
+        <p>Rust takes the last step: the error is part of the <strong>type</strong>. A function that can fail returns <code>Result&lt;T, E&gt;</code>, which is either <code>Ok(value)</code> or <code>Err(error)</code>. You can't get the value out without saying what happens in the <code>Err</code> case, and if you ignore a <code>Result</code> entirely, the compiler warns you.</p>
+        <p>That sounds exhausting, so Rust gives you the <code>?</code> operator. Put it after a call, and it means: &ldquo;if this is an error, return it from my function right now; otherwise give me the value.&rdquo; It's the Go <code>if err != nil { return err }</code> block, in one character, and still visible on the line. You'll see it in the full example below.</p>
+        <p>The same idea replaces null. Instead of a value that might secretly be null, Rust has <code>Option&lt;T&gt;</code>: either <code>Some(value)</code> or <code>None</code>. If a function might not find a card, its return type says so, and you have to handle both cases before you touch the card:</p>
+        <pre><code><span class="k">fn</span> main() {
+    <span class="k">let</span> cards: Vec&lt;String&gt; = Vec::new();
+    <span class="k">match</span> cards.first() {
+        Some(card) =&gt; println!(<span class="s">"charging {card}"</span>),
+        None =&gt; println!(<span class="s">"no card on file, ask the customer"</span>),
+    }
+}</code></pre>
+        <p>Tony Hoare, who introduced the null reference in the 1960s, later called it his &ldquo;billion-dollar mistake&rdquo;. <code>Option</code> is the type-system fix: &ldquo;might be missing&rdquo; becomes something the compiler knows, instead of something you remember. (There's more on what compilers can know in <a href="../type-systems/">part 4, on type systems</a>.)</p>
+        <p>None of this is Rust's invention. Haskell has had <code>Maybe</code> and <code>Either</code> for decades, and OCaml and F# have similar types. It's spreading into exception languages too: Java has <code>Optional</code> (since Java 8), C++23 added <code>std::expected</code>, and libraries like neverthrow (TypeScript) and Vavr (Java) bring Result-style types.</p>
+        <p>Rust has panics too, with the same meaning as Go's: <code>.unwrap()</code> on an <code>Err</code> or <code>None</code> panics, and that's you saying &ldquo;if this fails, it's a bug&rdquo;. Errors are for things that can happen. Panics are for things that shouldn't.</p>
+
+        <h2 id="same-function">One function, three languages</h2>
+        <p>Here's the same small function in all three styles: take an amount typed by a user (in cents, to keep it simple), check it, and charge a card through a payment gateway. Same logic, same failures.</p>
+
+        <h3>Python: exceptions</h3>
+        <pre><code><span class="k">class</span> CardDeclined(Exception):
+    <span class="k">pass</span>
+
+<span class="k">def</span> charge(gateway, card, text):
+    cents = int(text)                    <span class="c"># ValueError if it isn't a number</span>
+    <span class="k">if</span> cents &lt;= 0:
+        <span class="k">raise</span> ValueError(f<span class="s">"amount must be positive, got {cents}"</span>)
+    <span class="k">return</span> gateway.charge(card, cents)   <span class="c"># CardDeclined? TimeoutError? Read the docs.</span></code></pre>
+        <p>Shortest by far, and pleasant to read. But only the comments tell you what can go wrong. Delete them and the function looks like it can't fail at all.</p>
+
+        <h3>Go: error values</h3>
+        <pre><code><span class="k">var</span> ErrInvalidAmount = errors.New(<span class="s">"invalid amount"</span>)
+
+<span class="k">type</span> Gateway <span class="k">interface</span> {
+    Charge(card <span class="k">string</span>, cents <span class="k">int64</span>) (<span class="k">string</span>, <span class="k">error</span>)
+}
+
+<span class="k">func</span> Charge(gw Gateway, card, text <span class="k">string</span>) (<span class="k">string</span>, <span class="k">error</span>) {
+    cents, err := strconv.ParseInt(text, 10, 64)
+    <span class="k">if</span> err != <span class="k">nil</span> {
+        <span class="k">return</span> <span class="s">""</span>, fmt.Errorf(<span class="s">"parse amount %q: %w"</span>, text, err)
+    }
+    <span class="k">if</span> cents &lt;= 0 {
+        <span class="k">return</span> <span class="s">""</span>, fmt.Errorf(<span class="s">"amount %d: %w"</span>, cents, ErrInvalidAmount)
+    }
+    id, err := gw.Charge(card, cents)
+    <span class="k">if</span> err != <span class="k">nil</span> {
+        <span class="k">return</span> <span class="s">""</span>, fmt.Errorf(<span class="s">"charge card: %w"</span>, err)
+    }
+    <span class="k">return</span> id, <span class="k">nil</span>
+}</code></pre>
+        <p>Longer, and you can count the failure points: three <code>if err != nil</code> blocks, three ways out. Each one adds context, and a caller can still check <code>errors.Is(err, ErrInvalidAmount)</code> to tell a bad input from a gateway problem.</p>
+
+        <h3>Rust: Result</h3>
+        <pre><code><span class="k">use</span> std::num::ParseIntError;
+
+#[derive(Debug)]
+<span class="k">enum</span> ChargeError {
+    BadAmount(ParseIntError),
+    NotPositive(<span class="k">i64</span>),
+    Declined(String),
+    GatewayDown,
+}
+
+<span class="k">impl</span> From&lt;ParseIntError&gt; <span class="k">for</span> ChargeError {
+    <span class="k">fn</span> from(e: ParseIntError) -&gt; Self {
+        ChargeError::BadAmount(e)
+    }
+}
+
+<span class="k">trait</span> Gateway {
+    <span class="k">fn</span> charge(&amp;self, card: &amp;<span class="k">str</span>, cents: <span class="k">i64</span>) -&gt; Result&lt;String, ChargeError&gt;;
+}
+
+<span class="k">fn</span> charge(gw: &amp;<span class="k">dyn</span> Gateway, card: &amp;<span class="k">str</span>, text: &amp;<span class="k">str</span>) -&gt; Result&lt;String, ChargeError&gt; {
+    <span class="k">let</span> cents: <span class="k">i64</span> = text.parse()?;     <span class="c">// a parse error becomes BadAmount, via From</span>
+    <span class="k">if</span> cents &lt;= 0 {
+        <span class="k">return</span> Err(ChargeError::NotPositive(cents));
+    }
+    gw.charge(card, cents)                  <span class="c">// Ok(id), or Err(Declined / GatewayDown)</span>
+}</code></pre>
+        <p>The function itself is almost as short as Python's, thanks to <code>?</code>. The extra lines are the <code>ChargeError</code> enum, and that's the part I like most: it's a complete, compiler-checked list of every way this function can fail. A caller that <code>match</code>es on it and forgets <code>GatewayDown</code> gets a compile error, not a 3am page.</p>
+        <p>Notice what changes between the three: not the logic, only <em>where the failures are written down</em>. In Python, in comments and docs. In Go, in the code. In Rust, in the type.</p>
+
+        <h2 id="taxonomy">Expected, transient, or a bug?</h2>
+        <p>Whatever your language, the style is the easy part. The decision that actually shapes your system is <em>what kind of failure</em> this is, because each kind needs a different response.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Kind</th><th>Examples</th><th>What to do</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Expected business failure</strong></td><td>card declined, insufficient funds, invalid amount</td><td>Return it to the caller as a normal outcome. Show the user a clear message. Don't retry, don't alert.</td></tr>
+              <tr><td><strong>Transient infrastructure failure</strong></td><td>timeout, connection reset, HTTP 503, database deadlock</td><td>Retry with backoff (wait longer between each try), with the same idempotency key. Give up after a few tries and report it.</td></tr>
+              <tr><td><strong>Bug</strong></td><td>null pointer, index out of range, &ldquo;this can't happen&rdquo; happened</td><td>Don't catch it locally. Fail the request, alert someone, fix the code.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 310" role="img" aria-labelledby="e2-title e2-desc">
+            <title id="e2-title">Deciding how to handle an error</title>
+            <desc id="e2-desc">An error happens. If it is expected, return it to the caller. If not, and it is transient, retry with backoff using the same idempotency key. If it is a bug, fail fast and alert.</desc>
+            <defs>
+              <marker id="e2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box box-hi" x="40" y="16" width="200" height="40" rx="3"/>
+            <text class="t t-amber" x="140" y="41" text-anchor="middle">an error happens</text>
+            <line class="ln" x1="140" y1="56" x2="140" y2="86" marker-end="url(#e2-arrow)"/>
+
+            <rect class="box" x="40" y="88" width="200" height="40" rx="3"/>
+            <text class="t" x="140" y="113" text-anchor="middle">expected?</text>
+            <line class="ln" x1="240" y1="108" x2="358" y2="108" marker-end="url(#e2-arrow)"/>
+            <text class="t t-dim" x="299" y="98" text-anchor="middle">yes</text>
+            <rect class="box box-ok" x="360" y="84" width="260" height="48" rx="3"/>
+            <text class="t t-ok" x="490" y="113" text-anchor="middle">return it to the caller</text>
+
+            <line class="ln" x1="140" y1="128" x2="140" y2="166" marker-end="url(#e2-arrow)"/>
+            <text class="t t-dim" x="152" y="152">no</text>
+
+            <rect class="box" x="40" y="168" width="200" height="40" rx="3"/>
+            <text class="t" x="140" y="193" text-anchor="middle">transient?</text>
+            <line class="ln" x1="240" y1="188" x2="358" y2="188" marker-end="url(#e2-arrow)"/>
+            <text class="t t-dim" x="299" y="178" text-anchor="middle">yes</text>
+            <rect class="box box-hi" x="360" y="160" width="260" height="56" rx="3"/>
+            <text class="t t-amber" x="490" y="184" text-anchor="middle">retry with backoff,</text>
+            <text class="t t-amber" x="490" y="203" text-anchor="middle">same idempotency key</text>
+
+            <line class="ln" x1="140" y1="208" x2="140" y2="246" marker-end="url(#e2-arrow)"/>
+            <text class="t t-dim" x="152" y="232">no</text>
+
+            <rect class="box" x="40" y="248" width="200" height="40" rx="3"/>
+            <text class="t" x="140" y="273" text-anchor="middle">a bug</text>
+            <line class="ln" x1="240" y1="268" x2="358" y2="268" marker-end="url(#e2-arrow)"/>
+            <rect class="box box-bad" x="360" y="244" width="260" height="48" rx="3"/>
+            <text class="t t-bad" x="490" y="273" text-anchor="middle">fail fast and alert</text>
+          </svg>
+          <figcaption>Three kinds of failure, three different responses. Mixing them up is where the trouble starts.</figcaption>
+        </figure>
+
+        <p>A declined card isn't an error in the &ldquo;something broke&rdquo; sense. It's one of the normal answers a payment can have, so it belongs in the return value. Paging an engineer for it would be silly.</p>
+        <p>Transient failures are the tricky ones, especially timeouts. When a charge times out, you don't know if it went through. Retrying is only safe if the provider can recognise the second attempt as the same payment, which is exactly what an idempotency key is for. There's a whole post on that: <a href="../idempotency/">idempotency</a>.</p>
+        <p>Bugs can't be sensibly recovered from, because the code itself is wrong. Stop the request (or let the process crash and restart), log everything, and alert. Erlang's well-known &ldquo;let it crash&rdquo; philosophy is built on this idea. Catching a bug and carrying on is how bad data ends up in your database.</p>
+
+        <h2 id="mistakes">Where it goes wrong</h2>
+        <p>The same mistakes show up in every language. Here they are in Python:</p>
+        <pre><code><span class="k">try</span>:
+    receipt = charge(gateway, card, text)
+<span class="k">except</span> Exception:
+    log.error(<span class="s">"charge failed"</span>)
+    <span class="k">return</span> <span class="k">None</span>    <span class="c"># a bug, a timeout and a declined card now look identical</span></code></pre>
+
+        <h3>1. Swallowing errors</h3>
+        <p>An empty <code>catch</code> block, an <code>except: pass</code>, a Go <code>_</code> where the error should be. The failure still happened; nobody will find out until the numbers don't add up.</p>
+
+        <h3>2. Catching too broadly</h3>
+        <p>The code above catches <code>Exception</code>, so a typo in <code>charge()</code> that raises <code>AttributeError</code> is treated like a failed payment. In Python, a bare <code>except:</code> is even worse: it also catches <code>KeyboardInterrupt</code> and <code>SystemExit</code>. Catch the specific errors you know how to handle, and let the rest go up.</p>
+
+        <h3>3. Logging and rethrowing at every layer</h3>
+        <p>The repository logs it and rethrows. The service logs it and rethrows. The controller logs it and returns a 500. Now one failure is three log entries, and whoever's on call is counting errors that aren't there. Pick one place, usually the top of the request, to log. Everywhere else, add context and pass the error on.</p>
+
+        <h3>4. Losing the original cause</h3>
+        <p>Wrapping an error in your own type is good. Throwing away the original while you do it isn't. <code>raise PaymentFailed("charge failed")</code> inside an <code>except</code> hides the real reason; <code>raise PaymentFailed("charge failed") from e</code> keeps it. Java has a <code>cause</code> argument on its exception constructors for this. In Go, using <code>%v</code> instead of <code>%w</code> keeps the message but breaks <code>errors.Is</code>, because the original error is no longer inside.</p>
+
+        <h2 id="verbose">&ldquo;Go&rsquo;s error handling is too verbose&rdquo;</h2>
+        <p>This is the most common complaint about Go, and it's fair. A function with five calls that can fail has five <code>if err != nil</code> blocks, and a lot of them just add a message and return. The Go team has looked at several proposals to shorten it and, so far, kept it as it is.</p>
+        <p>But look at what those lines actually contain. Each one is a decision: wrap and return, retry, or handle it here. With exceptions, the same decisions exist; they're just not written down, which often means they weren't made. And code is read more than it's written: in a review, the <code>if err != nil</code> is exactly where you want to look.</p>
+        <p>My take: for code that moves money or important data, visible failure paths are worth the extra lines. I'd rather read four lines and know what happens than read one and guess.</p>
+        <p>Where I'd drop the argument: a short script, a data notebook, a build tool. There, the right response to almost any failure is to stop with a stack trace, which exceptions give you for free. Visibility matters most when failures are expected, varied and expensive.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <div class="callout">
+          <ul>
+            <li>For every call that can fail, I can say which of the three kinds its errors are: expected, transient, or bug.</li>
+            <li>Expected failures (declined, not found, invalid input) are part of the return value or a specific error type, not a generic exception.</li>
+            <li>Transient failures are retried with backoff, a limit, and an idempotency key for anything with side effects.</li>
+            <li>Bugs aren't caught locally. They fail the request, get logged once with a stack trace, and alert someone.</li>
+            <li>No empty <code>catch</code> blocks, no <code>except: pass</code>, no ignored <code>err</code>.</li>
+            <li>Every <code>catch</code> names the specific errors it can handle.</li>
+            <li>Wrapped errors keep their cause (<code>from e</code>, a <code>cause</code> argument, <code>%w</code>).</li>
+            <li>Each failure is logged once, at the top of the request, with the context gathered on the way up.</li>
+            <li>Where the language allows it, &ldquo;might be missing&rdquo; is an <code>Option</code> or <code>Optional</code>, not a null.</li>
+            <li>Linters that catch ignored errors are turned on in CI.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Exceptions, error values and Result types are three answers to the same question: where should a failure be written down? In the docs, in the code, or in the type. The further right you go, the more typing you do and the fewer surprises you get.</p>
+        <p>But the language only decides how visible your failures are. Deciding what each failure <em>means</em>, whether to return it, retry it or crash on it, is still your job, in every language. Get that right and any of these styles will serve you well. Get it wrong and none of them will save you.</p>
+      </div>
+

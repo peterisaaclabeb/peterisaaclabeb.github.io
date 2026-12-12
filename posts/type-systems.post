@@ -1,0 +1,254 @@
+---
+title: Type systems: what your compiler knows and when
+description: Static or dynamic, strong or weak, inferred or written out. Type systems decide when you find your bugs: before you ship, or in production.
+date: 2026-12-11
+draft: true
+read: 12
+cta: Choosing a stack for a new project? I'm happy to talk it through.
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#promise">A type is a promise</a></li>
+          <li><a href="#when">Static vs dynamic: when you find out</a></li>
+          <li><a href="#strong-weak">Strong vs weak: a different question</a></li>
+          <li><a href="#inference">Inference and generics: less typing, same safety</a></li>
+          <li><a href="#null">The null problem</a></li>
+          <li><a href="#gradual">Gradual typing: types you add later</a></li>
+          <li><a href="#illegal-states">Make illegal states unrepresentable</a></li>
+          <li><a href="#objection">The honest objection</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Here's a small Python function with a bug in it:</p>
+        <pre><code><span class="k">def</span> receipt_total(order, coupon=<span class="k">None</span>):
+    <span class="k">if</span> coupon:
+        <span class="k">return</span> order.total - coupon.amount
+    <span class="k">return</span> order.totl      <span class="c"># typo</span></code></pre>
+        <p>Python is happy to load this file. Say every test you wrote happens to pass a coupon. The tests are green, the code ships, and the first customer without a coupon gets an <code>AttributeError</code> instead of a receipt.</p>
+        <p>Now write the same thing in TypeScript, Java or Kotlin. The editor underlines <code>totl</code> in red before you've finished the line. Same mistake, same programmer. The only difference is <em>when</em> you found out: a second after typing it, or when a customer hit it.</p>
+        <p>That's what this post is about. People argue about type systems as if one side is &ldquo;safe&rdquo; and the other is &ldquo;fast&rdquo;. I think the more useful question is simpler: <strong>when do you learn about a mistake, and what does it cost you to learn early?</strong> This is part 4 of a series on programming languages.</p>
+
+        <!-- series -->
+
+        <h2 id="promise">A type is a promise</h2>
+        <p>Forget the textbook definitions for a moment. A type is a <strong>promise about what a value can do</strong>. If something is a <code>string</code>, you can ask for its length and join it to another string. If it's an <code>int</code>, you can add to it. If it's an <code>Order</code>, it has a <code>total</code>, and it doesn't have a <code>totl</code>.</p>
+        <p>Every language has types in this sense, even the ones people call &ldquo;untyped&rdquo;. Python knows perfectly well that <code>5</code> is an integer and <code>"5"</code> is a string. The differences between languages are about who checks the promise, when they check it, and what happens when it's broken.</p>
+        <p>That gives two separate questions, and most of the confusion comes from mixing them up:</p>
+        <ul>
+          <li><strong>When</strong> are types checked: before the program runs, or while it runs? That's static vs dynamic.</li>
+          <li><strong>How strict</strong> is the language about mixing types: does it refuse, or does it quietly convert one into the other? That's strong vs weak.</li>
+        </ul>
+
+        <h2 id="when">Static vs dynamic: when you find out</h2>
+        <p>In a <strong>statically typed</strong> language (Java, C#, Go, Rust, TypeScript), the types are checked before the program runs, usually by the compiler. Variables have types, and the compiler won't build a program that breaks them:</p>
+        <pre><code><span class="k">int</span> count = <span class="s">"hello"</span>;   <span class="c">// Java: compile error, incompatible types</span></code></pre>
+        <p>In a <strong>dynamically typed</strong> language (Python, JavaScript, Ruby), the values have types but the variables don't. A variable is just a name, and it can point at anything. The check happens at the last possible moment, when the code actually runs that line:</p>
+        <pre><code>count = <span class="s">"hello"</span>   <span class="c"># fine</span>
+count = 5         <span class="c"># also fine</span>
+count + <span class="s">"!"</span>       <span class="c"># TypeError, but only when this line runs</span></code></pre>
+        <p>Neither is &ldquo;more typed&rdquo;. They check the same promises at different times. And the time matters, because the cost of a bug grows with every step it survives:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 240" role="img" aria-labelledby="t1-title t1-desc">
+            <title id="t1-title">When you find a type error</title>
+            <desc id="t1-desc">Four stages from left to right: editor, compile, tests, production. Static typing catches type errors in the editor and at compile time. Dynamic typing finds them in tests, if a test runs that line, or in production. The cost of fixing a bug grows from left to right.</desc>
+            <defs>
+              <marker id="t1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="20" y="30" width="135" height="40" rx="3"/><text class="t" x="87" y="55" text-anchor="middle">editor</text>
+            <line class="ln" x1="155" y1="50" x2="173" y2="50" marker-end="url(#t1-arrow)"/>
+            <rect class="box" x="175" y="30" width="135" height="40" rx="3"/><text class="t" x="242" y="55" text-anchor="middle">compile</text>
+            <line class="ln" x1="310" y1="50" x2="328" y2="50" marker-end="url(#t1-arrow)"/>
+            <rect class="box" x="330" y="30" width="135" height="40" rx="3"/><text class="t" x="397" y="55" text-anchor="middle">tests</text>
+            <line class="ln" x1="465" y1="50" x2="483" y2="50" marker-end="url(#t1-arrow)"/>
+            <rect class="box" x="485" y="30" width="135" height="40" rx="3"/><text class="t" x="552" y="55" text-anchor="middle">production</text>
+
+            <text class="t t-dim" x="87" y="94" text-anchor="middle">as you type</text>
+            <text class="t t-dim" x="242" y="94" text-anchor="middle">on build</text>
+            <text class="t t-dim" x="397" y="94" text-anchor="middle">if tested</text>
+            <text class="t t-dim" x="552" y="94" text-anchor="middle">users see it</text>
+
+            <rect class="box box-ok" x="20" y="116" width="290" height="38" rx="3"/>
+            <text class="t t-ok" x="165" y="140" text-anchor="middle">static: caught here</text>
+            <rect class="box box-bad" x="330" y="116" width="290" height="38" rx="3"/>
+            <text class="t t-bad" x="475" y="140" text-anchor="middle">dynamic: found here</text>
+
+            <line class="ln" x1="20" y1="188" x2="618" y2="188" marker-end="url(#t1-arrow)"/>
+            <text class="t t-dim" x="20" y="214">cheap</text>
+            <text class="t t-dim" x="320" y="214" text-anchor="middle">cost to fix</text>
+            <text class="t t-dim" x="620" y="214" text-anchor="end">expensive</text>
+          </svg>
+          <figcaption>Same bug, different discovery time. The further right, the more it costs.</figcaption>
+        </figure>
+
+        <p>A typo caught in the editor costs nothing. Caught by a test, a few minutes. Caught in production, a support ticket, a hotfix, and maybe a customer. Static typing moves a whole class of mistakes (wrong field names, wrong argument types, forgotten cases) to the far left of that line.</p>
+        <p>There's a bonus, too: because the editor knows the types, it can autocomplete fields and rename a function across a whole codebase safely. (How the compiler step itself works is <a href="../how-code-runs/">part 5</a>.)</p>
+        <p>The price is flexibility. You have to describe your data before you use it, and some perfectly valid programs are rejected because the compiler can't prove they're fine. That's the real trade: early feedback against freedom.</p>
+
+        <h2 id="strong-weak">Strong vs weak: a different question</h2>
+        <p>The second question is what a language does when you mix types. Try adding a number to a string:</p>
+        <pre><code><span class="c">// JavaScript</span>
+<span class="s">"5"</span> * 2    <span class="c">// 10   (the string is quietly turned into a number)</span>
+<span class="s">"5"</span> + 2    <span class="c">// "52" (now the number is turned into a string)</span>
+
+<span class="c"># Python</span>
+<span class="s">"5"</span> + 2    <span class="c"># TypeError: can only concatenate str (not "int") to str</span></code></pre>
+        <p>JavaScript guesses what you meant and converts silently. Python refuses and makes you say it: <code>int("5") + 2</code>. A language that converts freely is called <strong>weakly typed</strong>. One that refuses is <strong>strongly typed</strong>.</p>
+        <p>Notice that this has nothing to do with <em>when</em> the check happens. Python and JavaScript are both dynamic, but they give opposite answers. So you get two axes, not one:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 330" role="img" aria-labelledby="t2-title t2-desc">
+            <title id="t2-title">Static or dynamic, strong or weak</title>
+            <desc id="t2-desc">A two by two grid. Static and strong: Rust, Haskell, Java, C#. Dynamic and strong: Python, which raises an error for a string plus an integer. Static and weak: C, where assigning 3.9 to an int gives 3. Dynamic and weak: JavaScript, where the string 5 times 2 gives 10.</desc>
+
+            <text class="t t-amber" x="241" y="28" text-anchor="middle">static</text>
+            <text class="t t-dim" x="241" y="50" text-anchor="middle">checked before running</text>
+            <text class="t t-amber" x="495" y="28" text-anchor="middle">dynamic</text>
+            <text class="t t-dim" x="495" y="50" text-anchor="middle">checked while running</text>
+
+            <text class="t t-amber" x="56" y="128" text-anchor="middle">strong</text>
+            <text class="t t-dim" x="56" y="150" text-anchor="middle">refuses</text>
+            <text class="t t-amber" x="56" y="253" text-anchor="middle">weak</text>
+            <text class="t t-dim" x="56" y="275" text-anchor="middle">converts</text>
+
+            <rect class="box box-ok" x="118" y="70" width="246" height="112" rx="3"/>
+            <text class="t t-ok" x="241" y="116" text-anchor="middle">Rust, Haskell</text>
+            <text class="t" x="241" y="146" text-anchor="middle">Java, C#</text>
+
+            <rect class="box" x="372" y="70" width="246" height="112" rx="3"/>
+            <text class="t" x="495" y="116" text-anchor="middle">Python</text>
+            <text class="t t-dim" x="495" y="146" text-anchor="middle">"5" + 2 raises</text>
+
+            <rect class="box" x="118" y="194" width="246" height="112" rx="3"/>
+            <text class="t" x="241" y="240" text-anchor="middle">C</text>
+            <text class="t t-dim" x="241" y="270" text-anchor="middle">int x = 3.9; gives 3</text>
+
+            <rect class="box box-bad" x="372" y="194" width="246" height="112" rx="3"/>
+            <text class="t t-bad" x="495" y="240" text-anchor="middle">JavaScript</text>
+            <text class="t t-dim" x="495" y="270" text-anchor="middle">"5" * 2 gives 10</text>
+          </svg>
+          <figcaption>Two separate questions. &ldquo;Strong&rdquo; is a spectrum, so read the positions as rough.</figcaption>
+        </figure>
+
+        <p>C is the interesting corner, and the one people get wrong. It's static: the compiler checks types before the program runs. But it's usually called weakly typed, because it trusts you more than it checks you. It converts between number types freely (<code>int x = 3.9;</code> compiles, often with no more than a warning, and <code>x</code> is 3). It treats characters as small integers. And with a cast you can tell it to read any piece of memory as any type you like, with no check at runtime. The compiler knows the types; it just lets you override them very easily.</p>
+        <p>One honest caveat: there's no official definition of &ldquo;strong&rdquo;, and it really is a spectrum. Java is strongly typed, yet <code>"a" + 1</code> gives <code>"a1"</code>, because Java deliberately converts to a string there. Rust is stricter still: it won't even add an <code>i32</code> to an <code>i64</code> without an explicit conversion. When someone says a language is &ldquo;strongly typed&rdquo;, ask what they mean.</p>
+
+        <h2 id="inference">Inference and generics: less typing, same safety</h2>
+        <p>The old complaint about static typing was the noise. Older Java was famous for lines like this:</p>
+        <pre><code>Map&lt;String, List&lt;Order&gt;&gt; ordersByCustomer = <span class="k">new</span> HashMap&lt;String, List&lt;Order&gt;&gt;();</code></pre>
+        <p>You said the type twice, and you didn't learn anything from either. <strong>Type inference</strong> fixes this: the compiler works out the type from the value, so you don't have to write it. The checking stays exactly the same.</p>
+        <pre><code><span class="c">// Java 10+ and C#</span>
+<span class="k">var</span> names = <span class="k">new</span> ArrayList&lt;String&gt;();
+names.add(42);              <span class="c">// still a compile error: it's a list of strings</span>
+
+<span class="c">// TypeScript</span>
+<span class="k">let</span> count = 0;             <span class="c">// inferred as number</span>
+count = <span class="s">"zero"</span>;          <span class="c">// error: Type 'string' is not assignable to type 'number'</span></code></pre>
+        <p>Rust does the same with <code>let</code>. The result reads almost like a dynamic language, with every check still in place.</p>
+        <p>The other thing that makes static types pleasant is <strong>generics</strong>: writing code once that works for many types, without throwing the type information away.</p>
+        <pre><code><span class="k">function</span> first&lt;T&gt;(items: T[]): T | <span class="k">undefined</span> {
+  <span class="k">return</span> items[0];
+}
+
+<span class="k">const</span> n = first([1, 2, 3]);      <span class="c">// number | undefined</span>
+<span class="k">const</span> s = first([<span class="s">"a"</span>, <span class="s">"b"</span>]);   <span class="c">// string | undefined</span></code></pre>
+        <p><code>T</code> is a placeholder for &ldquo;whatever type you pass in&rdquo;. Without generics you'd either write <code>first</code> once per type, or type it as <code>any</code> and lose the checking for everything that comes out of it.</p>
+        <p>Inference and generics are a big part of why the industry drifted towards static typing over the last fifteen years. The cost of static types used to be ceremony. Good inference removed most of the ceremony and kept the early feedback.</p>
+
+        <h2 id="null">The null problem</h2>
+        <p>The single most common way a type promise gets broken is <code>null</code>. In older Java or C#, a variable of type <code>String</code> might hold a string, or it might hold nothing at all. The type says &ldquo;you can call <code>.length()</code> on this&rdquo;, and then at runtime you get a <code>NullPointerException</code>. The promise had a hole in it.</p>
+        <p>Tony Hoare, who added null references to ALGOL W in 1965, later called it his &ldquo;billion-dollar mistake&rdquo;. Modern type systems close the hole by making &ldquo;might be missing&rdquo; part of the type:</p>
+        <pre><code><span class="k">fun</span> greet(nick: String?) {
+    println(nick.length)          <span class="c">// compile error: nick might be null</span>
+    println(nick?.length ?: 0)    <span class="c">// fine: 0 when nick is null</span>
+}</code></pre>
+        <p>In Kotlin, <code>String</code> can never be null and <code>String?</code> can. The compiler makes you handle the missing case before you use the value. The same idea shows up across languages:</p>
+        <ul>
+          <li><strong>C#</strong> has nullable reference types: turn them on and <code>string?</code> means &ldquo;may be null&rdquo;, with compiler warnings when you forget to check.</li>
+          <li><strong>TypeScript</strong> with <code>strictNullChecks</code> treats <code>null</code> and <code>undefined</code> as separate types, so <code>string</code> no longer quietly includes them.</li>
+          <li><strong>Rust</strong> has no null at all. A value that might be missing is an <code>Option&lt;T&gt;</code>, either <code>Some(value)</code> or <code>None</code>, and you can't get at the value without dealing with both.</li>
+        </ul>
+        <p>This is the same move as before: a crash that used to happen in production becomes an error in your editor. Missing values are one kind of failure; how languages handle the rest is <a href="../error-handling/">part 9, on error handling</a>.</p>
+
+        <h2 id="gradual">Gradual typing: types you add later</h2>
+        <p>What if you already have a big JavaScript or Python codebase? Rewriting it is out of the question. <strong>Gradual typing</strong> is the answer: you add types to an existing dynamic language one file, or one function, at a time.</p>
+        <p>TypeScript (2012) does this for JavaScript. Python type hints (2015) do it for Python:</p>
+        <pre><code><span class="k">def</span> charge(amount_cents: int) -&gt; str:
+    <span class="k">return</span> f<span class="s">"charged {amount_cents}"</span>
+
+charge(<span class="s">"100"</span>)   <span class="c"># runs fine; mypy reports an incompatible type</span></code></pre>
+        <p>The surprise for many people: Python ignores those hints when the code runs. They're checked by a separate tool, like mypy or Pyright, usually in your editor and in CI. TypeScript is similar: the types are checked when you compile, then erased, and what runs is plain JavaScript.</p>
+        <p>That has a sharp consequence. Types protect you inside your own code, but nothing checks the data coming <em>in</em>. If an API response is typed as <code>Order</code> but the server sends something else, TypeScript won't notice, because at runtime there are no types left to check. Your types are only as true as the edges of your system. I'll come back to that in the checklist.</p>
+        <p>There's also an escape hatch: <code>any</code> in TypeScript. Anything typed <code>any</code> isn't checked, and it spreads, because whatever you get out of an <code>any</code> is also <code>any</code>.</p>
+
+        <h2 id="illegal-states">Make illegal states unrepresentable</h2>
+        <p>So far, types have caught typos and nulls. The bigger win comes when you use types to describe your <em>domain</em>. There's a well-known phrase for this, usually credited to Yaron Minsky: <strong>make illegal states unrepresentable</strong>. Design your types so that a value that makes no sense can't be built at all.</p>
+        <p>Payments code is a perfect example. Here's a payment modelled the way I often see it:</p>
+        <pre><code><span class="k">type</span> Payment = {
+  status: string;          <span class="c">// "pending", "captured", "failed"... or "Captured"?</span>
+  isRefunded: boolean;
+  capturedAt?: Date;
+  failureReason?: string;
+};</code></pre>
+        <p>Count the nonsense this allows: a <code>"failed"</code> payment that is also refunded, a <code>"captured"</code> payment with no capture time, a status of <code>"captred"</code>. Every reader of a <code>Payment</code> has to defend against all of these, and sooner or later one forgets.</p>
+        <p>Now the same thing as a union, where each state carries exactly the data it needs:</p>
+        <pre><code><span class="k">type</span> Payment =
+  | { status: <span class="s">"pending"</span> }
+  | { status: <span class="s">"captured"</span>; capturedAt: Date }
+  | { status: <span class="s">"failed"</span>; reason: string }
+  | { status: <span class="s">"refunded"</span>; capturedAt: Date; refundedAt: Date };
+
+<span class="k">function</span> describe(p: Payment): string {
+  <span class="k">switch</span> (p.status) {
+    <span class="k">case</span> <span class="s">"pending"</span>:  <span class="k">return</span> <span class="s">"waiting"</span>;
+    <span class="k">case</span> <span class="s">"captured"</span>: <span class="k">return</span> <span class="s">`captured at ${p.capturedAt.toISOString()}`</span>;
+    <span class="k">case</span> <span class="s">"failed"</span>:   <span class="k">return</span> <span class="s">`failed: ${p.reason}`</span>;
+    <span class="k">case</span> <span class="s">"refunded"</span>: <span class="k">return</span> <span class="s">`refunded at ${p.refundedAt.toISOString()}`</span>;
+  }
+}</code></pre>
+        <p>A failed payment can't have a refund date, because that field doesn't exist on the failed shape. A typo in the status is a compile error. And inside each <code>case</code>, the compiler knows exactly which fields are there.</p>
+        <p>The best part comes later. When someone adds a <code>"disputed"</code> status, every <code>switch</code> that doesn't handle it stops compiling, so the compiler hands you a list of every place that needs a decision. With strings and booleans, you'd find those places one production incident at a time.</p>
+        <p>Rust enums, Kotlin sealed classes and Swift enums do the same job. My take: if you only take one idea from this post, take this one. It's where types stop being a spell-checker and start being a design tool.</p>
+
+        <h2 id="objection">The honest objection</h2>
+        <p>None of this is free, and the people who prefer dynamic languages aren't wrong about the costs.</p>
+        <p><strong>Types slow you down when you don't know what you're building yet.</strong> If the shape of your data changes every hour, writing it down every hour is friction. In a notebook, exploring a dataset, you want to poke at things, not declare them.</p>
+        <p><strong>Types can't catch logic bugs.</strong> A function that charges 100 times too much, because someone mixed up cents and dollars, type-checks perfectly if both are plain numbers. Types prove that certain mistakes are absent. They don't prove the program is right. You still need tests.</p>
+        <p><strong>Types can become their own puzzle.</strong> Some type systems let you write types so clever nobody on the team can read them.</p>
+        <p>So when is dynamic typing the right call? Short scripts. Glue code that will be read twice and thrown away. Data exploration. A prototype whose only job is to answer &ldquo;is this idea any good?&rdquo;. Small programs where one person holds the whole thing in their head. In all of these, the feedback you'd gain is small and the flexibility you'd lose is large.</p>
+        <p>The equation flips as code gets bigger, lives longer and has more people touching it. That's why TypeScript, Kotlin and Python type hints took off: static checking without the old ceremony, and in the gradual cases, the freedom to add it as the project grows. (More on choosing in <a href="../choosing-a-language/">part 10</a>.)</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <p>If you're using a static or gradual type system, these are the habits that get the most out of it:</p>
+        <div class="callout">
+          <ul>
+            <li>Turn on the strict modes: <code>"strict": true</code> in TypeScript, nullable reference types in C#, <code>mypy --strict</code> (or as close as you can get) in Python.</li>
+            <li>Run the type checker in CI, not just in your editor. Hints nobody checks drift out of date.</li>
+            <li>Treat <code>any</code>, <code>object</code> and unchecked casts as debts. Use <code>unknown</code> and narrow it instead.</li>
+            <li>Model states as unions or enums, not as strings plus booleans.</li>
+            <li>Let the compiler check exhaustiveness: every <code>switch</code> over a state should break when a new state is added.</li>
+            <li>Give different things different types: <code>OrderId</code> and <code>CustomerId</code>, cents and dollars.</li>
+            <li>Parse, don't validate, at the edges of your system (below).</li>
+          </ul>
+        </div>
+        <p>That last one is from Alexis King's essay of the same name, and it's the fix for the gradual-typing gap above. Don't check incoming data and then carry on with the same loose value. Turn it into a precise type once, at the boundary, and let the rest of the code trust it:</p>
+        <pre><code><span class="k">type</span> Cents = number &amp; { <span class="k">readonly</span> __brand: <span class="s">"Cents"</span> };
+
+<span class="k">function</span> parseCents(input: unknown): Cents {
+  <span class="k">if</span> (<span class="k">typeof</span> input !== <span class="s">"number"</span> || !Number.isInteger(input) || input &lt; 0) {
+    <span class="k">throw new</span> Error(<span class="s">`invalid amount: ${String(input)}`</span>);
+  }
+  <span class="k">return</span> input <span class="k">as</span> Cents;
+}</code></pre>
+        <p>A function that takes <code>Cents</code> can now only be called with a value that went through <code>parseCents</code>. The check happens once, at the edge, instead of being repeated (or forgotten) everywhere. Libraries like Zod for TypeScript and Pydantic for Python do this for whole request bodies.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Every program has types. The only question is who checks them and when: you, in your head, while reading the code; a test, if someone wrote one; a customer, at the worst possible moment; or the compiler, a second after you typed the mistake.</p>
+        <p>A good type system doesn't make you a better programmer. It makes you find out sooner. And once you start using it to describe what your data is allowed to be, not just what shape it has, it starts catching the bugs that matter.</p>
+      </div>
+
