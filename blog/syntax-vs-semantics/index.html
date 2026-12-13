@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Syntax is the easy part | Peter Isaac</title>
-  <meta name="description" content="Braces or indentation, semicolons or not: we argue about syntax because it&#x27;s visible. The bugs live in semantics, in what the code actually means.">
+  <meta name="description" content="We pick languages by how familiar the code looks. But a familiar look can hide a different meaning, and that&#x27;s where the bugs live.">
   <meta name="author" content="Peter Isaac">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="color-scheme" content="dark light">
@@ -17,7 +17,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Peter Isaac">
   <meta property="og:title" content="Syntax is the easy part">
-  <meta property="og:description" content="Braces or indentation, semicolons or not: we argue about syntax because it&#x27;s visible. The bugs live in semantics, in what the code actually means.">
+  <meta property="og:description" content="We pick languages by how familiar the code looks. But a familiar look can hide a different meaning, and that&#x27;s where the bugs live.">
   <meta property="og:url" content="https://peterisaac.dev/blog/syntax-vs-semantics/">
   <meta property="og:image" content="https://peterisaac.dev/assets/og/syntax-vs-semantics.png">
   <meta property="og:image:width" content="1200">
@@ -41,7 +41,7 @@
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     "headline": "Syntax is the easy part",
-    "description": "Braces or indentation, semicolons or not: we argue about syntax because it's visible. The bugs live in semantics, in what the code actually means.",
+    "description": "We pick languages by how familiar the code looks. But a familiar look can hide a different meaning, and that's where the bugs live.",
     "datePublished": "2026-12-13",
     "author": { "@type": "Person", "name": "Peter Isaac", "url": "https://peterisaac.dev/" },
     "mainEntityOfPage": "https://peterisaac.dev/blog/syntax-vs-semantics/",
@@ -75,7 +75,7 @@
 
       <header class="post-header">
         <h1>Syntax is the easy part</h1>
-        <p class="lede">Braces or indentation, semicolons or not: we argue about syntax because it&#x27;s visible. The bugs live in semantics, in what the code actually means.</p>
+        <p class="lede">We pick languages by how familiar the code looks. But a familiar look can hide a different meaning, and that&#x27;s where the bugs live.</p>
         <p class="post-meta">
           <span>Peter Isaac</span>
           <time datetime="2026-12-13">Dec 13, 2026</time>
@@ -104,7 +104,7 @@
         <p>The page parses it and reads the ID:</p>
         <pre><code>JSON.parse(body).id   <span class="c">// 1234567890123456800</span></code></pre>
         <p>The last three digits changed. There's no error and no warning, and both sides did exactly what their language says. Java's <code>long</code> holds that number fine. JavaScript stores every everyday number as a 64-bit float, which can only hold whole numbers exactly up to 2<sup>53</sup>, so it rounded the ID to the nearest one it could store. Now the page asks the server for an object that doesn't exist, or worse, one that belongs to someone else.</p>
-        <p>That's the whole idea of this post in one example. When developers compare languages, we argue about the parts we can see: braces or indentation, semicolons or not, <code>function</code> or <code>fn</code> or <code>def</code>. But the bugs that cost real time almost never come from how the code looks. They come from what the code <em>means</em>, and they show up most where two languages touch the same data.</p>
+        <p>That's the whole idea of this post in one example. Syntax is the first thing we notice about a language, and it pulls hard. Code that looks like what we already write feels easy, so teams often pick a language for a project because its braces and keywords look familiar: a Java team leans towards C# or Kotlin, a JavaScript team towards TypeScript. Familiar syntax does make the first week easier. But it can also hide the differences, because code that looks the same gets read as meaning the same. The bugs that cost real time almost never come from how the code looks. They come from what the code <em>means</em>, and they show up most where two languages touch the same data.</p>
         <p>This is part 3 of a series on programming languages.</p>
 
         <aside class="callout series" aria-label="Series: programming languages">
@@ -131,7 +131,7 @@
         <figure class="diagram">
           <svg viewBox="0 0 640 280" role="img" aria-labelledby="s1-title s1-desc">
             <title id="s1-title">From source text to behaviour, and where each kind of error appears</title>
-            <desc id="s1-desc">Four stages from left to right: source text, syntax, semantics, runtime. Syntax problems give a syntax error, loud and instant. Semantic problems give a type or name error if the language checks them. Runtime surprises give a wrong result, quietly. Syntax is what we argue about; semantics and runtime are where the bugs live.</desc>
+            <desc id="s1-desc">Four stages from left to right: source text, syntax, semantics, runtime. Syntax problems give a syntax error, loud and instant. Semantic problems give a type or name error if the language checks them. Runtime surprises give a wrong result, quietly. Syntax is what we notice first; semantics and runtime are where the bugs live.</desc>
             <defs>
               <marker id="s1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
             </defs>
@@ -163,7 +163,7 @@
             <text class="t t-dim" x="560" y="190" text-anchor="middle">quiet, later</text>
 
             <line class="ln" x1="172" y1="230" x2="308" y2="230"/>
-            <text class="t t-amber" x="240" y="255" text-anchor="middle">what we argue about</text>
+            <text class="t t-amber" x="240" y="255" text-anchor="middle">what we notice first</text>
             <line class="ln" x1="332" y1="230" x2="628" y2="230"/>
             <text class="t t-amber" x="480" y="255" text-anchor="middle">where the bugs live</text>
           </svg>
@@ -191,7 +191,7 @@
             <text class="t t-dim" x="20" y="139">indentation</text>
             <rect class="box" x="200" y="98" width="420" height="56" rx="3"/>
             <text class="t" x="216" y="121">if x &gt; 0:</text>
-            <text class="t" x="216" y="141">    launch()</text>
+            <text class="t" x="248" y="141">launch()</text>
 
             <text class="t t-amber" x="20" y="184">Lisp</text>
             <text class="t t-dim" x="20" y="201">parentheses</text>
@@ -262,7 +262,7 @@ Go        math.Round(<span class="k">2.5</span>)   <span class="c">// 3</span></
           <li><strong>Python</strong> just makes the number bigger. Integers have no fixed size, so there is no overflow at all.</li>
           <li><strong>Rust</strong> panics in a debug build and wraps in a release build, unless you ask for checked or saturating arithmetic. So the bug you'd catch while developing behaves differently in production.</li>
           <li><strong>C</strong> says signed overflow is <strong>undefined behaviour</strong>, which means the compiler may assume it never happens. Write an overflow check like <code>if (x + 1 &lt; x)</code> and GCC is allowed to replace it with <code>false</code>. It does: compiled with GCC, that check returns false even for the largest <code>int</code>.</li>
-          <li><strong>JavaScript</strong> has no fixed-size integers for normal maths, so it never wraps; it loses precision past 2<sup>53</sup> instead. But its bitwise operators work on 32-bit integers, so <code>(2 ** 31) | 0</code> is <code>-2147483648</code>.</li>
+          <li><strong>JavaScript</strong> works differently, because every everyday number is a floating-point value, not an integer. There's no fixed size to overflow, so adding 1 never flips a number negative. Instead, past 2<sup>53</sup> the numbers stop being exact: <code>2 ** 53 + 1</code> gives <code>9007199254740992</code>, the same value you started with. That's the opening example again. The one place JavaScript does wrap is the bitwise operators (<code>|</code>, <code>&amp;</code>, <code>&lt;&lt;</code>), which turn their input into a 32-bit integer first. So the old shortcut <code>x | 0</code>, often used to drop the decimals from a number, turns <code>2147483648</code> into <code>-2147483648</code>.</li>
         </ul>
         <p>Java has <code>Math.addExact</code> and C# has <code>checked</code> blocks that throw instead of wrapping. Few codebases use them until after the first incident.</p>
 
@@ -278,11 +278,6 @@ Go                     len(s)        <span class="c">// 8  (bytes)</span>
 Swift                  s.count       <span class="c">// 1  (what a person sees)</span></code></pre>
         <p>None of them is wrong; they're counting different things. Text is stored as numbers called code points, encoded as bytes, and what a person sees as one character can be several code points. JavaScript, Java and C# count 16-bit units, where many emoji take two each.</p>
         <p>This turns into a real bug when two systems enforce the same limit. Say a Python API checks that a display name is at most 20 characters and passes it to a Java service with <code>@Size(max = 20)</code>. A name with a few emoji passes in Python and is rejected by Java, because Java counts more units. Or a frontend cuts a long name at 20 units and slices an emoji in half, leaving a broken character that shows up as &ldquo;&#xFFFD;&rdquo; once it's saved.</p>
-
-        <h3>Lowercase depends on the server</h3>
-        <pre><code><span class="s">"TITLE"</span>.toLowerCase()   <span class="c">// Java on a Turkish-locale server: "tıtle"</span></code></pre>
-        <p>In Turkish, the lowercase of <code>I</code> is a dotless <code>ı</code>. Java's <code>toLowerCase()</code> and C#'s <code>ToLower()</code> use the machine's locale by default, so the same code compares strings differently depending on where it's deployed. A check like <code>header.toLowerCase().equals("title")</code> passes on every developer laptop and fails for a customer whose server is set to Turkish. Python's <code>lower()</code> and JavaScript's <code>toLowerCase()</code> ignore the locale, which is part of why this trap catches people coming from those languages.</p>
-        <p>The fix is to name the locale whenever the text is for the program rather than for a person: <code>toLowerCase(Locale.ROOT)</code> in Java, <code>ToLowerInvariant()</code> in C#.</p>
 
         <h3>The order of a map</h3>
         <p>Loop over a map or dictionary, and the order you get depends on the language:</p>
@@ -331,7 +326,6 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
               <tr><td><code>round(-2.5)</code></td><td>Java, JavaScript: <code>-2</code></td><td>Go: <code>-3</code></td></tr>
               <tr><td>largest <code>int</code> + 1</td><td>Java, C#, Go: wraps negative</td><td>Python: grows; Rust debug: panics; C: undefined</td></tr>
               <tr><td>length of <code>"👍🏽"</code></td><td>JavaScript, Java, C#: <code>4</code></td><td>Python: <code>2</code>; Go: <code>8</code>; Swift: <code>1</code></td></tr>
-              <tr><td><code>"TITLE"</code> to lowercase</td><td>Python, JavaScript: <code>"title"</code></td><td>Java, C# on a Turkish server: <code>"tıtle"</code></td></tr>
               <tr><td>map iteration order</td><td>Python: insertion order</td><td>Go: random; Java <code>HashMap</code>: unspecified</td></tr>
               <tr><td>typed nil returned as an interface</td><td>most languages: null is null</td><td>Go: <code>err != nil</code> is true</td></tr>
               <tr><td>async call without <code>await</code></td><td>JavaScript, C#: runs, errors lost</td><td>Python, Rust: never runs</td></tr>
@@ -346,7 +340,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
             <li>Read the parts of the official reference on <strong>equality</strong>: what <code>==</code> compares, and how to compare by value and by identity.</li>
             <li>Read the part on <strong>numbers</strong>: integer division, overflow (does it wrap, throw, or grow?), the default rounding mode, and whether decimals are floats.</li>
             <li>Find out what happens to <strong>numbers at the boundary</strong>: which languages on the other side of your APIs can't hold a 64-bit integer.</li>
-            <li>Find out what <strong>string length</strong> counts (bytes, UTF-16 units, code points or characters) and which string functions depend on the <strong>locale</strong>.</li>
+            <li>Find out what <strong>string length</strong> counts (bytes, UTF-16 units, code points or characters).</li>
             <li>Read the part on <strong>scope</strong>: where a variable lives, and what a closure captures.</li>
             <li>Find out how <strong>arguments are passed</strong>: copies, references, or both depending on the type.</li>
             <li>Find out what counts as <strong>true and false</strong>, and what <code>and</code>/<code>or</code> return.</li>
@@ -360,7 +354,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
         <p>That last one is the most useful. When you port something you know, every difference in output points straight at a semantic rule you didn't know yet.</p>
 
         <h2 id="does-syntax-matter">So does syntax matter at all?</h2>
-        <p>Yes, just less than the arguments suggest. The strongest case for syntax is that code is read far more often than it's written, and syntax decides how easily it reads. Python's indentation forces a consistent shape on everyone's code. Go's single official formatter (<code>gofmt</code>) largely ended formatting debates in that community. Good syntax also helps tooling: a grammar that's easy to parse makes better editors, linters and refactoring tools.</p>
+        <p>Yes, just less than its pull suggests. The strongest case for syntax is that code is read far more often than it's written, and syntax decides how easily it reads. Python's indentation forces a consistent shape on everyone's code. Go's single official formatter (<code>gofmt</code>) largely ended formatting debates in that community. Good syntax also helps tooling: a grammar that's easy to parse makes better editors, linters and refactoring tools.</p>
         <p>But notice that those are benefits you feel after a few weeks with a language, and they're mostly about comfort and consistency. Ugly braces rarely break anything in production. An ID that quietly loses its last three digits does.</p>
         <p>There are places where syntax really is the main decision:</p>
         <ul>
@@ -368,11 +362,11 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
           <li><strong>Config languages</strong>: YAML, JSON and TOML hold roughly the same data, but their syntax decides how easy it is to make a mistake. YAML's indentation and its habit of guessing types (an unquoted <code>no</code> can be read as a boolean under the older YAML 1.1 rules) are syntax-level traps and a well-known source of bugs.</li>
           <li><strong>Teaching</strong>: for a first language, less punctuation means more attention left for the actual ideas. That's one reason Python is so often used for teaching.</li>
         </ul>
-        <p>Outside those cases, I'd spend the time you'd spend debating syntax on learning the meaning rules instead. If you're choosing a language for a project, part 10 (coming soon) goes into what actually matters.</p>
+        <p>Outside those cases, I wouldn't let a familiar look decide. If you're choosing a language for a project, part 10 (coming soon) goes into what actually matters.</p>
 
         <h2 id="closing">Last thought</h2>
-        <p>Syntax is the part of a language you can see, so it's the part we argue about. Semantics is the part you can't see, so it's the part that surprises you. A new syntax takes a week to stop feeling strange. A new set of meaning rules can take months to stop causing bugs, unless you go and learn them on purpose.</p>
-        <p>So next time you pick up a language, don't ask &ldquo;how do I write an <code>if</code>?&rdquo;. Ask &ldquo;what happens here to a huge number, a half, an emoji, or a server in another country?&rdquo;. That question will save you more time.</p>
+        <p>Syntax is the part of a language you can see, so it's the part that draws us in, or puts us off. Semantics is the part you can't see, so it's the part that surprises you. A new syntax takes a week to stop feeling strange. A new set of meaning rules can take months to stop causing bugs, unless you go and learn them on purpose.</p>
+        <p>So next time you pick up a language, don't ask &ldquo;how do I write an <code>if</code>?&rdquo;. Ask &ldquo;what happens here to a huge number, a half, or an emoji?&rdquo;. That question will save you more time.</p>
       </div>
 
       <footer class="post-footer">

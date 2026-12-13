@@ -12,7 +12,7 @@
       <link>https://peterisaac.dev/blog/syntax-vs-semantics/</link>
       <guid isPermaLink="true">https://peterisaac.dev/blog/syntax-vs-semantics/</guid>
       <pubDate>Sun, 13 Dec 2026 11:58:44 +0200</pubDate>
-      <description>Braces or indentation, semicolons or not: we argue about syntax because it's visible. The bugs live in semantics, in what the code actually means. Part 3 of a series on programming languages.</description>
+      <description>We pick languages by how familiar the code looks. But a familiar look can hide a different meaning, and that's where the bugs live. Part 3 of a series on programming languages.</description>
     </item>
     <item>
       <title>Your webhook handler should do almost nothing</title>
