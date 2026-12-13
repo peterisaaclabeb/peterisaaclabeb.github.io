@@ -198,6 +198,16 @@
 }
 .post-footer p { margin: 0 0 var(--s-4); }
 
+/* ---------- share ---------- */
+.share { margin: 0 0 var(--s-6); }
+.share-title { margin: 0 0 var(--s-3); font-family: var(--mono); font-size: .85rem; font-weight: 600; color: var(--amber); }
+.share-title .ps { margin-right: .5ch; color: var(--amber-deep); }
+.share-links { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.share-links .btn { font-size: .78rem; line-height: 1.6; font-variation-settings: "wdth" 100; cursor: pointer; }
+.post-meta .share-jump { color: var(--dim); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.post-meta .share-jump:hover { color: var(--amber); }
+@media print { .share, .post-meta .share-jump { display: none !important; } }
+
 @media print {
   .draft-banner, .crumb, .post-footer .actions { display: none !important; }
   .article { font-size: 10.5pt; line-height: 1.5; }

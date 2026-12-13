@@ -59,6 +59,27 @@
     }).observe(endOfPost);
   }
 
+  /* Share: the phone's own share sheet where there is one, and a copy-link button. */
+  var shareNative = document.querySelector('.share-native');
+  if (shareNative && navigator.share) {
+    shareNative.parentNode.hidden = false;
+    shareNative.addEventListener('click', function () {
+      navigator.share({ title: document.title.replace(/ \| [^|]*$/, ''), url: document.querySelector('link[rel=canonical]').href }).catch(function () {});
+    });
+  }
+  var shareCopy = document.querySelector('.share-copy');
+  if (shareCopy && navigator.clipboard) {
+    shareCopy.parentNode.hidden = false;
+    var copyTimer = 0;
+    shareCopy.addEventListener('click', function () {
+      navigator.clipboard.writeText(shareCopy.getAttribute('data-url')).then(function () {
+        shareCopy.textContent = 'link copied';
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(function () { shareCopy.textContent = 'copy link'; }, 2000);
+      });
+    });
+  }
+
   /* Copy buttons. */
   if (!navigator.clipboard) return;
   Array.prototype.forEach.call(document.querySelectorAll('.article pre'), function (pre) {

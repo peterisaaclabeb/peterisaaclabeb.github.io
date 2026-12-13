@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
   <link rel="stylesheet" href="../../styles.css?v=27a2d0c0">
-  <link rel="stylesheet" href="../../blog.css?v=2bf8f2bd">
+  <link rel="stylesheet" href="../../blog.css?v=273e3083">
 
   <script type="application/ld+json">
   {
@@ -80,6 +80,7 @@
           <span>Peter Isaac</span>
           <time datetime="2026-12-11">Dec 11, 2026</time>
           <span>13 min read</span>
+          <a class="share-jump" href="#share">share</a>
         </p>
       </header>
 
@@ -393,6 +394,17 @@ println(nick?.length)          <span class="c">// prints "null" instead of crash
       </div>
 
       <footer class="post-footer">
+        <section class="share" id="share" aria-labelledby="share-title">
+          <h2 class="share-title" id="share-title"><span class="ps" aria-hidden="true">$</span>share this post</h2>
+          <ul class="share-links">
+            <li hidden><button class="btn share-native" type="button" data-goatcounter-click="share-native">share&hellip;</button></li>
+            <li><a class="btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fpeterisaac.dev%2Fblog%2Flanguages-are-answers%2F" target="_blank" rel="noopener" data-goatcounter-click="share-linkedin">linkedin<span class="sr-only"> (opens in a new tab)</span></a></li>
+            <li><a class="btn" href="https://x.com/intent/post?text=Every%20programming%20language%20is%20an%20answer%20to%20a%20problem&amp;url=https%3A%2F%2Fpeterisaac.dev%2Fblog%2Flanguages-are-answers%2F" target="_blank" rel="noopener" data-goatcounter-click="share-x">x<span class="sr-only"> (opens in a new tab)</span></a></li>
+            <li><a class="btn" href="https://wa.me/?text=Every%20programming%20language%20is%20an%20answer%20to%20a%20problem%20https%3A%2F%2Fpeterisaac.dev%2Fblog%2Flanguages-are-answers%2F" target="_blank" rel="noopener" data-goatcounter-click="share-whatsapp">whatsapp<span class="sr-only"> (opens in a new tab)</span></a></li>
+            <li><a class="btn" href="mailto:?subject=Every%20programming%20language%20is%20an%20answer%20to%20a%20problem&amp;body=https%3A%2F%2Fpeterisaac.dev%2Fblog%2Flanguages-are-answers%2F" data-goatcounter-click="share-email">email</a></li>
+            <li hidden><button class="btn share-copy" type="button" data-url="https://peterisaac.dev/blog/languages-are-answers/" data-goatcounter-click="share-copy">copy link</button></li>
+          </ul>
+        </section>
         <aside class="author" aria-label="About the author">
           <img src="../../assets/peter-avatar.jpg" alt="" width="400" height="400" loading="lazy" decoding="async">
           <div>
@@ -421,8 +433,8 @@ println(nick?.length)          <span class="c">// prints "null" instead of crash
       <p><a href="../../">home</a> &middot; <a href="../">blog</a> &middot; <a href="../../feed.xml">rss</a></p>
     </div>
   </footer>
-  <script src="../../theme.js" defer></script>
-  <script src="../../blog.js" defer></script>
+  <script src="../../theme.js?v=cf0077cb" defer></script>
+  <script src="../../blog.js?v=d061dbe1" defer></script>
   <script data-goatcounter="https://peterisaac.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

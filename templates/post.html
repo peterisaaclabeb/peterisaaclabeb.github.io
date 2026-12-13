@@ -80,10 +80,22 @@
           <span>{{NAME}}</span>
           <time datetime="{{DATE_ISO}}">{{DATE_HUMAN}}</time>
           <span>{{READ}} min read</span>
+          <a class="share-jump" href="#share">share</a>
 {{BADGE}}        </p>
       </header>
 
 {{BODY}}      <footer class="post-footer">
+        <section class="share" id="share" aria-labelledby="share-title">
+          <h2 class="share-title" id="share-title"><span class="ps" aria-hidden="true">$</span>share this post</h2>
+          <ul class="share-links">
+            <li hidden><button class="btn share-native" type="button" data-goatcounter-click="share-native">share&hellip;</button></li>
+            <li><a class="btn" href="https://www.linkedin.com/sharing/share-offsite/?url={{SHARE_URL}}" target="_blank" rel="noopener" data-goatcounter-click="share-linkedin">linkedin<span class="sr-only"> (opens in a new tab)</span></a></li>
+            <li><a class="btn" href="https://x.com/intent/post?text={{SHARE_TITLE}}&amp;url={{SHARE_URL}}" target="_blank" rel="noopener" data-goatcounter-click="share-x">x<span class="sr-only"> (opens in a new tab)</span></a></li>
+            <li><a class="btn" href="https://wa.me/?text={{SHARE_TITLE}}%20{{SHARE_URL}}" target="_blank" rel="noopener" data-goatcounter-click="share-whatsapp">whatsapp<span class="sr-only"> (opens in a new tab)</span></a></li>
+            <li><a class="btn" href="mailto:?subject={{SHARE_TITLE}}&amp;body={{SHARE_URL}}" data-goatcounter-click="share-email">email</a></li>
+            <li hidden><button class="btn share-copy" type="button" data-url="{{SITE_URL}}/blog/{{SLUG}}/" data-goatcounter-click="share-copy">copy link</button></li>
+          </ul>
+        </section>
         <aside class="author" aria-label="About the author">
           <img src="../../assets/peter-avatar.jpg" alt="" width="400" height="400" loading="lazy" decoding="async">
           <div>
@@ -112,8 +124,8 @@
       <p><a href="../../">home</a> &middot; <a href="../">blog</a> &middot; <a href="../../feed.xml">rss</a></p>
     </div>
   </footer>
-  <script src="../../theme.js" defer></script>
-  <script src="../../blog.js" defer></script>
+  <script src="../../theme.js?v={{THEMEJS_V}}" defer></script>
+  <script src="../../blog.js?v={{BLOGJS_V}}" defer></script>
   <script data-goatcounter="https://{{GOATCOUNTER}}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

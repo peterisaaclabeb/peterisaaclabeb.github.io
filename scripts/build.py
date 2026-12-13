@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 from email.utils import format_datetime, parsedate_to_datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -168,6 +169,8 @@ def render_post(p, layout, live, drafts):
     values = {
         "SLUG": slug,
         "TITLE_HTML": p["title"],
+        "SHARE_URL": quote(f"{SITE}/blog/{slug}/", safe=""),
+        "SHARE_TITLE": quote(title_plain, safe=""),
         "TITLE_ATTR": attr(title_plain),
         "TITLE_JSON": json.dumps(title_plain, ensure_ascii=False)[1:-1],
         "DESCRIPTION_ATTR": attr(p["description"]),
@@ -207,6 +210,8 @@ def site_values():
         "STYLES_V": file_version("styles.css"),
         "BLOG_V": file_version("blog.css"),
         "SCRIPT_V": file_version("script.js"),
+        "BLOGJS_V": file_version("blog.js"),
+        "THEMEJS_V": file_version("theme.js"),
     }
 
 
