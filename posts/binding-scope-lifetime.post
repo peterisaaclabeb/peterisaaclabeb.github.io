@@ -1,0 +1,62 @@
+---
+title: Names: binding, scope and lifetime
+description: The same variable name can get its value at a different time, be visible in a different place, and live for a different length of time, depending on the language.
+date: 2026-12-13
+draft: true
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#binding">When a name gets its value</a></li>
+          <li><a href="#closures">Closures and what they capture</a></li>
+          <li><a href="#memory">How closures keep memory alive</a></li>
+          <li><a href="#late-binding">Early and late binding</a></li>
+          <li><a href="#scope">Where a name is visible</a></li>
+          <li><a href="#imports">Modules and imports</a></li>
+          <li><a href="#lifetime">How long the thing behind a name lives</a></li>
+          <li><a href="#cheat-sheet">The cheat sheet</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Opening: the 2020 Let&rsquo;s Encrypt incident, where one Go loop that took the address of the loop variable led to about 3 million certificates being revoked.</p>
+
+        <!-- series -->
+
+        <h2 id="binding">When a name gets its value</h2>
+        <p>Write here.</p>
+
+        <h2 id="closures">Closures and what they capture</h2>
+        <p>Write here.</p>
+
+        <h2 id="memory">How closures keep memory alive</h2>
+        <p>Write here.</p>
+
+        <h2 id="late-binding">Early and late binding</h2>
+        <p>Write here.</p>
+
+        <h2 id="scope">Where a name is visible</h2>
+        <p>Write here.</p>
+
+        <h2 id="imports">Modules and imports</h2>
+        <p>Write here.</p>
+
+        <h2 id="lifetime">How long the thing behind a name lives</h2>
+        <p>Write here.</p>
+
+        <h2 id="cheat-sheet">The cheat sheet</h2>
+        <p>Write here.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <p>Write here.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Write here.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <p>Write here.</p>
+      </div>
+

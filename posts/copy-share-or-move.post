@@ -1,0 +1,58 @@
+---
+title: Values: copy, share or move
+description: Assign a value, pass it to a function, mark it constant: the same line copies in one language, shares in another and moves in a third.
+date: 2026-12-13
+draft: true
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#assignment">What <code>b = a</code> really does</a></li>
+          <li><a href="#passing">Passing a value to a function</a></li>
+          <li><a href="#slices">Shared backing arrays</a></li>
+          <li><a href="#constants">What &ldquo;constant&rdquo; means</a></li>
+          <li><a href="#lazy">When the work actually runs</a></li>
+          <li><a href="#equality">What <code>==</code> compares</a></li>
+          <li><a href="#cheat-sheet">The cheat sheet</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>Opening: one line that copies in one language, shares in another and moves in a third.</p>
+
+        <!-- series -->
+
+        <h2 id="assignment">What <code>b = a</code> really does</h2>
+        <p>Write here.</p>
+
+        <h2 id="passing">Passing a value to a function</h2>
+        <p>Write here.</p>
+
+        <h2 id="slices">Shared backing arrays</h2>
+        <p>Write here.</p>
+
+        <h2 id="constants">What &ldquo;constant&rdquo; means</h2>
+        <p>Write here.</p>
+
+        <h2 id="lazy">When the work actually runs</h2>
+        <p>Write here.</p>
+
+        <h2 id="equality">What <code>==</code> compares</h2>
+        <p>Write here.</p>
+
+        <h2 id="cheat-sheet">The cheat sheet</h2>
+        <p>Write here.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <p>Write here.</p>
+
+        <h2 id="closing">Last thought</h2>
+        <p>Write here.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <p>Write here.</p>
+      </div>
+
