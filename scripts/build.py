@@ -11,7 +11,7 @@ series box, AI note, author box, footer) lives in templates/post.html, so a chan
 reaches every post on the next build.
 
 Fields: title (HTML), description, date (YYYY-MM-DD), draft (true/false), read (minutes),
-cta (HTML). Optional: lede (HTML), og_description, card, subject, image_alt, updated,
+Optional: cta (HTML, the closing line; defaults to DEFAULT_CTA), lede (HTML), og_description, card, subject, image_alt, updated,
 feed_date, feed_description.
 
 Drafts are built too, for local preview, but blog/.gitignore keeps their pages out of git,
@@ -49,7 +49,7 @@ SERIES = [  # slug, label in the series box
 SERIES_SLUGS = [s for s, _ in SERIES]
 FIELD_ORDER = ["title", "description", "date", "draft", "read", "lede", "og_description", "card",
                "cta", "subject", "image_alt", "updated", "feed_date", "feed_description"]
-DEFAULT_CTA = "Working on something like this? I help teams design and review backend and payment systems."
+DEFAULT_CTA = "Questions, a correction, or a story of your own about this? I&rsquo;d love to hear it."
 
 
 # ---------- reading and writing ----------
@@ -315,7 +315,7 @@ def new(slug, title, description):
 
 """
     save_post({"slug": slug, "title": html.escape(title, quote=False), "description": description,
-               "date": dt.date.today().isoformat(), "draft": True, "cta": DEFAULT_CTA, "body": body})
+               "date": dt.date.today().isoformat(), "draft": True, "body": body})
     subprocess.run([sys.executable, path("scripts", "og-image.py"), slug, title, description], check=True)
     print(f"Created posts/{slug}.post and assets/og/{slug}.png. Write the post, then: py scripts/build.py")
 

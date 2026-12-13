@@ -7,7 +7,6 @@ read: 11
 lede: If you work on payments long enough, you stop asking &ldquo;will this request be sent twice?&rdquo; and start asking &ldquo;what happens when it is?&rdquo; This post is my answer to that second question.
 og_description: A practical guide to idempotency keys, their edge cases, and designing APIs that are safe to call more than once.
 card: Retries are the only honest answer to a timeout, and they are also how customers get charged twice. Here's how to make an API safe to call more than once.
-cta: Building a payments integration, or a system where duplicates are expensive? I help teams design and review this kind of thing.
 subject: Idempotency post
 image_alt: Idempotency: how to make try again safe, by Peter Isaac
 updated: 2026-12-11

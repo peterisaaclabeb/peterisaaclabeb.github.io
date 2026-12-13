@@ -1,6 +1,6 @@
 # peterisaaclabeb.github.io
 
-Personal portfolio of Peter Isaac, a software engineer offering freelance payments, backend, full-stack, and AI automation work.
+Personal portfolio of Peter Isaac, a software engineer writing about payments, backend architecture and distributed systems.
 
 Live at https://peterisaac.dev
 

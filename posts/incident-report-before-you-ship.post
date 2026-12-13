@@ -4,7 +4,6 @@ description: A postmortem is the most honest document a team writes, and we only
 date: 2026-12-10
 draft: true
 read: 9
-cta: Shipping a risky change and want a second pair of eyes on how it could fail? I help teams review exactly that.
 ---
       <nav class="toc" aria-labelledby="toc-title">
         <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>

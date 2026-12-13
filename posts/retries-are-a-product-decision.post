@@ -4,7 +4,6 @@ description: We pick retry counts like they're a technical detail. But every ret
 date: 2026-12-10
 draft: true
 read: 9
-cta: Trying to tame retries and timeouts in your own system? I help teams design and review this kind of thing.
 ---
       <nav class="toc" aria-labelledby="toc-title">
         <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>

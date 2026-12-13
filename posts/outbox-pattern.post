@@ -4,7 +4,6 @@ description: Saving to the database and publishing an event look like one step. 
 date: 2026-12-11
 draft: false
 read: 9
-cta: Untangling events and side effects in your own system? I help teams design and review this kind of thing.
 feed_date: Fri, 11 Dec 2026 12:00:00 +0200
 feed_description: Saving to the database and publishing an event look like one step. They're two, and the gap between them is where events disappear. Why dual writes lose events, how the transactional outbox fixes it, and the details that bite.
 ---

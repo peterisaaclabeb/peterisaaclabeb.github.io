@@ -4,7 +4,6 @@ description: Some languages throw, some return errors, some make you handle them
 date: 2026-12-11
 draft: true
 read: 11
-cta: Deciding how your services should fail? I&rsquo;m happy to talk it through.
 ---
       <nav class="toc" aria-labelledby="toc-title">
         <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
