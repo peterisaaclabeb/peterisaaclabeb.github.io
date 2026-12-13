@@ -931,6 +931,62 @@ html:not(.js) .foot .hint { display: none; }
 .open .arrow { display: inline-block; transition: transform .2s; }
 .open:hover .arrow { transform: translateX(4px); }
 
+/* latest writing on the home page */
+.home-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+@media (min-width: 860px) { .home-posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.home-post {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  height: 100%;
+  padding: var(--s-5);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  transition: border-color .2s;
+}
+.home-post:hover { border-color: var(--line-2); }
+.home-post .meta { font-size: .72rem; color: var(--dim); }
+.home-post .title {
+  font-size: clamp(1.1rem, 1rem + .5vw, 1.3rem);
+  font-weight: 700;
+  font-variation-settings: "wdth" 92;
+  line-height: 1.3;
+  color: var(--amber);
+}
+.home-post:hover .title { color: var(--amber-2); }
+.home-post .desc { font-family: var(--sans); font-size: .98rem; line-height: 1.6; }
+.series-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px dashed var(--line-2);
+}
+.series-strip p { margin: 0; font-family: var(--sans); font-size: 1rem; }
+.series-strip .tag {
+  margin-right: var(--s-2);
+  padding: .05rem .45rem;
+  font-family: var(--mono);
+  font-size: .64rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--amber);
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+}
+
 /* education */
 .edu {
   list-style: none;

@@ -231,6 +231,27 @@ def post_card(p):
 """
 
 
+def file_version(name):
+    """Short content hash, so browsers fetch a changed file instead of a cached one."""
+    import hashlib
+    with open(path(name), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:8]
+
+
+HOME_POSTS = 4  # how many recent posts the home page shows
+
+
+def home_post(p):
+    return f"""          <li>
+            <a class="home-post" href="blog/{p['slug']}/">
+              <span class="meta"><time datetime="{p['date']}">{human(p['date'])}</time> &middot; {read_minutes(p)} min</span>
+              <span class="title">{p['title']}</span>
+              <span class="desc">{html.escape(p.get('card') or p['description'], quote=False)}</span>
+            </a>
+          </li>
+"""
+
+
 def feed_item(p):
     url = f"{SITE}/blog/{p['slug']}/"
     desc = p.get("feed_description") or p["description"]
@@ -258,8 +279,20 @@ def build():
     published = sorted((p for p in posts if not p["draft"]),
                        key=lambda p: (p["date"], parsedate_to_datetime(feed_date(p))), reverse=True)
 
-    # home page and blog list
-    write(path("index.html"), fill(read(path("templates", "home.html")), {}, "home"))
+    # home page: latest posts and series progress
+    out_now = [s for s, _ in SERIES if s in live]
+    write(path("index.html"), fill(read(path("templates", "home.html")), {
+        "LATEST_POSTS": "".join(home_post(p) for p in published[:HOME_POSTS]),
+        "POST_COUNT": str(len(published)),
+        "STYLES_V": file_version("styles.css"),
+        "SCRIPT_V": file_version("script.js"),
+        "SERIES_PROGRESS": f"{SERIES_NAME}, {len(out_now)}/{len(SERIES)}",
+        "SERIES_STRIP": (f"How {SERIES_NAME} work: {len(out_now)} of {len(SERIES)} parts out. "
+                         f'<a href="blog/{SERIES[0][0]}/">Start with part 1 <span aria-hidden="true">&rarr;</span></a>')
+                        if out_now else f"A series on {SERIES_NAME} is coming soon.",
+    }, "home"))
+
+    # blog list
     write(path("blog", "index.html"), fill(read(path("templates", "blog.html")),
                                           {"POST_LIST": "".join(post_card(p) for p in published)}, "blog list"))
 
