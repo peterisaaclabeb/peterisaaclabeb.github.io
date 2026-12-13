@@ -24,7 +24,7 @@ read: 14
         <p>Imagine a service whose dashboard mostly looks fine. The median request takes 20 ms. But p99 (the time the slowest 1 in 100 requests takes) jumps to 300 ms a few times a minute, with no pattern in the traffic. The database is quiet. No deploys. Then someone puts the garbage collector's metrics on the same graph, and the spikes line up almost exactly with collections.</p>
         <p>That's usually the moment people realise there's a second program running inside theirs. The garbage collector (GC) shares your CPU and your memory, and decides how to use both without asking you. Most of the time that's a great deal.</p>
         <p>My take: you need to tune a garbage collector far less often than people think, but you do need to understand what it charges. The bill always arrives as latency, CPU or memory, and to a surprising degree you get to choose which.</p>
-        <p>This is part 7 of a series on programming languages. It goes deeper than <a href="../memory-management/">part 6</a>, which covered the stack and the heap, manual memory, ownership and reference counting, and gave tracing collectors a few paragraphs. Here we open the collector up.</p>
+        <p>This is part 8 of a series on programming languages. It goes deeper than <a href="../memory-management/">part 7</a>, which covered the stack and the heap, manual memory, ownership and reference counting, and gave tracing collectors a few paragraphs. Here we open the collector up.</p>
 
         <!-- series -->
 
@@ -79,11 +79,11 @@ read: 14
           <figcaption>The old cart points at a live list, but that doesn't save it. Only arrows coming <em>from</em> a root count.</figcaption>
         </figure>
 
-        <p>This is also why a GC can't save you from every leak. A huge map that you'll never read again, but that a static field still points to, is reachable. To the collector, it's alive. (Part 6 has <a href="../memory-management/#gc-leaks">a section on exactly that</a>.)</p>
+        <p>This is also why a GC can't save you from every leak. A huge map that you'll never read again, but that a static field still points to, is reachable. To the collector, it's alive. (Part 7 has <a href="../memory-management/#gc-leaks">a section on exactly that</a>.)</p>
         <p>So the deal a garbage collector offers is simple. You never call <code>free</code>. In return, it charges you three things: CPU time to find the garbage, extra memory so it doesn't have to run constantly, and pauses while it works. Everything in the rest of this post is about how collectors keep those three charges small, and which one they let grow when they can't.</p>
 
         <h2 id="algorithms">The core algorithms</h2>
-        <p><strong>Reference counting</strong>, quickly, since <a href="../memory-management/#refcount">part 6</a> covers it: every object counts the references pointing to it and is freed the moment the count hits zero. It's simple and immediate, but two objects pointing at each other never reach zero, so cycles leak unless something else cleans them up.</p>
+        <p><strong>Reference counting</strong>, quickly, since <a href="../memory-management/#refcount">part 7</a> covers it: every object counts the references pointing to it and is freed the moment the count hits zero. It's simple and immediate, but two objects pointing at each other never reach zero, so cycles leak unless something else cleans them up.</p>
         <p>Every other collector in this post is a <strong>tracing</strong> collector: it starts at the roots and follows the arrows. They differ in what they do with the result.</p>
 
         <h3>Mark and sweep</h3>
@@ -247,7 +247,7 @@ node --trace-gc server.js</code></pre>
         </div>
 
         <h2 id="too-slow">&ldquo;GC is too slow for real systems&rdquo;</h2>
-        <p>You'll hear this, often from someone burned by a long pause. For most backend services, it isn't true. A request that waits 30 ms on a database query won't notice a collector that takes a few percent of CPU and pauses for a millisecond or two. Huge, high-traffic systems run on the JVM, .NET and Go. And what you get back is real: no use-after-free, no double free, and far fewer of the memory bugs that <a href="../memory-management/#manual">part 6</a> showed are behind so many security problems.</p>
+        <p>You'll hear this, often from someone burned by a long pause. For most backend services, it isn't true. A request that waits 30 ms on a database query won't notice a collector that takes a few percent of CPU and pauses for a millisecond or two. Huge, high-traffic systems run on the JVM, .NET and Go. And what you get back is real: no use-after-free, no double free, and far fewer of the memory bugs that <a href="../memory-management/#manual">part 7</a> showed are behind so many security problems.</p>
         <p>Manual memory isn't free either, by the way. <code>malloc</code> and <code>free</code> take time and can fragment the heap, and reference counting can pause too: drop the last reference to a huge tree, and freeing every node in it happens right there, inside your request.</p>
         <p>But there are places where the objection is right:</p>
         <ul>

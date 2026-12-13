@@ -18,7 +18,7 @@
   </url>
   <url>
     <loc>https://peterisaac.dev/blog/languages-are-answers/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://peterisaac.dev/blog/language-concepts/</loc>
@@ -30,6 +30,10 @@
   </url>
   <url>
     <loc>https://peterisaac.dev/blog/syntax-vs-semantics/</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://peterisaac.dev/blog/paradigms/</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>

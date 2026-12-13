@@ -31,7 +31,7 @@ read: 11
     <span class="k">return</span> <span class="k">nil</span>, fmt.Errorf(<span class="s">"charge order %s: %w"</span>, orderID, err)
 }</code></pre>
         <p>Four lines instead of one. Uglier, but you can see the failure and what the code does about it.</p>
-        <p>This post is <strong>part 9 of a series on programming languages</strong>. It's about the different ways languages deal with failure, and my argument is that the biggest difference between them isn't syntax or performance. It's <strong>visibility</strong>: when you read a call, can you see that it might fail?</p>
+        <p>This post is <strong>part 10 of a series on programming languages</strong>. It's about the different ways languages deal with failure, and my argument is that the biggest difference between them isn't syntax or performance. It's <strong>visibility</strong>: when you read a call, can you see that it might fail?</p>
 
         <!-- series -->
 
@@ -107,7 +107,7 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
         None =&gt; println!(<span class="s">"no card on file, ask the customer"</span>),
     }
 }</code></pre>
-        <p>Tony Hoare, who introduced the null reference in the 1960s, later called it his &ldquo;billion-dollar mistake&rdquo;. <code>Option</code> is the type-system fix: &ldquo;might be missing&rdquo; becomes something the compiler knows, instead of something you remember. (There's more on what compilers can know in <a href="../type-systems/">part 4, on type systems</a>.)</p>
+        <p>Tony Hoare, who introduced the null reference in the 1960s, later called it his &ldquo;billion-dollar mistake&rdquo;. <code>Option</code> is the type-system fix: &ldquo;might be missing&rdquo; becomes something the compiler knows, instead of something you remember. (There's more on what compilers can know in <a href="../type-systems/">part 5, on type systems</a>.)</p>
         <p>None of this is Rust's invention. Haskell has had <code>Maybe</code> and <code>Either</code> for decades, and OCaml and F# have similar types. It's spreading into exception languages too: Java has <code>Optional</code> (since Java 8), C++23 added <code>std::expected</code>, and libraries like neverthrow (TypeScript) and Vavr (Java) bring Result-style types.</p>
         <p>Rust has panics too, with the same meaning as Go's: <code>.unwrap()</code> on an <code>Err</code> or <code>None</code> panics, and that's you saying &ldquo;if this fails, it's a bug&rdquo;. Errors are for things that can happen. Panics are for things that shouldn't.</p>
 

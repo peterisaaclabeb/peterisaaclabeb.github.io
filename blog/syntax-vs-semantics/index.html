@@ -105,12 +105,13 @@
         <pre><code>JSON.parse(body).id   <span class="c">// 1234567890123456800</span></code></pre>
         <p>The last three digits changed. There's no error and no warning, and both sides did exactly what their language says. Java's <code>long</code> holds that number fine. JavaScript stores every everyday number as a 64-bit float, which can only hold whole numbers exactly up to 2<sup>53</sup>, so it rounded the ID to the nearest one it could store. Now the page asks the server for an object that doesn't exist, or worse, one that belongs to someone else.</p>
         <p>That's the whole idea of this post in one example. Syntax is the first thing we notice about a language, and it pulls hard. Code that looks like what we already write feels easy, so teams often pick a language for a project because its braces and keywords look familiar: a Java team leans towards C# or Kotlin, a JavaScript team towards TypeScript. Familiar syntax does make the first week easier. But it can also hide the differences, because code that looks the same gets read as meaning the same. The bugs that cost real time almost never come from how the code looks. They come from what the code <em>means</em>, and they show up most where two languages touch the same data.</p>
-        <p>This is part 3 of a series on programming languages.</p>
+        <p>This is part 4 of a series on programming languages.</p>
 
         <aside class="callout series" aria-label="Series: programming languages">
           <p><strong>Series: programming languages</strong></p>
           <ol>
             <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a></li>
+            <li><a href="../paradigms/">Programming paradigms</a></li>
             <li><a href="../language-concepts/">The ideas that shape every language</a></li>
             <li><strong>Syntax is the easy part</strong> (you are here)</li>
             <li>Type systems <span class="soon">(coming soon)</span></li>
@@ -170,7 +171,7 @@
           <figcaption>Syntax errors stop you before anything runs. Semantic surprises let the program run and do the wrong thing.</figcaption>
         </figure>
 
-        <p>A syntax error is the friendliest bug there is. The program won't even start, and the message points at the line. A type error or an unknown name (also a question of meaning) is caught early if your language checks types before running; more on that in part 4 (coming soon). The dangerous ones are on the right: code that is valid, runs fine, and gives an answer you didn't expect.</p>
+        <p>A syntax error is the friendliest bug there is. The program won't even start, and the message points at the line. A type error or an unknown name (also a question of meaning) is caught early if your language checks types before running; more on that in part 5 (coming soon). The dangerous ones are on the right: code that is valid, runs fine, and gives an answer you didn't expect.</p>
 
         <h2 id="families">A quick tour of syntax families</h2>
         <p>Most languages borrow their look from a handful of ancestors. Here's the same idea, &ldquo;if <code>x</code> is positive, call <code>launch</code>&rdquo;, in five of them:</p>
@@ -362,7 +363,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
           <li><strong>Config languages</strong>: YAML, JSON and TOML hold roughly the same data, but their syntax decides how easy it is to make a mistake. YAML's indentation and its habit of guessing types (an unquoted <code>no</code> can be read as a boolean under the older YAML 1.1 rules) are syntax-level traps and a well-known source of bugs.</li>
           <li><strong>Teaching</strong>: for a first language, less punctuation means more attention left for the actual ideas. That's one reason Python is so often used for teaching.</li>
         </ul>
-        <p>Outside those cases, I wouldn't let a familiar look decide. If you're choosing a language for a project, part 10 (coming soon) goes into what actually matters.</p>
+        <p>Outside those cases, I wouldn't let a familiar look decide. If you're choosing a language for a project, part 11 (coming soon) goes into what actually matters.</p>
 
         <h2 id="closing">Last thought</h2>
         <p>Syntax is the part of a language you can see, so it's the part that draws us in, or puts us off. Semantics is the part you can't see, so it's the part that surprises you. A new syntax takes a week to stop feeling strange. A new set of meaning rules can take months to stop causing bugs, unless you go and learn them on purpose.</p>

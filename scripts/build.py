@@ -36,6 +36,7 @@ POSTS = os.path.join(ROOT, "posts")
 SERIES_NAME = "programming languages"
 SERIES = [  # slug, label in the series box
     ("languages-are-answers", "Every language is an answer to a complaint"),
+    ("paradigms", "Programming paradigms"),
     ("language-concepts", "The ideas that shape every language"),
     ("syntax-vs-semantics", "Syntax is the easy part"),
     ("type-systems", "Type systems"),

@@ -43,7 +43,7 @@ read: 17
         <p>In Python the same thing is <code>return "Hello " + name</code>. No <code>free</code> anywhere. The memory still has to be given back; someone else just does it for you.</p>
         <p>Behind both versions is one question: <strong>who frees memory, and when?</strong> Every language has an answer, and none of them makes the cost go away. Each one moves it: to your attention, to the compiler's strictness, or to the runtime. And my take: garbage-collected languages don't stop leaks, they just make them look different.</p>
         <p>We'll start lower down, with where memory lives and how a program gets it, then climb step by step to ownership, garbage collection and the bugs that still get through.</p>
-        <p>This is part 6 of a series on programming languages.</p>
+        <p>This is part 7 of a series on programming languages.</p>
 
         <!-- series -->
 
@@ -167,7 +167,7 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
         <h2 id="in-practice">Allocation across languages</h2>
         <p>Every language uses a stack and a heap; what differs is how much you see.</p>
         <p><strong>C</strong> shows you everything: locals on the stack, <code>malloc</code> for the heap, <code>free</code> by hand. <strong>C++</strong> adds <code>new</code> and <code>delete</code>, but modern C++ rarely writes either; containers and smart pointers allocate on the heap and free automatically (more on that below).</p>
-        <p><strong>Java and C#</strong> put objects (instances of classes) on the heap; locals hold simple values like <code>int</code>, or references to those objects. (C# structs are the exception: they live wherever the variable holding them lives.) Allocation there is surprisingly fast: the collector keeps free space in one block, so allocating is often just moving a pointer forward, like the stack. The cost comes later, at cleanup. <a href="../garbage-collection/">Part 7</a> explains how.</p>
+        <p><strong>Java and C#</strong> put objects (instances of classes) on the heap; locals hold simple values like <code>int</code>, or references to those objects. (C# structs are the exception: they live wherever the variable holding them lives.) Allocation there is surprisingly fast: the collector keeps free space in one block, so allocating is often just moving a pointer forward, like the stack. The cost comes later, at cleanup. <a href="../garbage-collection/">Part 8</a> explains how.</p>
         <p><strong>Go</strong> doesn't make you choose. The compiler decides where each value lives using <strong>escape analysis</strong>: if a value never outlives the function that made it, it can stay on the stack; if a reference to it escapes, it goes on the heap.</p>
         <pre><code><span class="k">type</span> Order <span class="k">struct</span>{ ID <span class="k">int</span> }
 
@@ -277,7 +277,7 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
     print_id(&amp;a);           <span class="c">// lend it: a is still the owner</span>
     println!(<span class="s">"{}"</span>, a);      <span class="c">// fine</span>
 }   <span class="c">// a goes out of scope: the String is freed here</span></code></pre>
-        <p>No garbage collector, no counters, no runtime cost: the compiler works out where each value dies and inserts the cleanup there (it can, because it knows a lot about your code; see <a href="../type-systems/">part 4</a>). The cost moves to the compiler's strictness. The &ldquo;borrow checker&rdquo; rejects some programs that would have been fine, and data where many things point at each other (graphs, say) is awkward. For those, Rust offers reference counting.</p>
+        <p>No garbage collector, no counters, no runtime cost: the compiler works out where each value dies and inserts the cleanup there (it can, because it knows a lot about your code; see <a href="../type-systems/">part 5</a>). The cost moves to the compiler's strictness. The &ldquo;borrow checker&rdquo; rejects some programs that would have been fine, and data where many things point at each other (graphs, say) is awkward. For those, Rust offers reference counting.</p>
 
         <h2 id="refcount">Reference counting: free it at zero</h2>
         <p>Here every object keeps a count of how many references point to it. A new reference adds one; a dropped reference subtracts one. When the count hits zero, the object is freed right away.</p>
@@ -298,8 +298,8 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
         <h2 id="tracing-gc">Tracing garbage collection, briefly</h2>
         <p>Java, C#, Go and JavaScript don't count anything. Instead, every so often a <strong>garbage collector</strong> (GC) works out what's still reachable and frees the rest.</p>
         <p>It starts from the <em>roots</em> (locals in every stack frame, plus globals), follows every reference and marks everything it reaches. Anything unmarked can never be used again, so it's reclaimed: the old cart above would go. Cycles aren't a problem, because nothing outside them reaches in.</p>
-        <p>Real collectors are far smarter: most treat young objects differently (most objects die young) and do most of their work while your program runs, so pauses stay short. That's <a href="../garbage-collection/">part 7</a>.</p>
-        <p>The cost moves to the runtime (the support code that runs alongside your program, covered in <a href="../how-code-runs/">part 5</a>). The collector uses CPU, needs spare memory beyond your live data to work efficiently, and can add occasional latency. You pay in resources instead of in bugs.</p>
+        <p>Real collectors are far smarter: most treat young objects differently (most objects die young) and do most of their work while your program runs, so pauses stay short. That's <a href="../garbage-collection/">part 8</a>.</p>
+        <p>The cost moves to the runtime (the support code that runs alongside your program, covered in <a href="../how-code-runs/">part 6</a>). The collector uses CPU, needs spare memory beyond your live data to work efficiently, and can add occasional latency. You pay in resources instead of in bugs.</p>
 
         <h2 id="gc-leaks">Yes, GC languages leak too</h2>
         <p>A garbage collector frees what's <em>unreachable</em>. It can't free what's still reachable but that you'll never use again. So in a GC language, a leak is a forgotten reference. Three shapes come up again and again in backend services.</p>
