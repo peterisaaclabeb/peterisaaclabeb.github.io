@@ -119,7 +119,7 @@ print(total)</code></pre>
 
         <p>Here's the interesting part: a JIT can sometimes make better choices than an ahead-of-time compiler, because it sees the program actually running. If a function is always called with the same type of object, the JIT can compile a fast version just for that case, and <a href="https://v8.dev/blog/maglev">fall back to slower code if the guess ever turns out wrong</a>. An AOT compiler has to produce code that's correct for every possible input, without seeing any of them.</p>
         <p>The price is <strong>warm-up</strong>. When a JIT-based program starts, nothing is hot yet, so it runs slowly, interpreted, while also spending CPU time on compiling. It reaches full speed only after the hot paths have been compiled.</p>
-        <p>(Most of these runtimes also include a garbage collector that frees memory for you. That's a big topic of its own: it's <a href="../memory-management/">part 7</a>.)</p>
+        <p>(Most of these runtimes also include a garbage collector that frees memory for you. That's a big topic of its own: it's <a href="../memory-management/">part 9</a>.)</p>
 
         <h2 id="implementations">It's the implementation, not the language</h2>
         <p>Here's the thing people mix up. &ldquo;Python is interpreted&rdquo; really means &ldquo;CPython, the Python most people install, is a bytecode interpreter&rdquo;. The language itself, the syntax and its meaning, doesn't say how it must be run.</p>

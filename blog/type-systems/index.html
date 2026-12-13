@@ -119,6 +119,8 @@
             <li><a href="../language-concepts/">The ideas that shape every language</a></li>
             <li><a href="../syntax-vs-semantics/">Same symbols, different rules</a></li>
             <li><strong>Type systems</strong> (you are here)</li>
+            <li>Names: binding, scope and lifetime <span class="soon">(coming soon)</span></li>
+            <li>Values: copy, share or move <span class="soon">(coming soon)</span></li>
             <li>How your code actually runs <span class="soon">(coming soon)</span></li>
             <li>Memory management <span class="soon">(coming soon)</span></li>
             <li>Garbage collection, up close <span class="soon">(coming soon)</span></li>
@@ -181,7 +183,7 @@ count + <span class="s">"!"</span>       <span class="c"># TypeError, but only w
         </figure>
 
         <p>A typo caught in the editor costs nothing. Caught by a test, a few minutes. Caught in production, a support ticket, a hotfix, and maybe a customer. Static typing moves a whole class of mistakes (wrong field names, wrong argument types, forgotten cases) to the far left of that line.</p>
-        <p>There's a bonus, too: because the editor knows the types, it can autocomplete fields and rename a function across a whole codebase safely. (How the compiler step itself works is part 6 (coming soon).)</p>
+        <p>There's a bonus, too: because the editor knows the types, it can autocomplete fields and rename a function across a whole codebase safely. (How the compiler step itself works is part 8 (coming soon).)</p>
         <p>The price is flexibility. You have to describe your data before you use it, and some perfectly valid programs are rejected because the compiler can't prove they're fine. That's the real trade: early feedback against freedom.</p>
 
         <h2 id="strong-weak">Strong vs weak: a different question</h2>
@@ -300,7 +302,7 @@ u.age + <span class="k">1</span>   <span class="c">// "411"</span></code></pre>
           <li><strong>TypeScript</strong> with <a href="https://www.typescriptlang.org/tsconfig/#strictNullChecks"><code>strictNullChecks</code></a> treats <code>null</code> and <code>undefined</code> as separate types, so <code>string</code> no longer quietly includes them.</li>
           <li><strong>Rust</strong> has no null at all. A value that might be missing is an <a href="https://doc.rust-lang.org/std/option/"><code>Option&lt;T&gt;</code></a>, either <code>Some(value)</code> or <code>None</code>, and you can't get at the value without dealing with both.</li>
         </ul>
-        <p>This is the same move as before: a crash that used to happen in production becomes an error in your editor. Missing values are one kind of failure; how languages handle the rest is part 10, on error handling (coming soon).</p>
+        <p>This is the same move as before: a crash that used to happen in production becomes an error in your editor. Missing values are one kind of failure; how languages handle the rest is part 12, on error handling (coming soon).</p>
 
         <h2 id="gradual">Gradual typing: types you add later</h2>
         <p>What if you already have a big JavaScript or Python codebase? Rewriting it is out of the question. <strong>Gradual typing</strong>, <a href="https://jsiek.github.io/home/WhatIsGradualTyping.html">a term from Jeremy Siek and Walid Taha's 2006 work</a>, is the answer: you add types to an existing dynamic language one file, or one function, at a time.</p>
@@ -350,7 +352,7 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
         <p><strong>Types can't catch logic bugs.</strong> A function that charges 100 times too much, because someone mixed up cents and dollars, type-checks perfectly if both are plain numbers. Types prove that certain mistakes are absent. They don't prove the program is right. You still need tests.</p>
         <p><strong>Types can become their own puzzle.</strong> Some type systems let you write types so clever nobody on the team can read them.</p>
         <p>So when is dynamic typing the right call? Short scripts. Glue code that will be read twice and thrown away. Data exploration. A prototype whose only job is to answer &ldquo;is this idea any good?&rdquo;. Small programs where one person holds the whole thing in their head. In all of these, the feedback you'd gain is small and the flexibility you'd lose is large.</p>
-        <p>The equation flips as code gets bigger, lives longer and has more people touching it. That's why TypeScript, Kotlin and Python type hints took off: static checking without the old ceremony, and in the gradual cases, the freedom to add it as the project grows. (More on choosing in part 11 (coming soon).)</p>
+        <p>The equation flips as code gets bigger, lives longer and has more people touching it. That's why TypeScript, Kotlin and Python type hints took off: static checking without the old ceremony, and in the gradual cases, the freedom to add it as the project grows. (More on choosing in part 13 (coming soon).)</p>
 
         <h2 id="checklist">My checklist</h2>
         <p>If you're using a static or gradual type system, these are the habits that get the most out of it:</p>

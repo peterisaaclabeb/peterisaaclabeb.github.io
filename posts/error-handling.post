@@ -32,7 +32,7 @@ read: 11
     <span class="k">return</span> <span class="k">nil</span>, fmt.Errorf(<span class="s">"charge order %s: %w"</span>, orderID, err)
 }</code></pre>
         <p>Four lines instead of one. Uglier, but you can see the failure and what the code does about it.</p>
-        <p>This post is <strong>part 10 of a series on programming languages</strong>. It's about the different ways languages deal with failure, and my argument is that the biggest difference between them isn't syntax or performance. It's <strong>visibility</strong>: when you read a call, can you see that it might fail?</p>
+        <p>This post is <strong>part 12 of a series on programming languages</strong>. It's about the different ways languages deal with failure, and my argument is that the biggest difference between them isn't syntax or performance. It's <strong>visibility</strong>: when you read a call, can you see that it might fail?</p>
 
         <!-- series -->
 

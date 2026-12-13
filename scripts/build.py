@@ -41,6 +41,8 @@ SERIES = [  # slug, label in the series box
     ("language-concepts", "The ideas that shape every language"),
     ("syntax-vs-semantics", "Same symbols, different rules"),
     ("type-systems", "Type systems"),
+    ("binding-scope-lifetime", "Names: binding, scope and lifetime"),
+    ("copy-share-or-move", "Values: copy, share or move"),
     ("how-code-runs", "How your code actually runs"),
     ("memory-management", "Memory management"),
     ("garbage-collection", "Garbage collection, up close"),
