@@ -38,7 +38,7 @@ SERIES = [  # slug, label in the series box
     ("languages-are-answers", "Every language is an answer to a problem"),
     ("paradigms", "Programming paradigms"),
     ("language-concepts", "The ideas that shape every language"),
-    ("syntax-vs-semantics", "Syntax is the easy part"),
+    ("syntax-vs-semantics", "Same symbols, different rules"),
     ("type-systems", "Type systems"),
     ("how-code-runs", "How your code actually runs"),
     ("memory-management", "Memory management"),

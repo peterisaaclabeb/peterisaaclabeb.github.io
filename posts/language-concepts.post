@@ -86,10 +86,10 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
 
         <h2 id="syntax">Syntax vs semantics</h2>
         <p><strong>Syntax</strong> is what code looks like: the keywords, the braces or indentation, where the semicolons go. <strong>Semantics</strong> is what the code <em>means</em>: what actually happens when it runs. (That's the <a href="https://en.wikipedia.org/wiki/Syntax_(programming_languages)#Syntax_versus_semantics">standard split</a>, in plain words.)</p>
-        <p>People argue about syntax because it's the first thing you see: indentation in Python, braces in C# and Go. But it's mostly taste, and you stop noticing it after a few weeks.</p>
+        <p>Syntax feels like the shallow part, the bit you already know when you switch languages, because the symbols look familiar. But it decides how your text is read before anything runs. <code>flags &amp; READONLY == 0</code> is grouped one way in C and JavaScript and another way in Go and Python, and only one of those groupings does what the line says.</p>
         <p>Semantics is where the surprises live. Look at <code>7 / 2</code>. In <a href="https://peps.python.org/pep-0238/">Python 3</a> and JavaScript it gives <code>3.5</code>. In C#, Go and Rust it gives <code>3</code>, because dividing two integers gives an integer. Same syntax, different meaning.</p>
         <p>Or take <code>b = a</code> where <code>a</code> is a list. In Python, <code>a</code> and <code>b</code> now point to the same list, so changing one changes the other. In Go, if <code>a</code> is an array (a fixed-size one, not a slice), the <a href="https://go.dev/blog/slices-intro">assignment copies it</a>. In Rust, assigning a <code>Vec</code> <a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"><em>moves</em> it</a>, and the compiler won't let you use <code>a</code> again. Share, copy, move.</p>
-        <p>Why it matters day to day: the bugs that hurt when you switch languages are almost never syntax errors. They're semantic ones, where familiar-looking code quietly does something else.</p>
+        <p>Why it matters day to day: the bugs that hurt when you switch languages are almost never syntax <em>errors</em>, the kind the compiler reports. They come from familiar-looking code that the new language reads, or runs, differently.</p>
         <p><a href="../syntax-vs-semantics/">More in part 4.</a></p>
 
         <h2 id="types">Type systems</h2>

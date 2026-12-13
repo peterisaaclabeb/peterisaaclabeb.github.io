@@ -211,7 +211,7 @@ read: 12
         <ol>
           <li><a href="../languages-are-answers/">Every language is an answer to a problem</a>: knowing the problem behind a language tells you what it's good at.</li>
           <li><a href="../language-concepts/">The ideas that shape every language</a>: a short tour of the ideas in parts 4 to 10.</li>
-          <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a>: what code means matters more than how it looks, so &ldquo;I like the syntax&rdquo; is a weak reason to choose.</li>
+          <li><a href="../syntax-vs-semantics/">Same symbols, different rules</a>: familiar-looking syntax is read differently in each language, so <a href="../syntax-vs-semantics/">Syntax is the easy part</a>: what code means matters more than how it looks, so &ldquo;I like the syntax&rdquo; is a weak reason to choose.ldquo;the syntax looks familiar<a href="../syntax-vs-semantics/">Syntax is the easy part</a>: what code means matters more than how it looks, so &ldquo;I like the syntax&rdquo; is a weak reason to choose.rdquo; is a weak reason to choose, and a reason to read carefully.</li>
           <li><a href="../type-systems/">Type systems</a>: what the compiler knows, and when. Question 5 leans on this.</li>
           <li><a href="../how-code-runs/">How your code actually runs</a>: compiled, interpreted and JIT, and why startup and speed differ. Question 4.</li>
           <li><a href="../memory-management/">Memory management</a>: who cleans up, and what that costs in pauses and memory. Also question 4.</li>

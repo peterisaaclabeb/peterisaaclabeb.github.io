@@ -22,11 +22,11 @@
       <description>Imperative, object-oriented, functional, declarative and logic programming, side by side on one small problem, and why almost every language now mixes them. Part 2 of a series on programming languages.</description>
     </item>
     <item>
-      <title>Syntax is the easy part</title>
+      <title>Same symbols, different rules</title>
       <link>https://peterisaac.dev/blog/syntax-vs-semantics/</link>
       <guid isPermaLink="true">https://peterisaac.dev/blog/syntax-vs-semantics/</guid>
       <pubDate>Sun, 13 Dec 2026 11:58:44 +0200</pubDate>
-      <description>We pick languages by how familiar the code looks. But a familiar look can hide a different meaning, and that's where the bugs live. Part 4 of a series on programming languages.</description>
+      <description>Operators, parentheses, assignment and the little @ look the same in every language you know. The rules behind them don't, and the code still compiles. Part 4 of a series on programming languages.</description>
     </item>
     <item>
       <title>Your webhook handler should do almost nothing</title>
