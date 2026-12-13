@@ -6,7 +6,7 @@
   </url>
   <url>
     <loc>https://peterisaac.dev/blog/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://peterisaac.dev/blog/idempotency/</loc>
@@ -27,5 +27,9 @@
   <url>
     <loc>https://peterisaac.dev/blog/webhooks-should-do-nothing/</loc>
     <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://peterisaac.dev/blog/syntax-vs-semantics/</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>

@@ -6,7 +6,14 @@
     <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
     <language>en</language>
     <atom:link href="https://peterisaac.dev/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Sat, 12 Dec 2026 12:42:39 +0200</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 11:58:44 +0200</lastBuildDate>
+    <item>
+      <title>Syntax is the easy part</title>
+      <link>https://peterisaac.dev/blog/syntax-vs-semantics/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/syntax-vs-semantics/</guid>
+      <pubDate>Sun, 13 Dec 2026 11:58:44 +0200</pubDate>
+      <description>Braces or indentation, semicolons or not: we argue about syntax because it's visible. The bugs live in semantics, in what the code actually means. Part 3 of a series on programming languages.</description>
+    </item>
     <item>
       <title>Your webhook handler should do almost nothing</title>
       <link>https://peterisaac.dev/blog/webhooks-should-do-nothing/</link>

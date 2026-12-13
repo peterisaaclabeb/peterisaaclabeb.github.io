@@ -114,7 +114,7 @@
           <ol>
             <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a></li>
             <li><strong>The ideas that shape every language</strong> (you are here)</li>
-            <li>Syntax is the easy part <span class="soon">(coming soon)</span></li>
+            <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a></li>
             <li>Type systems <span class="soon">(coming soon)</span></li>
             <li>How your code actually runs <span class="soon">(coming soon)</span></li>
             <li>Memory management <span class="soon">(coming soon)</span></li>
@@ -179,7 +179,7 @@
         <p>Semantics is where the surprises live. Look at <code>7 / 2</code>. In Python 3 and JavaScript it gives <code>3.5</code>. In C#, Go and Rust it gives <code>3</code>, because dividing two integers gives an integer. Same syntax, different meaning.</p>
         <p>Or take <code>b = a</code> where <code>a</code> is a list. In Python, <code>a</code> and <code>b</code> now point to the same list, so changing one changes the other. In Go, if <code>a</code> is an array (a fixed-size one, not a slice), the assignment copies it. In Rust, assigning a <code>Vec</code> <em>moves</em> it, and the compiler won't let you use <code>a</code> again. Share, copy, move.</p>
         <p>Why it matters day to day: the bugs that hurt when you switch languages are almost never syntax errors. They're semantic ones, where familiar-looking code quietly does something else.</p>
-        <p>More in part 3 (coming soon).</p>
+        <p><a href="../syntax-vs-semantics/">More in part 3.</a></p>
 
         <h2 id="types">Type systems</h2>
         <p>A <strong>type</strong> tells the language what kind of value something is: a number, a string, a list of users. The <strong>type system</strong> is the set of rules about how types can be used together, and when those rules are checked.</p>
@@ -349,7 +349,7 @@
 
         <h2 id="closing">Last thought</h2>
         <p>The next time a language feels strange, don't blame the syntax. Ask which of the six choices it made differently from what you're used to. The <code>"5" + 3</code> surprise is a type-system choice. A slow first request is a how-it-runs choice. A tangle of <code>if err != nil</code> is an error-handling choice, made on purpose.</p>
-        <p>Once you see languages that way, learning a new one gets much faster. You're not starting from zero; you're filling in a card. The rest of this series takes each row of that card and goes deep, starting with why syntax is the easy part.</p>
+        <p>Once you see languages that way, learning a new one gets much faster. You're not starting from zero; you're filling in a card. The rest of this series takes each row of that card and goes deep, starting with <a href="../syntax-vs-semantics/">why syntax is the easy part</a>.</p>
       </div>
 
       <footer class="post-footer">

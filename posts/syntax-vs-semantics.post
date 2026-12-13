@@ -1,9 +1,10 @@
 ---
 title: Syntax is the easy part
 description: Braces or indentation, semicolons or not: we argue about syntax because it's visible. The bugs live in semantics, in what the code actually means.
-date: 2026-12-11
-draft: true
+date: 2026-12-13
+draft: false
 read: 11
+feed_date: Sun, 13 Dec 2026 11:58:44 +0200
 ---
       <nav class="toc" aria-labelledby="toc-title">
         <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
