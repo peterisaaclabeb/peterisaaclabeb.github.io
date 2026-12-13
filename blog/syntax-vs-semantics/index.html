@@ -79,7 +79,7 @@
         <p class="post-meta">
           <span>Peter Isaac</span>
           <time datetime="2026-12-13">Dec 13, 2026</time>
-          <span>11 min read</span>
+          <span>15 min read</span>
         </p>
       </header>
 
@@ -99,10 +99,12 @@
       </nav>
 
       <div class="article">
-        <p>Here's one line of code, written the same way in four languages:</p>
-        <pre><code>7 / 2</code></pre>
-        <p>Python 3 and JavaScript say <code>3.5</code>. Java, C and C# say <code>3</code>. Same characters, same operator, and two different answers. Nobody gets a compiler error. The program just quietly does something else.</p>
-        <p>That's the whole idea of this post in one example. When developers compare languages, we argue about the parts we can see: braces or indentation, semicolons or not, <code>function</code> or <code>fn</code> or <code>def</code>. But the bugs that surprise you when you switch languages almost never come from how the code looks. They come from what the code <em>means</em>.</p>
+        <p>A Java service sends this JSON to a web page:</p>
+        <pre><code>{ <span class="s">"id"</span>: <span class="k">1234567890123456789</span> }</code></pre>
+        <p>The page parses it and reads the ID:</p>
+        <pre><code>JSON.parse(body).id   <span class="c">// 1234567890123456800</span></code></pre>
+        <p>The last three digits changed. There's no error and no warning, and both sides did exactly what their language says. Java's <code>long</code> holds that number fine. JavaScript stores every everyday number as a 64-bit float, which can only hold whole numbers exactly up to 2<sup>53</sup>, so it rounded the ID to the nearest one it could store. Now the page asks the server for an object that doesn't exist, or worse, one that belongs to someone else.</p>
+        <p>That's the whole idea of this post in one example. When developers compare languages, we argue about the parts we can see: braces or indentation, semicolons or not, <code>function</code> or <code>fn</code> or <code>def</code>. But the bugs that cost real time almost never come from how the code looks. They come from what the code <em>means</em>, and they show up most where two languages touch the same data.</p>
         <p>This is part 3 of a series on programming languages.</p>
 
         <aside class="callout series" aria-label="Series: programming languages">
@@ -235,98 +237,104 @@ console.log(settings()); <span class="c">// undefined</span></code></pre>
         <p>Notice something about all of these: they're either caught immediately, or they're about one specific rule you can learn once. That's very different from the next category.</p>
 
         <h2 id="same-code">Same code, different meaning</h2>
-        <p>This is where switching languages actually hurts. The code compiles, it looks exactly like code you've written for years, and it means something else.</p>
+        <p>You probably know the famous ones already: <code>7 / 2</code> is <code>3</code> in Java and <code>3.5</code> in Python, JavaScript's <code>==</code> converts types, Java's <code>==</code> on strings compares objects, Python's default <code>[]</code> is shared between calls. They're real, but they mostly bite in your first month, and a linter or an IDE warning catches most of them.</p>
+        <p>The ones below are different. They pass code review, they pass the tests, no tool flags them, and they tend to appear in production, often at the point where one service hands data to another.</p>
 
-        <h3>Numbers</h3>
-        <p>Back to the opening example. In Java, C and C#, dividing two integers gives an integer, and the remainder is thrown away. Python 3 changed <code>/</code> to always give a decimal result and added <code>//</code> for integer division. JavaScript has only one number type for everyday numbers (a 64-bit float), so <code>7 / 2</code> is just <code>3.5</code>.</p>
-        <p>Even integer division doesn't agree everywhere. With negative numbers, Python rounds down while Java and C round toward zero:</p>
-        <pre><code><span class="c"># Python</span>
-print(-<span class="k">7</span> // <span class="k">2</span>)   <span class="c"># -4</span></code></pre>
-        <pre><code><span class="c">// Java</span>
-System.out.println(-<span class="k">7</span> / <span class="k">2</span>);   <span class="c">// -3</span></code></pre>
-        <p>Port code that splits money into buckets, and that one-unit difference can survive a code review.</p>
+        <h3>Numbers that change on the way through</h3>
+        <p>Back to the opening example. Any 64-bit ID can hit it: database sequences that have been running for years, or the time-based IDs many systems generate, which are large from day one. Twitter ran into exactly this and started sending every ID twice, as a number in <code>id</code> and as a string in <code>id_str</code>, because JavaScript clients couldn't be trusted with the number.</p>
+        <p>The dangerous part is how quietly it fails. Small IDs in development and test data are well under 2<sup>53</sup>, so everything works. The bug only appears once real IDs grow past it. The fix is boring: send large IDs as strings in your APIs, and treat them as opaque text on the client. JavaScript has a <code>BigInt</code> type, but <code>JSON.parse</code> has already rounded the number before you get a chance to use it.</p>
 
-        <h3>Equality</h3>
-        <p>JavaScript has two equality operators. <code>==</code> converts the two sides to a common type before comparing; <code>===</code> doesn't. And <code>+</code> means &ldquo;add&rdquo; for numbers but &ldquo;join&rdquo; as soon as one side is a string:</p>
-        <pre><code><span class="s">"5"</span> + <span class="k">3</span>     <span class="c">// "53"  (string join)</span>
-<span class="s">"5"</span> - <span class="k">3</span>     <span class="c">// 2     (minus only works on numbers, so "5" becomes 5)</span>
-<span class="s">"5"</span> == <span class="k">5</span>    <span class="c">// true</span>
-<span class="s">"5"</span> === <span class="k">5</span>   <span class="c">// false</span></code></pre>
-        <p>Java has the opposite surprise. For objects, <code>==</code> asks &ldquo;are these the same object in memory?&rdquo;, not &ldquo;do they hold the same value?&rdquo;. Strings are objects:</p>
-        <pre><code>String a = <span class="s">"hello"</span>;
-String b = <span class="s">"hello"</span>;
-String c = <span class="k">new</span> String(<span class="s">"hello"</span>);
-System.out.println(a == b);       <span class="c">// true  (both point to the same pooled literal)</span>
-System.out.println(a == c);       <span class="c">// false (a different object with the same text)</span>
-System.out.println(a.equals(c));  <span class="c">// true  (compares the text)</span></code></pre>
-        <p>The first line is the trap. Java reuses one object for identical string literals (this is called <strong>interning</strong>), so <code>==</code> on strings often <em>seems</em> to work in tests and then fails on a string that came from user input or a database. In C#, <code>==</code> on two <code>string</code> values compares the text, and in Python <code>==</code> compares values while <code>is</code> checks identity.</p>
+        <h3>Rounding a half</h3>
+        <p>Every language rounds 2.4 down and 2.6 up. They disagree about 2.5:</p>
+        <pre><code>Python    round(<span class="k">2.5</span>)       <span class="c"># 2</span>
+JavaScript Math.round(<span class="k">2.5</span>)  <span class="c">// 3</span>
+Java      Math.round(<span class="k">2.5</span>)   <span class="c">// 3</span>
+C#        Math.Round(<span class="k">2.5</span>)   <span class="c">// 2</span>
+Go        math.Round(<span class="k">2.5</span>)   <span class="c">// 3</span></code></pre>
+        <p>Python and C# use <strong>banker's rounding</strong> by default: halves go to the nearest even number, so 0.5 becomes 0, 1.5 becomes 2 and 2.5 also becomes 2. Over many values this cancels out instead of always pushing up. The others round halves up. Negative numbers split them again: <code>Math.round(-2.5)</code> is <code>-2</code> in Java and JavaScript (they round towards positive infinity), while Go's <code>math.Round(-2.5)</code> is <code>-3</code> (it rounds away from zero).</p>
+        <p>Now picture a 2.5% fee on an amount of 100 cents, calculated by a Python backend and shown by a JavaScript frontend. The backend says 2 cents, the screen said 3. Each line of code is correct; the two systems just disagree on what &ldquo;round&rdquo; means. Floats add a second layer on top: <code>round(2.675, 2)</code> in Python gives <code>2.67</code>, because 2.675 can't be stored exactly as a binary float and is really a hair below it.</p>
+        <p>The fix is to stop relying on the default. Pick one rounding rule for the whole system, write it down, and use decimal types that let you name the rule (<code>BigDecimal</code> with a <code>RoundingMode</code> in Java, <code>decimal</code> with <code>MidpointRounding</code> in C#, the <code>decimal</code> module in Python).</p>
+
+        <h3>What happens past the biggest number</h3>
+        <p>Add 1 to the largest 32-bit integer and you get five different behaviours:</p>
+        <ul>
+          <li><strong>Java, C# and Go</strong> wrap around silently: <code>2147483647 + 1</code> becomes <code>-2147483648</code>. A counter, a total or a size goes negative and keeps running.</li>
+          <li><strong>Python</strong> just makes the number bigger. Integers have no fixed size, so there is no overflow at all.</li>
+          <li><strong>Rust</strong> panics in a debug build and wraps in a release build, unless you ask for checked or saturating arithmetic. So the bug you'd catch while developing behaves differently in production.</li>
+          <li><strong>C</strong> says signed overflow is <strong>undefined behaviour</strong>, which means the compiler may assume it never happens. Write an overflow check like <code>if (x + 1 &lt; x)</code> and GCC is allowed to replace it with <code>false</code>. It does: compiled with GCC, that check returns false even for the largest <code>int</code>.</li>
+          <li><strong>JavaScript</strong> has no fixed-size integers for normal maths, so it never wraps; it loses precision past 2<sup>53</sup> instead. But its bitwise operators work on 32-bit integers, so <code>(2 ** 31) | 0</code> is <code>-2147483648</code>.</li>
+        </ul>
+        <p>Java has <code>Math.addExact</code> and C# has <code>checked</code> blocks that throw instead of wrapping. Few codebases use them until after the first incident.</p>
 
         <h2 id="quiet-traps">The traps that hide longer</h2>
-        <p>These can sit in a codebase for months.</p>
+        <p>These can sit in a codebase for months, because the data that triggers them is rare in tests and common in the real world.</p>
 
-        <h3>Default arguments that remember</h3>
-        <pre><code><span class="k">def</span> add_item(item, items=[]):
-    items.append(item)
-    <span class="k">return</span> items
+        <h3>What &ldquo;length&rdquo; counts</h3>
+        <p>Here is one emoji, a thumbs up with a skin tone. Ask four languages how long it is:</p>
+        <pre><code><span class="s">"👍🏽"</span>
+JavaScript, Java, C#   .length       <span class="c">// 4  (UTF-16 units)</span>
+Python                 len(s)        <span class="c"># 2  (code points)</span>
+Go                     len(s)        <span class="c">// 8  (bytes)</span>
+Swift                  s.count       <span class="c">// 1  (what a person sees)</span></code></pre>
+        <p>None of them is wrong; they're counting different things. Text is stored as numbers called code points, encoded as bytes, and what a person sees as one character can be several code points. JavaScript, Java and C# count 16-bit units, where many emoji take two each.</p>
+        <p>This turns into a real bug when two systems enforce the same limit. Say a Python API checks that a display name is at most 20 characters and passes it to a Java service with <code>@Size(max = 20)</code>. A name with a few emoji passes in Python and is rejected by Java, because Java counts more units. Or a frontend cuts a long name at 20 units and slices an emoji in half, leaving a broken character that shows up as &ldquo;&#xFFFD;&rdquo; once it's saved.</p>
 
-print(add_item(<span class="s">"a"</span>))   <span class="c"># ['a']</span>
-print(add_item(<span class="s">"b"</span>))   <span class="c"># ['a', 'b']</span></code></pre>
-        <p>In Python, the default value is created once, when the function is defined, not on every call. So every call that uses the default shares the same list. In JavaScript, a default parameter is evaluated fresh on each call, so the same-looking code behaves the way you'd expect. The usual Python fix is <code>items=None</code> and creating the list inside the function.</p>
+        <h3>Lowercase depends on the server</h3>
+        <pre><code><span class="s">"TITLE"</span>.toLowerCase()   <span class="c">// Java on a Turkish-locale server: "tıtle"</span></code></pre>
+        <p>In Turkish, the lowercase of <code>I</code> is a dotless <code>ı</code>. Java's <code>toLowerCase()</code> and C#'s <code>ToLower()</code> use the machine's locale by default, so the same code compares strings differently depending on where it's deployed. A check like <code>header.toLowerCase().equals("title")</code> passes on every developer laptop and fails for a customer whose server is set to Turkish. Python's <code>lower()</code> and JavaScript's <code>toLowerCase()</code> ignore the locale, which is part of why this trap catches people coming from those languages.</p>
+        <p>The fix is to name the locale whenever the text is for the program rather than for a person: <code>toLowerCase(Locale.ROOT)</code> in Java, <code>ToLowerInvariant()</code> in C#.</p>
 
-        <h3>Loops and closures</h3>
-        <p>A <strong>closure</strong> is a function that remembers variables from the place where it was created. The question is whether it remembers the variable or the value it had at the time:</p>
-        <pre><code><span class="k">for</span> (<span class="k">var</span> i = <span class="k">0</span>; i &lt; <span class="k">3</span>; i++) {
-  setTimeout(() =&gt; console.log(i), <span class="k">0</span>);
+        <h3>The order of a map</h3>
+        <p>Loop over a map or dictionary, and the order you get depends on the language:</p>
+        <ul>
+          <li><strong>Python</strong> keeps insertion order, and has promised to since 3.7.</li>
+          <li><strong>Go</strong> randomises it on purpose, so the same loop gives a different order from one run to the next. That stops anyone relying on it.</li>
+          <li><strong>Java's <code>HashMap</code></strong> promises nothing. In practice the order is stable, until it isn't: Java 8 changed how <code>HashMap</code> stores entries, and a lot of tests that had quietly depended on the old order broke during the upgrade.</li>
+          <li><strong>JavaScript</strong> objects keep insertion order, except that keys that look like whole numbers always come first, sorted.</li>
+        </ul>
+        <p>That last rule crosses services nicely. A Python service sends a JSON object keyed by IDs in a deliberate order, and the browser reorders it:</p>
+        <pre><code>Object.keys(JSON.parse(<span class="s">'{"b":1, "20":1, "3":1, "a":1}'</span>))
+<span class="c">// ["3", "20", "b", "a"]</span></code></pre>
+        <p>If the order matters, send a list, not a map.</p>
+
+        <h3>A nil that isn't nil</h3>
+        <p>This one is Go's, and it surprises experienced Go developers too:</p>
+        <pre><code><span class="k">func</span> find() error {
+    <span class="k">var</span> err *NotFoundError = <span class="k">nil</span>
+    <span class="k">return</span> err
 }
-<span class="c">// prints 3, 3, 3</span>
 
-<span class="k">for</span> (<span class="k">let</span> i = <span class="k">0</span>; i &lt; <span class="k">3</span>; i++) {
-  setTimeout(() =&gt; console.log(i), <span class="k">0</span>);
-}
-<span class="c">// prints 0, 1, 2</span></code></pre>
-        <p>With <code>var</code> there is one <code>i</code> for the whole loop, and by the time the callbacks run it's 3. With <code>let</code> each iteration gets its own <code>i</code>. One keyword, no visible difference in structure, completely different behaviour. Go had the <code>var</code>-style behaviour in its loops for years and changed it to one variable per iteration in Go 1.22, which tells you how often it bit people.</p>
+<span class="k">if</span> err := find(); err != <span class="k">nil</span> {
+    <span class="c">// this runs</span>
+}</code></pre>
+        <p>An interface value in Go holds two things: a type and a value. Returning a nil <code>*NotFoundError</code> as an <code>error</code> gives you an interface whose value is nil but whose type isn't, and that interface is not equal to <code>nil</code>. So a function that &ldquo;returns nil&rdquo; reports an error. The fix is to return a literal <code>nil</code> when there's no error, never a typed nil pointer.</p>
 
-        <h3>Passing references by value</h3>
-        <p>In Java, Python, JavaScript and C#, when you pass an object to a function, the function gets a copy of the <em>reference</em> (the pointer to the object), not a copy of the object. That leads to a split that confuses almost everyone at first:</p>
-        <pre><code><span class="k">def</span> reset(items):
-    items = []        <span class="c"># points the local name at a new list; caller unaffected</span>
-
-<span class="k">def</span> clear(items):
-    items.clear()     <span class="c"># changes the list the caller also sees</span>
-
-data = [<span class="k">1</span>, <span class="k">2</span>, <span class="k">3</span>]
-reset(data)
-print(data)           <span class="c"># [1, 2, 3]</span>
-clear(data)
-print(data)           <span class="c"># []</span></code></pre>
-        <p>Reassigning the parameter changes nothing outside. Changing the object it points to changes it for everyone. Some languages add a way to really pass the variable itself (C# has <code>ref</code>, C++ has references), and then reassigning <em>does</em> affect the caller.</p>
-
-        <h3>What counts as true</h3>
-        <p>Every language has to decide what <code>if (something)</code> means when <code>something</code> isn't a boolean. They don't agree:</p>
-        <pre><code><span class="c"># Python: empty collections are false</span>
-<span class="k">if</span> []:
-    print(<span class="s">"never printed"</span>)</code></pre>
-        <pre><code><span class="c">// JavaScript: every object is true, even an empty array</span>
-<span class="k">if</span> ([]) console.log(<span class="s">"printed"</span>);</code></pre>
-        <p>Ruby goes further: only <code>nil</code> and <code>false</code> are false, so <code>0</code> and <code>""</code> are true. And in both Python and JavaScript, <code>or</code>/<code>||</code> return one of the operands, not a boolean. So <code>count || 10</code> in JavaScript gives <code>10</code> when <code>count</code> is <code>0</code>, which is a bug if zero was a valid count. JavaScript later added <code>??</code>, which only falls back on <code>null</code> or <code>undefined</code>.</p>
+        <h3>When async work actually starts</h3>
+        <p>Call an async function and forget the <code>await</code>. What happens depends on the language:</p>
+        <ul>
+          <li><strong>JavaScript</strong> (and C#) start the work immediately. It runs, but if it fails, the <code>try/catch</code> around the call doesn't see it, because the error arrives later on a promise nobody is watching. In Node.js that unhandled rejection crashes the process.</li>
+          <li><strong>Python</strong> doesn't start anything. Calling an async function only creates a coroutine object; the work never runs, and all you get is a <code>RuntimeWarning</code> that the coroutine was never awaited.</li>
+          <li><strong>Rust</strong> is the same as Python: a future does nothing until something polls it, and the compiler warns you that it's unused.</li>
+        </ul>
+        <p>So the same mistake means &ldquo;work done, error lost&rdquo; in one language and &ldquo;work silently skipped&rdquo; in another. If you move between them, that's two different failure modes to look for in review.</p>
 
         <h2 id="cheat-sheet">The cheat sheet</h2>
-        <p>Here are the examples side by side. None of these is a syntax difference; every row is code that looks the same and means something different.</p>
+        <p>Here are the examples side by side. None of these is a syntax difference; every row is the same operation meaning something different.</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr><th>Code</th><th>One meaning</th><th>Another meaning</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>7 / 2</code></td><td>Python 3, JavaScript: <code>3.5</code></td><td>Java, C, C#: <code>3</code></td></tr>
-              <tr><td>integer <code>-7 / 2</code></td><td>Python (<code>//</code>): <code>-4</code></td><td>Java, C: <code>-3</code></td></tr>
-              <tr><td><code>"5" + 3</code></td><td>JavaScript, Java, C#: <code>"53"</code></td><td>Python: <code>TypeError</code></td></tr>
-              <tr><td><code>a == b</code> on strings</td><td>Python, C#: same text?</td><td>Java: same object?</td></tr>
-              <tr><td><code>"5" == 5</code></td><td>JavaScript: <code>true</code></td><td>Python: <code>False</code></td></tr>
-              <tr><td>default <code>items=[]</code></td><td>Python: one shared list</td><td>JavaScript: a new array each call</td></tr>
-              <tr><td>closure in a loop</td><td>JS <code>var</code>: one shared variable</td><td>JS <code>let</code>, Go 1.22+: one per iteration</td></tr>
-              <tr><td><code>if []</code></td><td>Python: false</td><td>JavaScript, Ruby: true</td></tr>
-              <tr><td><code>0</code> as a condition</td><td>Python, JavaScript, C: false</td><td>Ruby: true</td></tr>
+              <tr><td>a 64-bit ID in JSON</td><td>Java, Python, Go: exact</td><td>JavaScript: rounded past 2<sup>53</sup></td></tr>
+              <tr><td><code>round(2.5)</code></td><td>Python, C#: <code>2</code></td><td>JavaScript, Java, Go: <code>3</code></td></tr>
+              <tr><td><code>round(-2.5)</code></td><td>Java, JavaScript: <code>-2</code></td><td>Go: <code>-3</code></td></tr>
+              <tr><td>largest <code>int</code> + 1</td><td>Java, C#, Go: wraps negative</td><td>Python: grows; Rust debug: panics; C: undefined</td></tr>
+              <tr><td>length of <code>"👍🏽"</code></td><td>JavaScript, Java, C#: <code>4</code></td><td>Python: <code>2</code>; Go: <code>8</code>; Swift: <code>1</code></td></tr>
+              <tr><td><code>"TITLE"</code> to lowercase</td><td>Python, JavaScript: <code>"title"</code></td><td>Java, C# on a Turkish server: <code>"tıtle"</code></td></tr>
+              <tr><td>map iteration order</td><td>Python: insertion order</td><td>Go: random; Java <code>HashMap</code>: unspecified</td></tr>
+              <tr><td>typed nil returned as an interface</td><td>most languages: null is null</td><td>Go: <code>err != nil</code> is true</td></tr>
+              <tr><td>async call without <code>await</code></td><td>JavaScript, C#: runs, errors lost</td><td>Python, Rust: never runs</td></tr>
             </tbody>
           </table>
         </div>
@@ -336,10 +344,13 @@ print(data)           <span class="c"># []</span></code></pre>
         <div class="callout">
           <ul>
             <li>Read the parts of the official reference on <strong>equality</strong>: what <code>==</code> compares, and how to compare by value and by identity.</li>
-            <li>Read the part on <strong>numbers</strong>: integer division, overflow (does it wrap, throw, or grow?), and whether decimals are floats.</li>
+            <li>Read the part on <strong>numbers</strong>: integer division, overflow (does it wrap, throw, or grow?), the default rounding mode, and whether decimals are floats.</li>
+            <li>Find out what happens to <strong>numbers at the boundary</strong>: which languages on the other side of your APIs can't hold a 64-bit integer.</li>
+            <li>Find out what <strong>string length</strong> counts (bytes, UTF-16 units, code points or characters) and which string functions depend on the <strong>locale</strong>.</li>
             <li>Read the part on <strong>scope</strong>: where a variable lives, and what a closure captures.</li>
             <li>Find out how <strong>arguments are passed</strong>: copies, references, or both depending on the type.</li>
             <li>Find out what counts as <strong>true and false</strong>, and what <code>and</code>/<code>or</code> return.</li>
+            <li>Check whether <strong>map order</strong> is promised, and when <strong>async work starts</strong>: on the call, or on the <code>await</code>.</li>
             <li>Check the <strong>evaluation order</strong>: are function arguments evaluated left to right, and are defaults evaluated once or per call?</li>
             <li>Learn what <strong>&ldquo;nothing&rdquo;</strong> looks like (<code>null</code>, <code>None</code>, <code>nil</code>, <code>undefined</code>) and what happens when you touch it.</li>
             <li>Write your own <strong>list of ten traps</strong> as you find them, with a two-line example for each.</li>
@@ -350,7 +361,7 @@ print(data)           <span class="c"># []</span></code></pre>
 
         <h2 id="does-syntax-matter">So does syntax matter at all?</h2>
         <p>Yes, just less than the arguments suggest. The strongest case for syntax is that code is read far more often than it's written, and syntax decides how easily it reads. Python's indentation forces a consistent shape on everyone's code. Go's single official formatter (<code>gofmt</code>) largely ended formatting debates in that community. Good syntax also helps tooling: a grammar that's easy to parse makes better editors, linters and refactoring tools.</p>
-        <p>But notice that those are benefits you feel after a few weeks with a language, and they're mostly about comfort and consistency. Ugly braces rarely break anything in production. <code>==</code> meaning something you didn't expect can.</p>
+        <p>But notice that those are benefits you feel after a few weeks with a language, and they're mostly about comfort and consistency. Ugly braces rarely break anything in production. An ID that quietly loses its last three digits does.</p>
         <p>There are places where syntax really is the main decision:</p>
         <ul>
           <li><strong>Domain-specific languages</strong> (small languages made for one job, like SQL for queries or a rules language for pricing): the people reading them may not be programmers, so how the code looks decides whether they can use it at all.</li>
@@ -361,7 +372,7 @@ print(data)           <span class="c"># []</span></code></pre>
 
         <h2 id="closing">Last thought</h2>
         <p>Syntax is the part of a language you can see, so it's the part we argue about. Semantics is the part you can't see, so it's the part that surprises you. A new syntax takes a week to stop feeling strange. A new set of meaning rules can take months to stop causing bugs, unless you go and learn them on purpose.</p>
-        <p>So next time you pick up a language, don't ask &ldquo;how do I write an <code>if</code>?&rdquo;. Ask &ldquo;what does <code>==</code> do here?&rdquo;. That question will save you more time.</p>
+        <p>So next time you pick up a language, don't ask &ldquo;how do I write an <code>if</code>?&rdquo;. Ask &ldquo;what happens here to a huge number, a half, an emoji, or a server in another country?&rdquo;. That question will save you more time.</p>
       </div>
 
       <footer class="post-footer">
