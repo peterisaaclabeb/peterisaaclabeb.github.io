@@ -18,6 +18,7 @@ read: 11
           <li><a href="#verbose">&ldquo;Go&rsquo;s error handling is too verbose&rdquo;</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -67,7 +68,7 @@ read: 11
           <figcaption>Left to right: more typing, fewer surprises.</figcaption>
         </figure>
 
-        <p>The oldest approach is C's. A function returns a special value when it fails, often <code>-1</code> or <code>NULL</code>, and puts the reason in a global variable called <code>errno</code>. <code>fopen</code> returns <code>NULL</code> if it can't open the file, and <code>errno</code> tells you why. It's visible, in a way, but nothing forces you to check it, and <code>errno</code> gets overwritten by the next call that fails. Forgetting to check a return code is a classic C bug.</p>
+        <p>The oldest approach is C's. A function returns a special value when it fails, often <code>-1</code> or <code>NULL</code>, and puts the reason in a global variable called <a href="https://man7.org/linux/man-pages/man3/errno.3.html"><code>errno</code></a>. <code>fopen</code> returns <code>NULL</code> if it can't open the file, and <code>errno</code> tells you why. It's visible, in a way, but nothing forces you to check it, and <code>errno</code> gets overwritten by the next call that fails. Forgetting to check a return code is a classic C bug.</p>
         <p>The other styles are, each in its own way, answers to these problems. Here's the tour.</p>
 
         <h2 id="exceptions">Exceptions: clean code, hidden exits</h2>
@@ -76,28 +77,28 @@ read: 11
         <p>The cost is the thing from the opening: every function call is a possible exit, and you can't see which ones. To know what <code>charge()</code> can throw, you read its docs and the code of everything it calls. In practice, people don't, and they find out in production.</p>
 
         <h3>Java tried to fix that</h3>
-        <p>Java has <strong>checked exceptions</strong>: if a method can throw one, it must say so in its signature, and every caller must either catch it or declare it too. The compiler enforces this.</p>
+        <p>Java has <a href="https://docs.oracle.com/javase/tutorial/essential/exceptions/runtime.html"><strong>checked exceptions</strong></a>: if a method can throw one, it must say so in its signature, and every caller must either catch it or declare it too. The compiler enforces this.</p>
         <pre><code><span class="c">// Callers must catch IOException or add "throws IOException" themselves</span>
 String readConfig(Path path) <span class="k">throws</span> IOException {
     <span class="k">return</span> Files.readString(path);
 }</code></pre>
         <p>That's visibility, enforced. But it got a mixed reception. Adding a new exception to a low-level method changes the signature of every method above it, so people often wrap everything in a generic exception, or catch and ignore it just to make the compiler happy. Java also has <strong>unchecked</strong> exceptions (subclasses of <code>RuntimeException</code>, like <code>NullPointerException</code>) that need no declaration, and many modern libraries lean on those.</p>
-        <p>C# looked at this and chose not to have checked exceptions at all. Anders Hejlsberg, C#'s lead designer, has said in interviews that his worry was mostly about versioning and scale: in big systems the <code>throws</code> lists grow, change often, and end up being worked around rather than handled. Kotlin later made the same choice.</p>
-        <p>One middle ground worth knowing: Swift uses <code>throw</code>, but every call to a function that can throw must be marked with <code>try</code>. The failure stays out of the return type, but you can see it at the call site.</p>
+        <p>C# looked at this and chose not to have checked exceptions at all. Anders Hejlsberg, C#'s lead designer, has <a href="https://www.artima.com/articles/the-trouble-with-checked-exceptions">said in interviews</a> that his worry was mostly about versioning and scale: in big systems the <code>throws</code> lists grow, change often, and end up being worked around rather than handled. <a href="https://kotlinlang.org/docs/exceptions.html">Kotlin later made the same choice</a>.</p>
+        <p>One middle ground worth knowing: <a href="https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ErrorHandling.md">Swift</a> uses <code>throw</code>, but every call to a function that can throw must be marked with <code>try</code>. The failure stays out of the return type, but you can see it at the call site.</p>
 
         <h2 id="error-values">Go: errors are just values</h2>
-        <p>Go (2009) went back to C's idea and fixed its worst parts. A function that can fail returns two things: its result and an <code>error</code>. The error is a normal value, not a special number, and by convention it's always the last return value. If it's <code>nil</code>, things worked.</p>
+        <p><a href="https://go.dev/doc/faq#exceptions">Go</a> (2009) went back to C's idea and fixed its worst parts. A function that can fail returns two things: its result and an <code>error</code>. The error is a normal value, not a special number, and by convention it's always the last return value. If it's <code>nil</code>, things worked.</p>
         <pre><code>f, err := os.Open(<span class="s">"config.json"</span>)
 <span class="k">if</span> err != <span class="k">nil</span> {
     <span class="k">return</span> fmt.Errorf(<span class="s">"load config: %w"</span>, err)
 }
 <span class="k">defer</span> f.Close()</code></pre>
-        <p>The <code>%w</code> verb <strong>wraps</strong> the original error: the new error carries a message with context (&ldquo;load config&rdquo;) and keeps the original inside it. Later, <code>errors.Is(err, os.ErrNotExist)</code> can still find the original, however many layers of wrapping are on top. Your final log line reads like a breadcrumb trail: <code>handle order 812: load config: open config.json: no such file or directory</code>.</p>
+        <p>The <code>%w</code> verb <a href="https://go.dev/blog/go1.13-errors"><strong>wraps</strong></a> the original error: the new error carries a message with context (&ldquo;load config&rdquo;) and keeps the original inside it. Later, <code>errors.Is(err, os.ErrNotExist)</code> can still find the original, however many layers of wrapping are on top. Your final log line reads like a breadcrumb trail: <code>handle order 812: load config: open config.json: no such file or directory</code>.</p>
         <p>Every failure point is visible, and you decide, line by line, what happens. What Go doesn't do is <em>force</em> you. You can write <code>f, _ := os.Open(...)</code> and throw the error away, and the compiler is fine with it (linters will complain, which is one reason to always run them). So Go is visible but unchecked: in the middle of the diagram.</p>
-        <p>Go also has <code>panic</code>, which stops the normal flow and unwinds the stack, a lot like an exception. The convention is that panics are for bugs and impossible situations, not for things like a missing file or a declined card. That split will matter later.</p>
+        <p>Go also has <a href="https://go.dev/doc/effective_go#panic"><code>panic</code></a>, which stops the normal flow and unwinds the stack, a lot like an exception. The convention is that panics are for bugs and impossible situations, not for things like a missing file or a declined card. That split will matter later.</p>
 
         <h2 id="result-types">Rust: Result, Option and the ? operator</h2>
-        <p>Rust takes the last step: the error is part of the <strong>type</strong>. A function that can fail returns <code>Result&lt;T, E&gt;</code>, which is either <code>Ok(value)</code> or <code>Err(error)</code>. You can't get the value out without saying what happens in the <code>Err</code> case, and if you ignore a <code>Result</code> entirely, the compiler warns you.</p>
+        <p>Rust takes the last step: the error is part of the <strong>type</strong>. A function that can fail returns <a href="https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"><code>Result&lt;T, E&gt;</code></a>, which is either <code>Ok(value)</code> or <code>Err(error)</code>. You can't get the value out without saying what happens in the <code>Err</code> case, and if you ignore a <code>Result</code> entirely, the compiler warns you.</p>
         <p>That sounds exhausting, so Rust gives you the <code>?</code> operator. Put it after a call, and it means: &ldquo;if this is an error, return it from my function right now; otherwise give me the value.&rdquo; It's the Go <code>if err != nil { return err }</code> block, in one character, and still visible on the line. You'll see it in the full example below.</p>
         <p>The same idea replaces null. Instead of a value that might secretly be null, Rust has <code>Option&lt;T&gt;</code>: either <code>Some(value)</code> or <code>None</code>. If a function might not find a card, its return type says so, and you have to handle both cases before you touch the card:</p>
         <pre><code><span class="k">fn</span> main() {
@@ -107,9 +108,9 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
         None =&gt; println!(<span class="s">"no card on file, ask the customer"</span>),
     }
 }</code></pre>
-        <p>Tony Hoare, who introduced the null reference in the 1960s, later called it his &ldquo;billion-dollar mistake&rdquo;. <code>Option</code> is the type-system fix: &ldquo;might be missing&rdquo; becomes something the compiler knows, instead of something you remember. (There's more on what compilers can know in <a href="../type-systems/">part 5, on type systems</a>.)</p>
-        <p>None of this is Rust's invention. Haskell has had <code>Maybe</code> and <code>Either</code> for decades, and OCaml and F# have similar types. It's spreading into exception languages too: Java has <code>Optional</code> (since Java 8), C++23 added <code>std::expected</code>, and libraries like neverthrow (TypeScript) and Vavr (Java) bring Result-style types.</p>
-        <p>Rust has panics too, with the same meaning as Go's: <code>.unwrap()</code> on an <code>Err</code> or <code>None</code> panics, and that's you saying &ldquo;if this fails, it's a bug&rdquo;. Errors are for things that can happen. Panics are for things that shouldn't.</p>
+        <p>Tony Hoare, who introduced the null reference in the 1960s, later called it his <a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">&ldquo;billion-dollar mistake&rdquo;</a>. <code>Option</code> is the type-system fix: &ldquo;might be missing&rdquo; becomes something the compiler knows, instead of something you remember. (There's more on what compilers can know in <a href="../type-systems/">part 5, on type systems</a>.)</p>
+        <p>None of this is Rust's invention. Haskell has had <code>Maybe</code> and <code>Either</code> for decades, and OCaml and F# have similar types. It's spreading into exception languages too: Java has <a href="https://docs.oracle.com/javase/8/docs/api/java/util/Optional.html"><code>Optional</code></a> (since Java 8), C++23 added <a href="https://en.cppreference.com/w/cpp/utility/expected"><code>std::expected</code></a>, and libraries like neverthrow (TypeScript) and Vavr (Java) bring Result-style types.</p>
+        <p>Rust has <a href="https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html">panics too</a>, with the same meaning as Go's: <code>.unwrap()</code> on an <code>Err</code> or <code>None</code> panics, and that's you saying &ldquo;if this fails, it's a bug&rdquo;. Errors are for things that can happen. Panics are for things that shouldn't.</p>
 
         <h2 id="same-function">One function, three languages</h2>
         <p>Here's the same small function in all three styles: take an amount typed by a user (in cents, to keep it simple), check it, and charge a card through a payment gateway. Same logic, same failures.</p>
@@ -253,16 +254,16 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
         <p>An empty <code>catch</code> block, an <code>except: pass</code>, a Go <code>_</code> where the error should be. The failure still happened; nobody will find out until the numbers don't add up.</p>
 
         <h3>2. Catching too broadly</h3>
-        <p>The code above catches <code>Exception</code>, so a typo in <code>charge()</code> that raises <code>AttributeError</code> is treated like a failed payment. In Python, a bare <code>except:</code> is even worse: it also catches <code>KeyboardInterrupt</code> and <code>SystemExit</code>. Catch the specific errors you know how to handle, and let the rest go up.</p>
+        <p>The code above catches <code>Exception</code>, so a typo in <code>charge()</code> that raises <code>AttributeError</code> is treated like a failed payment. In Python, a <a href="https://docs.python.org/3/reference/compound_stmts.html#except-clause">bare <code>except:</code></a> is even worse: it also catches <code>KeyboardInterrupt</code> and <code>SystemExit</code>. Catch the specific errors you know how to handle, and let the rest go up.</p>
 
         <h3>3. Logging and rethrowing at every layer</h3>
         <p>The repository logs it and rethrows. The service logs it and rethrows. The controller logs it and returns a 500. Now one failure is three log entries, and whoever's on call is counting errors that aren't there. Pick one place, usually the top of the request, to log. Everywhere else, add context and pass the error on.</p>
 
         <h3>4. Losing the original cause</h3>
-        <p>Wrapping an error in your own type is good. Throwing away the original while you do it isn't. <code>raise PaymentFailed("charge failed")</code> inside an <code>except</code> hides the real reason; <code>raise PaymentFailed("charge failed") from e</code> keeps it. Java has a <code>cause</code> argument on its exception constructors for this. In Go, using <code>%v</code> instead of <code>%w</code> keeps the message but breaks <code>errors.Is</code>, because the original error is no longer inside.</p>
+        <p>Wrapping an error in your own type is good. Throwing away the original while you do it isn't. <code>raise PaymentFailed("charge failed")</code> inside an <code>except</code> hides the real reason; <code>raise PaymentFailed("charge failed") from e</code> <a href="https://docs.python.org/3/tutorial/errors.html#exception-chaining">keeps it</a>. Java has a <code>cause</code> argument on its exception constructors for this. In Go, using <code>%v</code> instead of <code>%w</code> keeps the message but breaks <code>errors.Is</code>, because the original error is no longer inside.</p>
 
         <h2 id="verbose">&ldquo;Go&rsquo;s error handling is too verbose&rdquo;</h2>
-        <p>This is the most common complaint about Go, and it's fair. A function with five calls that can fail has five <code>if err != nil</code> blocks, and a lot of them just add a message and return. The Go team has looked at several proposals to shorten it and, so far, kept it as it is.</p>
+        <p>This is the most common complaint about Go, and it's fair. A function with five calls that can fail has five <code>if err != nil</code> blocks, and a lot of them just add a message and return. The Go team has <a href="https://go.dev/blog/error-syntax">looked at several proposals</a> to shorten it and, in 2025, decided to stop pursuing syntax changes for it.</p>
         <p>But look at what those lines actually contain. Each one is a decision: wrap and return, retry, or handle it here. With exceptions, the same decisions exist; they're just not written down, which often means they weren't made. And code is read more than it's written: in a review, the <code>if err != nil</code> is exactly where you want to look.</p>
         <p>My take: for code that moves money or important data, visible failure paths are worth the extra lines. I'd rather read four lines and know what happens than read one and guess.</p>
         <p>Where I'd drop the argument: a short script, a data notebook, a build tool. There, the right response to almost any failure is to stop with a stack trace, which exceptions give you for free. Visibility matters most when failures are expected, varied and expensive.</p>
@@ -286,5 +287,26 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
         <h2 id="closing">Last thought</h2>
         <p>Exceptions, error values and Result types are three answers to the same question: where should a failure be written down? In the docs, in the code, or in the type. The further right you go, the more typing you do and the fewer surprises you get.</p>
         <p>But the language only decides how visible your failures are. Deciding what each failure <em>means</em>, whether to return it, retry it or crash on it, is still your job, in every language. Get that right and any of these styles will serve you well. Get it wrong and none of them will save you.</p>
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://man7.org/linux/man-pages/man3/errno.3.html">errno(3)</a>, Linux manual pages.</li>
+          <li><a href="https://docs.oracle.com/javase/tutorial/essential/exceptions/runtime.html">Unchecked Exceptions: The Controversy</a>, Oracle, The Java Tutorials.</li>
+          <li><a href="https://www.artima.com/articles/the-trouble-with-checked-exceptions">The Trouble with Checked Exceptions</a>, Bill Venners and Bruce Eckel with Anders Hejlsberg, Artima (2003).</li>
+          <li><a href="https://kotlinlang.org/docs/exceptions.html">Exceptions</a>, Kotlin documentation.</li>
+          <li><a href="https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ErrorHandling.md">Error Handling</a>, The Swift Programming Language.</li>
+          <li><a href="https://go.dev/doc/faq#exceptions">Why does Go not have exceptions?</a>, Go FAQ.</li>
+          <li><a href="https://go.dev/blog/go1.13-errors">Working with Errors in Go 1.13</a>, Damien Neil and Jonathan Amsterdam, The Go Blog (2019).</li>
+          <li><a href="https://go.dev/doc/effective_go#panic">Effective Go: Panic</a>, The Go Authors.</li>
+          <li><a href="https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html">Recoverable Errors with Result</a>, The Rust Programming Language.</li>
+          <li><a href="https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html">To panic! or Not to panic!</a>, The Rust Programming Language.</li>
+          <li><a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">Null References: The Billion Dollar Mistake</a>, Tony Hoare, QCon (2009).</li>
+          <li><a href="https://docs.oracle.com/javase/8/docs/api/java/util/Optional.html">Optional</a>, Oracle, Java SE 8 API documentation.</li>
+          <li><a href="https://en.cppreference.com/w/cpp/utility/expected">std::expected</a>, cppreference.com.</li>
+          <li><a href="https://docs.python.org/3/reference/compound_stmts.html#except-clause">The try statement: except clause</a>, Python Language Reference.</li>
+          <li><a href="https://docs.python.org/3/tutorial/errors.html#exception-chaining">Exception Chaining</a>, Python Tutorial.</li>
+          <li><a href="https://go.dev/blog/error-syntax">[ On | No ] syntactic support for error handling</a>, Robert Griesemer, The Go Blog (2025).</li>
+          <li>Further reading: <a href="https://go.dev/blog/errors-are-values">Errors are values</a>, Rob Pike, The Go Blog (2015).</li>
+          <li>Further reading: <a href="https://doc.rust-lang.org/std/result/">Module std::result</a>, Rust standard library documentation (why ignoring a Result triggers a warning).</li>
+        </ol>
       </div>
 

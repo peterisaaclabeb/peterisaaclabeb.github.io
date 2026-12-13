@@ -19,6 +19,7 @@ read: 15
           <li><a href="#objection">The honest objection</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -135,8 +136,8 @@ count + <span class="s">"!"</span>       <span class="c"># TypeError, but only w
         </figure>
 
         <p>C is the interesting corner, and the one people get wrong. It's static: the compiler checks types before the program runs. But it's usually called weakly typed, because it trusts you more than it checks you. It converts between number types freely (<code>int x = 3.9;</code> compiles, often with no more than a warning, and <code>x</code> is 3). It treats characters as small integers. And with a cast you can tell it to read any piece of memory as any type you like, with no check at runtime. The compiler knows the types; it just lets you override them very easily.</p>
-        <p>One honest caveat: there's no official definition of &ldquo;strong&rdquo;, and it really is a spectrum. Java is strongly typed, yet <code>"a" + 1</code> gives <code>"a1"</code>, because Java deliberately converts to a string there. Rust is stricter still: it won't even add an <code>i32</code> to an <code>i64</code> without an explicit conversion. When someone says a language is &ldquo;strongly typed&rdquo;, ask what they mean.</p>
-        <p>The practical point is that even the &ldquo;strong&rdquo; languages convert in a few places, and those places are where the real bugs hide. Python refuses <code>"5" + 2</code>, but <code>bool</code> is a subclass of <code>int</code>, so <code>True + True</code> is <code>2</code>. That makes this validation quietly wrong:</p>
+        <p>One honest caveat: there's no official definition of &ldquo;strong&rdquo;, and it really is a spectrum. Java is strongly typed, yet <code>"a" + 1</code> gives <code>"a1"</code>, because <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1">Java deliberately converts to a string there</a>. Rust is stricter still: <a href="https://doc.rust-lang.org/rust-by-example/types/cast.html">it won't even add an <code>i32</code> to an <code>i64</code> without an explicit conversion</a>. When someone says a language is &ldquo;strongly typed&rdquo;, ask what they mean.</p>
+        <p>The practical point is that even the &ldquo;strong&rdquo; languages convert in a few places, and those places are where the real bugs hide. Python refuses <code>"5" + 2</code>, but <a href="https://docs.python.org/3/library/functions.html#bool"><code>bool</code> is a subclass of <code>int</code></a>, so <code>True + True</code> is <code>2</code>. That makes this validation quietly wrong:</p>
         <pre><code><span class="k">def</span> quantity(data: dict) -&gt; int:
     q = data[<span class="s">"quantity"</span>]
     <span class="k">if not</span> isinstance(q, int):
@@ -144,15 +145,15 @@ count + <span class="s">"!"</span>       <span class="c"># TypeError, but only w
     <span class="k">return</span> q
 
 quantity(json.loads(<span class="s">'{"quantity": true}'</span>))   <span class="c"># returns True, which counts as 1</span></code></pre>
-        <p>A client that sends <code>true</code> by mistake gets one item instead of an error. Java has the opposite kind of hidden conversion, <strong>auto-unboxing</strong>: it quietly turns an <code>Integer</code> object into a plain <code>int</code> for you, and if the object is <code>null</code>, that invisible conversion throws, on a line that never calls a method on anything:</p>
+        <p>A client that sends <code>true</code> by mistake gets one item instead of an error. Java has the opposite kind of hidden conversion, <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.8"><strong>auto-unboxing</strong></a>: it quietly turns an <code>Integer</code> object into a plain <code>int</code> for you, and if the object is <code>null</code>, that invisible conversion throws, on a line that never calls a method on anything:</p>
         <pre><code>Map&lt;String, Integer&gt; stock = <span class="k">new</span> HashMap&lt;&gt;();
 <span class="k">int</span> n = stock.get(<span class="s">"sku-1"</span>);   <span class="c">// NullPointerException</span></code></pre>
 
         <h2 id="inference">Inference and generics: less typing, same safety</h2>
         <p>The old complaint about static typing was the noise. Older Java was famous for lines like this:</p>
         <pre><code>Map&lt;String, List&lt;Order&gt;&gt; ordersByCustomer = <span class="k">new</span> HashMap&lt;String, List&lt;Order&gt;&gt;();</code></pre>
-        <p>You said the type twice, and you didn't learn anything from either. <strong>Type inference</strong> fixes this: the compiler works out the type from the value, so you don't have to write it. The checking stays exactly the same.</p>
-        <pre><code><span class="c">// Java 10+ and C#</span>
+        <p>You said the type twice, and you didn't learn anything from either. <a href="https://openjdk.org/jeps/286"><strong>Type inference</strong></a> fixes this: the compiler works out the type from the value, so you don't have to write it. The checking stays exactly the same.</p>
+        <pre><code><span class="c">// Java 10+ (C# has the same var)</span>
 <span class="k">var</span> names = <span class="k">new</span> ArrayList&lt;String&gt;();
 names.add(42);              <span class="c">// still a compile error: it's a list of strings</span>
 
@@ -172,54 +173,54 @@ count = <span class="s">"zero"</span>;          <span class="c">// error: string
 
         <h2 id="holes">Where the types lie</h2>
         <p>Here's the part most introductions skip. A type checker is a proof that certain mistakes can't happen, and every mainstream one has a list of exceptions. Code inside those exceptions compiles cleanly and fails at runtime, often far from the line that caused it.</p>
-        <p><strong>Java arrays.</strong> An array of strings is allowed to pose as an array of objects, so the compiler can't stop you from putting a number in it. The JVM catches it at runtime instead:</p>
+        <p><strong>Java arrays.</strong> An array of strings is allowed to pose as an array of objects, so the compiler can't stop you from putting a number in it. <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.5">The JVM catches it at runtime instead</a>:</p>
         <pre><code>Object[] objs = <span class="k">new</span> String[<span class="k">1</span>];
 objs[<span class="k">0</span>] = <span class="k">1</span>;   <span class="c">// compiles; throws ArrayStoreException</span></code></pre>
-        <p><strong>Java generics are erased.</strong> At runtime a <code>List&lt;String&gt;</code> is just a <code>List</code>; the <code>String</code> part only exists at compile time. Old code, a raw type or an unchecked cast can put the wrong thing in, and nothing complains until someone reads it back:</p>
+        <p><strong><a href="https://docs.oracle.com/javase/tutorial/java/generics/erasure.html">Java generics are erased.</a></strong> At runtime a <code>List&lt;String&gt;</code> is just a <code>List</code>; the <code>String</code> part only exists at compile time. Old code, a raw type or an unchecked cast can put the wrong thing in, and nothing complains until someone reads it back:</p>
         <pre><code>List&lt;String&gt; names = <span class="k">new</span> ArrayList&lt;&gt;();
 List raw = names;
 raw.add(<span class="k">42</span>);                 <span class="c">// compiles, with only a warning</span>
 String s = names.get(<span class="k">0</span>);    <span class="c">// ClassCastException, far from the cause</span></code></pre>
-        <p><strong>TypeScript is deliberately unsound.</strong> Its designers chose convenience over a complete proof in a few places, and they say so. Arrays are one:</p>
+        <p><strong>TypeScript is deliberately unsound.</strong> Its designers chose convenience over a complete proof in a few places, and <a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html#a-note-on-soundness">they say so</a>. Arrays are one:</p>
         <pre><code><span class="k">const</span> dogs: Dog[] = [rex];
 <span class="k">const</span> animals: Animal[] = dogs;   <span class="c">// allowed</span>
 animals.push(tom);                 <span class="c">// tom is an Animal, not a Dog</span>
 dogs[<span class="k">1</span>].bark();  <span class="c">// compiles; fails at runtime</span></code></pre>
-        <p>Indexing is another: <code>names[5]</code> on a <code>string[]</code> is typed as <code>string</code>, even though it's <code>undefined</code>. The <code>noUncheckedIndexedAccess</code> option fixes that one, and it isn't part of <code>strict</code>. And <code>JSON.parse</code> returns <code>any</code>, so this compiles under the strictest settings:</p>
+        <p>Indexing is another: <code>names[5]</code> on a <code>string[]</code> is typed as <code>string</code>, even though it's <code>undefined</code>. The <a href="https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess"><code>noUncheckedIndexedAccess</code></a> option fixes that one, and it isn't part of <code>strict</code>. And <code>JSON.parse</code> returns <code>any</code>, so this compiles under the strictest settings:</p>
         <pre><code><span class="k">type</span> User = { id: string; age: number };
 <span class="k">const</span> u: User = JSON.parse(<span class="s">'{"id": 1, "age": "41"}'</span>);
 u.age + <span class="k">1</span>   <span class="c">// "411"</span></code></pre>
-        <p><strong>Kotlin and Java together.</strong> Kotlin's null safety is excellent inside Kotlin. But a value coming from a Java library has a <strong>platform type</strong>, which means Kotlin doesn't know whether it can be null and lets you treat it either way. If the Java method returns <code>null</code>, the crash lands in your null-safe Kotlin code.</p>
+        <p><strong>Kotlin and Java together.</strong> Kotlin's null safety is excellent inside Kotlin. But a value coming from a Java library has a <a href="https://kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types"><strong>platform type</strong></a>, which means Kotlin doesn't know whether it can be null and lets you treat it either way. If the Java method returns <code>null</code>, the crash lands in your null-safe Kotlin code.</p>
         <p>None of this means the types are useless. It means each type system is a proof with a known list of exceptions, and an experienced developer knows their language's list. In practice, almost all of them sit at the edges: old code, data from outside, and the places where two languages meet.</p>
 
         <h2 id="null">The null problem</h2>
         <p>The single most common way a type promise gets broken is <code>null</code>. In older Java or C#, a variable of type <code>String</code> might hold a string, or it might hold nothing at all. The type says &ldquo;you can call <code>.length()</code> on this&rdquo;, and then at runtime you get a <code>NullPointerException</code>. The promise had a hole in it.</p>
-        <p>Tony Hoare, who added null references to ALGOL W in 1965, later called it his &ldquo;billion-dollar mistake&rdquo;. Modern type systems close the hole by making &ldquo;might be missing&rdquo; part of the type:</p>
+        <p>Tony Hoare, who added null references to ALGOL W in 1965, later called it his <a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">&ldquo;billion-dollar mistake&rdquo;</a>. Modern type systems close the hole by making &ldquo;might be missing&rdquo; part of the type:</p>
         <pre><code><span class="k">fun</span> greet(nick: String?) {
     println(nick.length)          <span class="c">// compile error: nick might be null</span>
     println(nick?.length ?: 0)    <span class="c">// fine: 0 when nick is null</span>
 }</code></pre>
-        <p>In Kotlin, <code>String</code> can never be null and <code>String?</code> can. The compiler makes you handle the missing case before you use the value. The same idea shows up across languages:</p>
+        <p>In Kotlin, <a href="https://kotlinlang.org/docs/null-safety.html"><code>String</code> can never be null and <code>String?</code> can</a>. The compiler makes you handle the missing case before you use the value. The same idea shows up across languages:</p>
         <ul>
-          <li><strong>C#</strong> has nullable reference types: turn them on and <code>string?</code> means &ldquo;may be null&rdquo;, with compiler warnings when you forget to check.</li>
-          <li><strong>TypeScript</strong> with <code>strictNullChecks</code> treats <code>null</code> and <code>undefined</code> as separate types, so <code>string</code> no longer quietly includes them.</li>
-          <li><strong>Rust</strong> has no null at all. A value that might be missing is an <code>Option&lt;T&gt;</code>, either <code>Some(value)</code> or <code>None</code>, and you can't get at the value without dealing with both.</li>
+          <li><strong>C#</strong> has <a href="https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references">nullable reference types</a>: turn them on and <code>string?</code> means &ldquo;may be null&rdquo;, with compiler warnings when you forget to check.</li>
+          <li><strong>TypeScript</strong> with <a href="https://www.typescriptlang.org/tsconfig/#strictNullChecks"><code>strictNullChecks</code></a> treats <code>null</code> and <code>undefined</code> as separate types, so <code>string</code> no longer quietly includes them.</li>
+          <li><strong>Rust</strong> has no null at all. A value that might be missing is an <a href="https://doc.rust-lang.org/std/option/"><code>Option&lt;T&gt;</code></a>, either <code>Some(value)</code> or <code>None</code>, and you can't get at the value without dealing with both.</li>
         </ul>
         <p>This is the same move as before: a crash that used to happen in production becomes an error in your editor. Missing values are one kind of failure; how languages handle the rest is <a href="../error-handling/">part 10, on error handling</a>.</p>
 
         <h2 id="gradual">Gradual typing: types you add later</h2>
         <p>What if you already have a big JavaScript or Python codebase? Rewriting it is out of the question. <strong>Gradual typing</strong> is the answer: you add types to an existing dynamic language one file, or one function, at a time.</p>
-        <p>TypeScript (2012) does this for JavaScript. Python type hints (2015) do it for Python:</p>
+        <p>TypeScript (2012) does this for JavaScript. <a href="https://peps.python.org/pep-0484/">Python type hints</a> (2015) do it for Python:</p>
         <pre><code><span class="k">def</span> send_reminder(user_id: int) -&gt; str:
     <span class="k">return</span> f<span class="s">"reminded {user_id}"</span>
 
 send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy reports an incompatible type</span></code></pre>
-        <p>The surprise for many people: Python ignores those hints when the code runs. They're checked by a separate tool, like mypy or Pyright, usually in your editor and in CI. TypeScript is similar: the types are checked when you compile, then erased, and what runs is plain JavaScript.</p>
+        <p>The surprise for many people: <a href="https://docs.python.org/3/library/typing.html">Python ignores those hints when the code runs</a>. They're checked by a separate tool, like mypy or Pyright, usually in your editor and in CI. TypeScript is similar: the types are checked when you compile, then erased, and what runs is plain JavaScript.</p>
         <p>That has a sharp consequence. Types protect you inside your own code, but nothing checks the data coming <em>in</em>. If an API response is typed as <code>Order</code> but the server sends something else, TypeScript won't notice, because at runtime there are no types left to check. Your types are only as true as the edges of your system. I'll come back to that in the checklist.</p>
-        <p>There's also an escape hatch: <code>any</code> in TypeScript. Anything typed <code>any</code> isn't checked, and it spreads, because whatever you get out of an <code>any</code> is also <code>any</code>.</p>
+        <p>There's also an escape hatch: <code>any</code> in TypeScript. <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#any">Anything typed <code>any</code> isn't checked, and it spreads</a>, because whatever you get out of an <code>any</code> is also <code>any</code>.</p>
 
         <h2 id="illegal-states">Make illegal states unrepresentable</h2>
-        <p>So far, types have caught typos and nulls. The bigger win comes when you use types to describe your <em>domain</em>. There's a well-known phrase for this, usually credited to Yaron Minsky: <strong>make illegal states unrepresentable</strong>. Design your types so that a value that makes no sense can't be built at all.</p>
+        <p>So far, types have caught typos and nulls. The bigger win comes when you use types to describe your <em>domain</em>. There's a well-known phrase for this, <a href="https://blog.janestreet.com/effective-ml-revisited/">usually credited to Yaron Minsky</a>: <strong>make illegal states unrepresentable</strong>. Design your types so that a value that makes no sense can't be built at all.</p>
         <p>Background jobs are a good example: exports, imports, report runs. Here's one modelled the way I often see it:</p>
         <pre><code><span class="k">type</span> Job = {
   status: string;          <span class="c">// "queued", "running", "failed"... or "Failed"?</span>
@@ -261,7 +262,7 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
         <p>If you're using a static or gradual type system, these are the habits that get the most out of it:</p>
         <div class="callout">
           <ul>
-            <li>Turn on the strict modes: <code>"strict": true</code> in TypeScript, nullable reference types in C#, <code>mypy --strict</code> (or as close as you can get) in Python.</li>
+            <li>Turn on the strict modes: <code>"strict": true</code> in TypeScript, nullable reference types in C#, <a href="https://mypy.readthedocs.io/en/stable/command_line.html#cmdoption-mypy-strict"><code>mypy --strict</code></a> (or as close as you can get) in Python.</li>
             <li>Run the type checker in CI, not just in your editor. Hints nobody checks drift out of date.</li>
             <li>Treat <code>any</code>, <code>object</code> and unchecked casts as debts. Use <code>unknown</code> and narrow it instead.</li>
             <li>Learn your language's holes and close the ones you can: <code>noUncheckedIndexedAccess</code> in TypeScript, no raw types in Java, explicit nullability on values from Java libraries in Kotlin.</li>
@@ -271,7 +272,7 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
             <li>Parse, don't validate, at the edges of your system (below).</li>
           </ul>
         </div>
-        <p>That last one is from Alexis King's essay of the same name, and it's the fix for the gradual-typing gap above. Don't check incoming data and then carry on with the same loose value. Turn it into a precise type once, at the boundary, and let the rest of the code trust it:</p>
+        <p>That last one is from <a href="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">Alexis King's essay of the same name</a>, and it's the fix for the gradual-typing gap above. Don't check incoming data and then carry on with the same loose value. Turn it into a precise type once, at the boundary, and let the rest of the code trust it:</p>
         <pre><code><span class="k">type</span> Cents = number &amp; { <span class="k">readonly</span> __brand: <span class="s">"Cents"</span> };
 
 <span class="k">function</span> parseCents(input: unknown): Cents {
@@ -285,5 +286,31 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
         <h2 id="closing">Last thought</h2>
         <p>Every program has types. The only question is who checks them and when: you, in your head, while reading the code; a test, if someone wrote one; a customer, at the worst possible moment; or the compiler, a second after you typed the mistake.</p>
         <p>A good type system doesn't make you a better programmer. It makes you find out sooner. And once you start using it to describe what your data is allowed to be, not just what shape it has, it starts catching the bugs that matter.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1">The Java Language Specification, Java SE 21, &sect;15.18.1 String concatenation operator +</a>, Oracle.</li>
+          <li><a href="https://doc.rust-lang.org/rust-by-example/types/cast.html">Rust by Example: Casting</a>, the Rust Project.</li>
+          <li><a href="https://docs.python.org/3/library/functions.html#bool">Built-in functions: bool</a>, Python documentation.</li>
+          <li><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.8">The Java Language Specification, Java SE 21, &sect;5.1.8 Unboxing conversion</a>, Oracle.</li>
+          <li><a href="https://openjdk.org/jeps/286">JEP 286: Local-Variable Type Inference</a>, Brian Goetz, OpenJDK (delivered in Java 10).</li>
+          <li><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.5">The Java Language Specification, Java SE 21, &sect;10.5 Array store exception</a>, Oracle.</li>
+          <li><a href="https://docs.oracle.com/javase/tutorial/java/generics/erasure.html">Type Erasure</a>, The Java Tutorials, Oracle.</li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html#a-note-on-soundness">Type Compatibility: a note on soundness</a>, TypeScript Handbook.</li>
+          <li><a href="https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess">TSConfig reference: noUncheckedIndexedAccess</a>, TypeScript documentation.</li>
+          <li><a href="https://kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types">Calling Java from Kotlin: null-safety and platform types</a>, Kotlin documentation.</li>
+          <li><a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">Null References: The Billion Dollar Mistake</a>, Tony Hoare, QCon (2009).</li>
+          <li><a href="https://kotlinlang.org/docs/null-safety.html">Null safety</a>, Kotlin documentation.</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references">Nullable reference types</a>, C# documentation, Microsoft Learn.</li>
+          <li><a href="https://www.typescriptlang.org/tsconfig/#strictNullChecks">TSConfig reference: strictNullChecks</a>, TypeScript documentation.</li>
+          <li><a href="https://doc.rust-lang.org/std/option/">Module std::option</a>, Rust standard library documentation.</li>
+          <li><a href="https://peps.python.org/pep-0484/">PEP 484: Type Hints</a>, Guido van Rossum, Jukka Lehtosalo and &#321;ukasz Langa (2014).</li>
+          <li><a href="https://docs.python.org/3/library/typing.html">typing: support for type hints</a>, Python documentation.</li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#any">Everyday Types: any</a>, TypeScript Handbook.</li>
+          <li><a href="https://blog.janestreet.com/effective-ml-revisited/">Effective ML Revisited</a>, Yaron Minsky, Jane Street Tech Blog (2011).</li>
+          <li><a href="https://mypy.readthedocs.io/en/stable/command_line.html#cmdoption-mypy-strict">The mypy command line: --strict</a>, mypy documentation.</li>
+          <li><a href="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">Parse, don't validate</a>, Alexis King (2019).</li>
+          <li><a href="https://www.typescriptlang.org/tsconfig/#strict">TSConfig reference: strict</a>, TypeScript documentation.</li>
+        </ol>
       </div>
 

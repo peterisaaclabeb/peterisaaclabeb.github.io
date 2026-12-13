@@ -18,6 +18,7 @@ read: 12
           <li><a href="#choosing">Choosing a model for the workload</a></li>
           <li><a href="#more-threads">&ldquo;Just add more threads&rdquo;</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -31,7 +32,7 @@ read: 12
         <!-- series -->
 
         <h2 id="not-parallelism">Concurrency is not parallelism</h2>
-        <p>These two words get used as if they mean the same thing. They don't. Rob Pike, one of Go's creators, gave a well-known talk on exactly this, and his framing goes roughly like this: <strong>concurrency</strong> is about <em>dealing with</em> lots of things at once, <strong>parallelism</strong> is about <em>doing</em> lots of things at once.</p>
+        <p>These two words get used as if they mean the same thing. They don't. Rob Pike, one of Go's creators, gave a <a href="https://go.dev/blog/waza-talk">well-known talk</a> on exactly this, and his framing goes roughly like this: <strong>concurrency</strong> is about <em>dealing with</em> lots of things at once, <strong>parallelism</strong> is about <em>doing</em> lots of things at once.</p>
         <p>Think of a small kitchen with one cook. She puts pasta on to boil, chops onions while it cooks, checks the oven, and plates a salad. Four dishes are in progress, but only one pair of hands is working at any instant. That's concurrency: structuring work so you can switch between tasks while some of them wait. Hire a second cook and now two things really happen at the same moment. That's parallelism.</p>
 
         <figure class="diagram">
@@ -155,7 +156,7 @@ read: 12
         <h2 id="async">Async/await and the event loop</h2>
         <p>The second model starts from a different observation: most programs spend their time waiting for I/O (input and output, like network calls and disk reads). Why tie up a whole thread just to wait?</p>
         <p>An <strong>event loop</strong> is one thread that keeps a queue of work. When your code starts a network call, it hands the waiting to the operating system and moves on to the next item. When the response arrives, the rest of your code is put back in the queue. That's the kitchen with one very organised cook who never stands and stares at the pot.</p>
-        <p>JavaScript has worked this way since its early days, and Node.js brought it to servers. C# made the <code>async</code>/<code>await</code> keywords mainstream, and JavaScript, Python (<code>asyncio</code>), Rust and others adopted them. <code>await</code> means &ldquo;pause this function here until the result is ready, and let the loop run other things meanwhile&rdquo;. The code reads top to bottom like normal code, which is the big win over nested callbacks.</p>
+        <p>JavaScript has worked this way since its early days, and <a href="https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick">Node.js</a> brought it to servers. C# made the <code>async</code>/<code>await</code> keywords mainstream, and JavaScript, Python (<code>asyncio</code>), Rust and others adopted them. <code>await</code> means &ldquo;pause this function here until the result is ready, and let the loop run other things meanwhile&rdquo;. The code reads top to bottom like normal code, which is the big win over nested callbacks.</p>
         <p>For I/O-heavy work this is excellent. One thread can juggle thousands of open connections, and because only one piece of your code runs at a time, a lot of the races from the previous section simply can't happen in between two <code>await</code>s.</p>
         <p>The catch is that the loop only works if everybody takes turns. Put CPU-heavy work on it and nobody else gets a turn:</p>
         <pre><code><span class="k">const</span> http = require(<span class="s">"http"</span>);
@@ -169,12 +170,12 @@ http.createServer((req, res) =&gt; {
     res.end(<span class="s">"ok"</span>);                                <span class="c">// stuck behind /report</span>
   }
 }).listen(3000);</code></pre>
-        <p>While one request computes <code>/report</code>, every other request, even the trivial <code>"ok"</code> ones, waits. The same happens if you call a blocking (non-async) database driver from Python's <code>asyncio</code>. The fix is to move CPU work off the loop: a worker thread, a separate process, or a job queue.</p>
-        <p>The second cost is what Bob Nystrom called, in a well-known 2015 blog post, <strong>function color</strong>. Async functions can only be awaited from other async functions, so the world splits into two kinds (two &ldquo;colors&rdquo;) of function. Make one deep function async and the change spreads upward through every caller. It's not a bug exactly, but it shapes your whole codebase.</p>
+        <p>While one request computes <code>/report</code>, every other request, even the trivial <code>"ok"</code> ones, waits. The same happens if you call a blocking (non-async) database driver from Python's <code>asyncio</code>. The fix is to <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">move CPU work off the loop</a>: a worker thread, a separate process, or a job queue.</p>
+        <p>The second cost is what Bob Nystrom called, in a <a href="https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/">well-known 2015 blog post</a>, <strong>function color</strong>. Async functions can only be awaited from other async functions, so the world splits into two kinds (two &ldquo;colors&rdquo;) of function. Make one deep function async and the change spreads upward through every caller. It's not a bug exactly, but it shapes your whole codebase.</p>
         <p>Bug class: <em>a blocked loop and colored functions</em>.</p>
 
         <h2 id="goroutines">Goroutines and channels</h2>
-        <p>Go took a third path, based on an idea from Tony Hoare's work on <strong>CSP</strong> (Communicating Sequential Processes) in the late 1970s: instead of sharing memory and locking it, independent tasks pass messages through channels. The Go documentation sums it up as: don't communicate by sharing memory, share memory by communicating.</p>
+        <p>Go took a third path, based on an idea from <a href="https://www.cs.ox.ac.uk/publications/publication8253-abstract.html">Tony Hoare's work</a> on <strong>CSP</strong> (Communicating Sequential Processes) in the late 1970s: instead of sharing memory and locking it, independent tasks pass messages through channels. The <a href="https://go.dev/doc/effective_go#sharing">Go documentation</a> sums it up as: don't communicate by sharing memory, share memory by communicating.</p>
         <p>A <strong>goroutine</strong> is a very cheap task managed by the Go runtime rather than the operating system. You can start hundreds of thousands of them. A <strong>channel</strong> is a typed pipe between them. Here's a tiny worker pool:</p>
         <pre><code><span class="k">package</span> main
 
@@ -205,19 +206,19 @@ http.createServer((req, res) =&gt; {
 }</code></pre>
         <p>The nice part: your code looks like plain blocking code (no <code>await</code>, no colors), but the runtime parks a goroutine when it waits and runs another one. Go gives you the cheap waiting of an event loop and the real parallelism of threads, in one model.</p>
         <p>The bugs move, though. A send on a channel waits until someone receives. Imagine <code>main</code> stopped reading after three results: two workers would sit blocked on <code>results &lt;-</code> forever. In a short program that ends, nobody notices. In a long-running server, that's a <strong>goroutine leak</strong>, a task that never finishes and never frees its memory, and it piles up request after request. If every goroutine ends up waiting, the runtime stops with &ldquo;all goroutines are asleep - deadlock!&rdquo;.</p>
-        <p>And Go still lets you share memory, so plain data races are possible too. The built-in race detector (<code>go test -race</code>) is worth running in CI.</p>
+        <p>And Go still lets you share memory, so plain data races are possible too. The built-in <a href="https://go.dev/doc/articles/race_detector">race detector</a> (<code>go test -race</code>) is worth running in CI.</p>
         <p>Bug class: <em>leaked goroutines and channel deadlocks</em>.</p>
 
         <h2 id="actors">Actors and mailboxes</h2>
-        <p>The actor model (from Carl Hewitt and colleagues in the early 1970s) pushes isolation all the way. An <strong>actor</strong> is a small unit with private state that nobody else can touch, plus a <strong>mailbox</strong>. The only way to affect an actor is to send it a message. It handles messages one at a time, so inside an actor there's nothing to lock.</p>
-        <p>Erlang, built at Ericsson in the 1980s for telephone switches, is the famous example, and Elixir runs on the same virtual machine. On the JVM, Akka brings actors to Scala and Java.</p>
-        <p>Erlang pairs actors with a philosophy often summed up as <strong>&ldquo;let it crash&rdquo;</strong>. Instead of defending against every possible error inside a process, you let it die and have a <strong>supervisor</strong>, another process whose job is watching, restart it in a known good state. Because processes share nothing, one crash can't corrupt anyone else's data. (How that compares with exceptions and error values is a topic for <a href="../error-handling/">part 10</a>.)</p>
+        <p>The actor model (from <a href="https://ijcai.org/proceedings/1973/31">Carl Hewitt and colleagues</a> in the early 1970s) pushes isolation all the way. An <strong>actor</strong> is a small unit with private state that nobody else can touch, plus a <strong>mailbox</strong>. The only way to affect an actor is to send it a message. It handles messages one at a time, so inside an actor there's nothing to lock.</p>
+        <p>Erlang, <a href="https://www.ericsson.com/en/news/2014/12/inside-erlang--creator-joe-armstrong-tells-his-story">built at Ericsson in the 1980s</a> for telephone switches, is the famous example, and Elixir runs on the same virtual machine. On the JVM, Akka brings actors to Scala and Java.</p>
+        <p>Erlang pairs actors with a philosophy often summed up as <strong>&ldquo;let it crash&rdquo;</strong>. Instead of defending against every possible error inside a process, you let it die and have a <a href="https://github.com/erlang/otp/blob/master/system/doc/design_principles/sup_princ.md"><strong>supervisor</strong></a>, another process whose job is watching, restart it in a known good state. Because processes share nothing, one crash can't corrupt anyone else's data. (How that compares with exceptions and error values is a topic for <a href="../error-handling/">part 10</a>.)</p>
         <p>The weak spot is the mailbox. Sending a message is cheap and usually doesn't wait. So if an actor receives messages faster than it can handle them, its mailbox just grows, often without any limit by default, until memory runs out or latency becomes terrible. One slow actor that everyone sends to quietly becomes the bottleneck of the whole system.</p>
         <p>Bug class: <em>mailbox overload and hidden bottlenecks</em>.</p>
 
         <h2 id="guardrails">Rust, Python and Java: the twists</h2>
         <h3>Rust: races caught by the compiler</h3>
-        <p>Rust uses ordinary threads, but its <a href="../type-systems/">type system</a> tracks two properties: <code>Send</code> (this value is safe to move to another thread) and <code>Sync</code> (this value is safe to share between threads). Together with its <a href="../memory-management/">ownership rules</a>, this means safe Rust code with a data race doesn't compile:</p>
+        <p>Rust uses ordinary threads, but its <a href="../type-systems/">type system</a> tracks <a href="https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html">two properties</a>: <code>Send</code> (this value is safe to move to another thread) and <code>Sync</code> (this value is safe to share between threads). Together with its <a href="../memory-management/">ownership rules</a>, this means safe Rust code with a data race doesn't compile:</p>
         <pre><code><span class="k">use</span> std::rc::Rc;
 <span class="k">use</span> std::thread;
 
@@ -229,9 +230,9 @@ http.createServer((req, res) =&gt; {
 }</code></pre>
         <p>That's a real shift: a whole bug class moves from &ldquo;found in production&rdquo; to &ldquo;found before you run anything&rdquo;. It doesn't stop deadlocks or logic mistakes, but it kills data races.</p>
         <h3>Python: the GIL</h3>
-        <p>CPython, the standard Python interpreter, has a <strong>Global Interpreter Lock</strong> (GIL): only one thread can execute Python bytecode at a time. Threads still help for I/O, because a thread waiting on the network releases the GIL. But for CPU-heavy work, threads won't use more cores. The usual answer is <code>multiprocessing</code>: separate processes, each with its own interpreter and its own GIL. Recent CPython versions (starting with 3.13) also offer an optional free-threaded build without the GIL; it began as experimental and it's still not the default, so check your libraries before relying on it. More on interpreters in <a href="../how-code-runs/">part 6</a>.</p>
+        <p>CPython, the standard Python interpreter, has a <a href="https://docs.python.org/3/glossary.html#term-global-interpreter-lock"><strong>Global Interpreter Lock</strong></a> (GIL): only one thread can execute Python bytecode at a time. Threads still help for I/O, because a thread waiting on the network releases the GIL. But for CPU-heavy work, threads won't use more cores. The usual answer is <code>multiprocessing</code>: separate processes, each with its own interpreter and its own GIL. Recent CPython versions (starting with 3.13) also offer an <a href="https://peps.python.org/pep-0703/">optional free-threaded build</a> without the GIL; it <a href="https://docs.python.org/3/whatsnew/3.13.html#free-threaded-cpython">began as experimental</a> and it's still not the default, so check your libraries before relying on it. More on interpreters in <a href="../how-code-runs/">part 6</a>.</p>
         <h3>Java: virtual threads</h3>
-        <p>Java 21 added <strong>virtual threads</strong>: threads managed by the JVM rather than the operating system, cheap enough to create one per request. When a virtual thread waits on I/O, the JVM parks it and runs another. You keep writing plain blocking code, with no colors, and get much of the scalability of async. It's a similar idea to goroutines, landing in the threads-and-locks world, which means the old races are all still there.</p>
+        <p>Java 21 added <a href="https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html"><strong>virtual threads</strong></a>: threads managed by the JVM rather than the operating system, cheap enough to create one per request. When a virtual thread waits on I/O, the JVM parks it and runs another. You keep writing plain blocking code, with no colors, and get much of the scalability of async. It's a similar idea to goroutines, landing in the threads-and-locks world, which means the old races are all still there.</p>
 
         <h2 id="backend">What this means for backend services</h2>
         <p>Most backend services are I/O bound. A typical request spends a few milliseconds of CPU and most of its life waiting on a database or another service. That's why async runtimes, goroutines and virtual threads are so popular for APIs: they make waiting cheap.</p>
@@ -262,7 +263,7 @@ http.createServer((req, res) =&gt; {
           <li><strong>OS threads aren't free.</strong> Each one reserves memory for its stack, and switching between thousands of them costs CPU time.</li>
           <li><strong>Cores are fixed.</strong> For CPU work, eight cores run eight things at once. A ninth thread only takes turns.</li>
           <li><strong>The bottleneck moves.</strong> A thousand threads waiting on a database with a pool of twenty connections just wait in a different place.</li>
-          <li><strong>The serial part wins.</strong> Amdahl's law (from Gene Amdahl, 1967) says that the part of the work that can't run in parallel limits the total speedup, however many workers you add.</li>
+          <li><strong>The serial part wins.</strong> <a href="https://en.wikipedia.org/wiki/Amdahl%27s_law">Amdahl's law</a> (from Gene Amdahl, 1967) says that the part of the work that can't run in parallel limits the total speedup, however many workers you add.</li>
           <li><strong>More interleavings, more bugs.</strong> A race that hit once a month at four threads may hit every hour at four hundred.</li>
         </ul>
         <p>More threads is a dial. A concurrency model is a design decision. Turn the dial when you've measured that waiting is the problem.</p>
@@ -270,5 +271,25 @@ http.createServer((req, res) =&gt; {
         <h2 id="closing">Last thought</h2>
         <p>There's no model without bugs. Threads give you races and deadlocks. Event loops give you blocked loops and colored functions. Goroutines give you leaks. Actors give you overflowing mailboxes. Each one trades a set of problems you know for another set you'll have to learn.</p>
         <p>So when you pick up a new language, don't just ask &ldquo;how do I run things in parallel here?&rdquo; Ask &ldquo;what goes wrong here when I do?&rdquo; Knowing which bugs to expect is most of the work of avoiding them.</p>
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://go.dev/blog/waza-talk">Concurrency is not parallelism</a>, Andrew Gerrand, The Go Blog (2013), with Rob Pike&rsquo;s talk.</li>
+          <li><a href="https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick">The Node.js Event Loop</a>, Node.js documentation.</li>
+          <li><a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">Don&rsquo;t Block the Event Loop (or the Worker Pool)</a>, Node.js documentation.</li>
+          <li><a href="https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/">What Color is Your Function?</a>, Bob Nystrom (2015).</li>
+          <li><a href="https://www.cs.ox.ac.uk/publications/publication8253-abstract.html">Communicating Sequential Processes</a>, C.A.R. Hoare, Communications of the ACM (1978).</li>
+          <li><a href="https://go.dev/doc/effective_go#sharing">Effective Go: Share by communicating</a>, The Go Authors.</li>
+          <li><a href="https://go.dev/doc/articles/race_detector">Data Race Detector</a>, The Go Authors.</li>
+          <li><a href="https://ijcai.org/proceedings/1973/31">A Universal Modular ACTOR Formalism for Artificial Intelligence</a>, Carl Hewitt, Peter Bishop and Richard Steiger, IJCAI (1973).</li>
+          <li><a href="https://www.ericsson.com/en/news/2014/12/inside-erlang--creator-joe-armstrong-tells-his-story">Inside Erlang: creator Joe Armstrong tells his story</a>, Ericsson (2014).</li>
+          <li><a href="https://github.com/erlang/otp/blob/master/system/doc/design_principles/sup_princ.md">Supervisor Behaviour</a>, Erlang/OTP Design Principles.</li>
+          <li><a href="https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html">Extensible Concurrency with the Send and Sync Traits</a>, The Rust Programming Language.</li>
+          <li><a href="https://docs.python.org/3/glossary.html#term-global-interpreter-lock">Glossary: global interpreter lock</a>, Python documentation.</li>
+          <li><a href="https://peps.python.org/pep-0703/">PEP 703: Making the Global Interpreter Lock Optional in CPython</a>, Sam Gross (2023).</li>
+          <li><a href="https://docs.python.org/3/whatsnew/3.13.html#free-threaded-cpython">What&rsquo;s New in Python 3.13: Free-threaded CPython</a>, Python documentation (2024).</li>
+          <li><a href="https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html">Virtual Threads</a>, Oracle, Java SE 21 documentation.</li>
+          <li><a href="https://en.wikipedia.org/wiki/Amdahl%27s_law">Amdahl&rsquo;s law</a>, Wikipedia.</li>
+          <li>Further reading: <a href="https://peps.python.org/pep-0779/">PEP 779: Criteria for supported status for free-threaded Python</a>, Python Steering Council (2025).</li>
+        </ol>
       </div>
 

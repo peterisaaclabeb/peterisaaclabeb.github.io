@@ -18,6 +18,7 @@ read: 11
           <li><a href="#objection">&ldquo;Performance rarely matters&rdquo;</a></li>
           <li><a href="#checklist">Which matters for your project</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -57,7 +58,7 @@ print(total)</code></pre>
 
         <h2 id="vm-jit">Bytecode, virtual machines and the JIT</h2>
         <p>In practice, almost nothing is a &ldquo;pure&rdquo; interpreter that re-reads your text line by line. Most languages add a middle step: they first compile your source into <strong>bytecode</strong>, a compact set of simple instructions for a CPU that doesn't physically exist. Then a <strong>virtual machine</strong> (VM), a normal program, runs that bytecode.</p>
-        <p>Java made this famous when it launched in 1995 with the slogan &ldquo;write once, run anywhere&rdquo;. The <code>javac</code> compiler turns your code into bytecode in <code>.class</code> files. The same files run on any machine that has a Java Virtual Machine (JVM) installed, whatever the CPU or operating system. C# does the same thing with .NET's Common Language Runtime. Even CPython, the standard Python, compiles your code to bytecode first (those <code>.pyc</code> files in <code>__pycache__</code>) and then runs it with an interpreter loop.</p>
+        <p>Java made this famous when it <a href="https://www.theregister.com/2025/05/23/30_years_ago_java_arrived/">launched in 1995 with the slogan &ldquo;write once, run anywhere&rdquo;</a>. The <code>javac</code> compiler turns your code into bytecode in <code>.class</code> files. The same files run on any machine that has a <a href="https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-1.html">Java Virtual Machine</a> (JVM) installed, whatever the CPU or operating system. C# does the same thing with .NET's <a href="https://learn.microsoft.com/en-us/dotnet/standard/clr">Common Language Runtime</a>. Even CPython, the standard Python, <a href="https://docs.python.org/3/glossary.html#term-bytecode">compiles your code to bytecode first</a> (those <code>.pyc</code> files in <code>__pycache__</code>) and then runs it with an interpreter loop.</p>
         <p>The big difference is what the VM does with that bytecode. A plain interpreter loop, like CPython's, just runs it: fetch the next instruction, work out what it means, do it, repeat. The JVM, .NET and the V8 engine that runs JavaScript in Chrome and Node.js go one step further, with a <strong>JIT</strong> (just-in-time) compiler.</p>
         <p>A JIT starts out interpreting, but it watches. It counts which functions and loops run often (the &ldquo;hot&rdquo; code). Once something is hot enough, the JIT compiles that piece into real machine code, while the program is running, and from then on the CPU runs it directly. Code that runs once stays interpreted, since compiling it wouldn't pay off.</p>
 
@@ -116,7 +117,7 @@ print(total)</code></pre>
           <figcaption>Every path ends at machine code. What changes is when the translation happens, and how much of it.</figcaption>
         </figure>
 
-        <p>Here's the interesting part: a JIT can sometimes make better choices than an ahead-of-time compiler, because it sees the program actually running. If a function is always called with the same type of object, the JIT can compile a fast version just for that case, and fall back to slower code if the guess ever turns out wrong. An AOT compiler has to produce code that's correct for every possible input, without seeing any of them.</p>
+        <p>Here's the interesting part: a JIT can sometimes make better choices than an ahead-of-time compiler, because it sees the program actually running. If a function is always called with the same type of object, the JIT can compile a fast version just for that case, and <a href="https://v8.dev/blog/maglev">fall back to slower code if the guess ever turns out wrong</a>. An AOT compiler has to produce code that's correct for every possible input, without seeing any of them.</p>
         <p>The price is <strong>warm-up</strong>. When a JIT-based program starts, nothing is hot yet, so it runs slowly, interpreted, while also spending CPU time on compiling. It reaches full speed only after the hot paths have been compiled.</p>
         <p>(Most of these runtimes also include a garbage collector that frees memory for you. That's a big topic of its own: it's <a href="../memory-management/">part 7</a>.)</p>
 
@@ -124,17 +125,17 @@ print(total)</code></pre>
         <p>Here's the thing people mix up. &ldquo;Python is interpreted&rdquo; really means &ldquo;CPython, the Python most people install, is a bytecode interpreter&rdquo;. The language itself, the syntax and its meaning, doesn't say how it must be run.</p>
         <p>Many languages have several implementations:</p>
         <ul>
-          <li><strong>Python:</strong> CPython interprets bytecode. PyPy runs the same Python code with a JIT, and is often much faster on pure-Python loops like the one at the top. CPython itself has started experimenting with a JIT in recent versions, though it's off by default.</li>
-          <li><strong>Java:</strong> normally runs on the JVM with a JIT. GraalVM's native image can compile a Java program ahead of time into a standalone executable, trading some flexibility (reflection needs extra configuration, for example) for a much faster start.</li>
-          <li><strong>C#:</strong> normally JIT-compiled by the .NET runtime, but recent .NET versions offer Native AOT, which produces a native executable for apps that can live within its limits.</li>
-          <li><strong>JavaScript:</strong> V8, the engine in Chrome and Node.js, interprets bytecode first and JIT-compiles hot functions. Other engines make different choices.</li>
+          <li><strong>Python:</strong> CPython interprets bytecode. <a href="https://pypy.org/">PyPy</a> runs the same Python code with a JIT, and is often much faster on pure-Python loops like the one at the top. CPython itself has started <a href="https://docs.python.org/3/whatsnew/3.13.html">experimenting with a JIT</a> in recent versions, though it's off by default.</li>
+          <li><strong>Java:</strong> normally runs on the JVM with a JIT. <a href="https://www.graalvm.org/latest/reference-manual/native-image/">GraalVM's native image</a> can compile a Java program ahead of time into a standalone executable, trading some flexibility (<a href="https://www.graalvm.org/latest/reference-manual/native-image/metadata/">reflection needs extra configuration</a>, for example) for a much faster start.</li>
+          <li><strong>C#:</strong> normally JIT-compiled by the .NET runtime, but recent .NET versions offer <a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">Native AOT</a>, which produces a native executable for apps that can live within its limits.</li>
+          <li><strong>JavaScript:</strong> V8, the engine in Chrome and Node.js, <a href="https://v8.dev/blog/ignition-interpreter">interprets bytecode first</a> and JIT-compiles hot functions. Other engines make different choices.</li>
         </ul>
         <p>So the honest picture isn't two boxes labelled &ldquo;compiled&rdquo; and &ldquo;interpreted&rdquo;. It's a spectrum, from &ldquo;everything translated before shipping&rdquo; to &ldquo;everything translated on the fly, every time&rdquo;, with most popular runtimes somewhere in the middle. When someone says a language is slow, ask: which implementation, doing what kind of work?</p>
 
         <h2 id="python-slow">So is Python slow?</h2>
         <p>For the loop at the top of this post, yes, and it's worth understanding why. In C, <code>total += i % 3</code> becomes a handful of machine instructions on plain numbers sitting in registers. In CPython, every single step goes through the interpreter loop: fetch the next bytecode instruction, look at the two objects involved, check their types at run time (Python is dynamically typed, more on that in <a href="../type-systems/">part 5</a>), find the right way to compute <code>%</code> for those types, create a new integer object for the result, and update the reference counts. Multiply that overhead by a hundred million and you feel it.</p>
         <p>But look at what a typical web service does with its time: wait for the database, wait for another service, wait for the network. That's called being <strong>I/O-bound</strong>: the program is limited by input and output, not by the CPU. If a request spends most of its time waiting on a database query, making the Python part ten times faster barely changes the total.</p>
-        <p>And when Python does need to crunch numbers, the usual trick is to not do the crunching in Python at all. NumPy is the classic example:</p>
+        <p>And when Python does need to crunch numbers, the usual trick is to not do the crunching in Python at all. <a href="https://numpy.org/doc/stable/user/whatisnumpy.html">NumPy</a> is the classic example:</p>
         <pre><code><span class="k">import</span> numpy <span class="k">as</span> np
 
 i = np.arange(100_000_000, dtype=np.int64)
@@ -207,5 +208,23 @@ print(int((i % 3).sum()))</code></pre>
         <h2 id="closing">Last thought</h2>
         <p>&ldquo;Compiled vs interpreted&rdquo; sounds like a fact about a language, but it's really a choice about <em>when</em> to do the work of turning your code into machine code: all of it before you ship, some of it while running, or a little bit on every step. Each choice buys something (fast start, peak speed, portability, a simple deploy) and pays for it somewhere else.</p>
         <p>Once you see it that way, &ldquo;Python is slow&rdquo; and &ldquo;Java starts slowly&rdquo; stop being slogans. They become questions with useful answers: slow at what, and does my program actually do that?</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://www.theregister.com/2025/05/23/30_years_ago_java_arrived/">How Java changed the development landscape entirely as code turns 30</a>, The Register (2025).</li>
+          <li><a href="https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-1.html">The Java Virtual Machine Specification, Chapter 1: Introduction</a>, Oracle (Java SE 21).</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/clr">Common Language Runtime (CLR) overview</a>, Microsoft Learn.</li>
+          <li><a href="https://docs.python.org/3/glossary.html#term-bytecode">Python glossary: bytecode</a>, Python Software Foundation.</li>
+          <li><a href="https://v8.dev/blog/ignition-interpreter">Firing up the Ignition interpreter</a>, Ross McIlroy, V8 blog (2016).</li>
+          <li><a href="https://v8.dev/blog/maglev">Maglev: V8&rsquo;s fastest optimizing JIT</a>, V8 team, V8 blog (2023).</li>
+          <li><a href="https://pypy.org/">PyPy</a>, PyPy project.</li>
+          <li><a href="https://docs.python.org/3/whatsnew/3.13.html">What&rsquo;s New in Python 3.13: an experimental just-in-time compiler</a>, Python Software Foundation (2024).</li>
+          <li><a href="https://www.graalvm.org/latest/reference-manual/native-image/">Native Image</a>, GraalVM documentation, Oracle.</li>
+          <li><a href="https://www.graalvm.org/latest/reference-manual/native-image/metadata/">Reachability Metadata</a>, GraalVM documentation, Oracle.</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">Native AOT deployment overview</a>, Microsoft Learn.</li>
+          <li><a href="https://numpy.org/doc/stable/user/whatisnumpy.html">What is NumPy?</a>, NumPy documentation.</li>
+          <li><a href="https://peps.python.org/pep-0744/">PEP 744: JIT Compilation</a>, Brandt Bucher and Savannah Ostrowski (2024).</li>
+          <li><a href="https://craftinginterpreters.com/">Crafting Interpreters</a>, Robert Nystrom (2021).</li>
+        </ol>
       </div>
 

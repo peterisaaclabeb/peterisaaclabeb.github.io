@@ -18,6 +18,7 @@ read: 10
           <li><a href="#when-not">When not to bother</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -112,7 +113,7 @@ read: 10
   SUCCEEDED: { terminal: <span class="k">true</span> },
   FAILED:    { terminal: <span class="k">true</span> },
 });</code></pre>
-        <p>Then store two columns on the row: <code>state_entered_at</code> and <code>deadline_at</code>. Every transition sets both, in the same update that changes the state. Terminal states set <code>deadline_at</code> to <code>NULL</code>. Now &ldquo;which rows are overdue?&rdquo; is one indexed query instead of a join against your memory of how long each state should take:</p>
+        <p>Then store two columns on the row: <code>state_entered_at</code> and <code>deadline_at</code>. Every transition sets both, in the same update that changes the state. Terminal states set <code>deadline_at</code> to <code>NULL</code>. Now &ldquo;which rows are overdue?&rdquo; is one <a href="https://www.postgresql.org/docs/current/indexes-partial.html">indexed query</a> instead of a join against your memory of how long each state should take:</p>
         <pre><code>CREATE INDEX payments_due ON payments (deadline_at)
 WHERE deadline_at IS NOT NULL;     <span class="c">-- terminal rows drop out of the index</span></code></pre>
         <p>And then you write <strong>one</strong> sweeper. Not a cron script per incident (I've seen codebases with a folder full of those, each one written after a different outage), but a single generic worker that knows nothing about payments:</p>
@@ -175,7 +176,7 @@ COMMIT;</code></pre>
         <p>The answer maps cleanly onto the machine:</p>
         <ul>
           <li><strong>It succeeded or failed.</strong> Apply exactly the transition the webhook would have applied. If the webhook turns up later, it's a no-op.</li>
-          <li><strong>It's still in progress.</strong> Stay in <code>CHECK_PROVIDER</code> with a new deadline, and back off between checks.</li>
+          <li><strong>It's still in progress.</strong> Stay in <code>CHECK_PROVIDER</code> with a new deadline, and <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">back off between checks</a>.</li>
           <li><strong>Nobody knows, or the provider has never heard of it.</strong> After a bounded number of tries, move to <code>NEEDS_REVIEW</code>. This is the one place where a human really is the right answer.</li>
         </ul>
         <p>The same shape works outside payments. A KYC check stuck with a vendor, a payout waiting on a bank file, a shipment waiting on a warehouse: ask first, decide later, escalate last.</p>
@@ -203,7 +204,7 @@ COMMIT;</code></pre>
 
         <h2 id="objection">&ldquo;Timeouts race the real event&rdquo;</h2>
         <p>This is the strongest objection, and it's fair. Timeouts add moving parts, and now two things can try to move the same row at the same time. The webhook arrives at 14:59:59, the sweeper fires at 15:00:00, and both think they own the transition. What then?</p>
-        <p>My answer: that race already existed. Webhooks get delivered twice, retries overlap, and two instances of your consumer can pick up the same message. If your transitions can't handle two events arriving together, the timeout didn't create that bug, it just made it more likely you'll notice.</p>
+        <p>My answer: that race already existed. <a href="https://docs.stripe.com/webhooks">Webhooks get delivered twice</a>, retries overlap, and two instances of your consumer can pick up the same message. If your transitions can't handle two events arriving together, the timeout didn't create that bug, it just made it more likely you'll notice.</p>
         <p>The fix is the same one from the <a href="../idempotency/#natural">idempotency post</a>: every transition is a conditional update on the state it expects to leave.</p>
         <pre><code>UPDATE payments
 SET    state            = <span class="s">'CHECK_PROVIDER'</span>,
@@ -229,7 +230,7 @@ WHERE  id = $1 AND state = <span class="s">'PENDING'</span>;
             <li>Every non-terminal state has a written max age, timeout action, and owner.</li>
             <li>Timeout actions are transitions to a real state, never just a log line.</li>
             <li>Rows store <code>state_entered_at</code> and <code>deadline_at</code>, set by every transition.</li>
-            <li>One generic sweeper fires timeout events, using <code>FOR UPDATE SKIP LOCKED</code>.</li>
+            <li>One generic sweeper fires timeout events, using <a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE"><code>FOR UPDATE SKIP LOCKED</code></a>.</li>
             <li>Timeout events go through the same transition code as every other event.</li>
             <li>Every transition is a conditional update on the expected current state.</li>
             <li>The first timeout asks the external system before declaring failure.</li>
@@ -242,5 +243,13 @@ WHERE  id = $1 AND state = <span class="s">'PENDING'</span>;
         <h2 id="closing">Last thought</h2>
         <p>We spend most of our design time on what happens when things happen. But in distributed systems, the thing you can count on is that sometimes nothing will. A webhook will go missing, a worker will die quietly, a person will go on holiday.</p>
         <p>So next time you draw a state machine, before the happy path, ask of every box: how long is too long here, and what happens then? If you can't answer, you haven't finished the design. You've just drawn the part where everything goes well.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://www.postgresql.org/docs/current/indexes-partial.html">Partial Indexes</a>, PostgreSQL documentation.</li>
+          <li><a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE">SELECT: The Locking Clause (<code>SKIP LOCKED</code>)</a>, PostgreSQL documentation.</li>
+          <li><a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Timeouts, retries, and backoff with jitter</a>, Marc Brooker, Amazon Builders&rsquo; Library (2019).</li>
+          <li><a href="https://docs.stripe.com/webhooks">Receive Stripe events in your webhook endpoint (duplicate events and event ordering)</a>, Stripe documentation.</li>
+        </ol>
       </div>
 

@@ -1,0 +1,226 @@
+---
+title: Approved isn&rsquo;t paid: what really happens when you pay by card
+description: Between a card tap and money in the bank there are four separate steps, days apart. Here's what each one does, and what it means for the code you write.
+date: 2026-12-13
+draft: true
+read: 13
+---
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
+        <ol>
+          <li><a href="#who">Who's involved</a></li>
+          <li><a href="#authorization">Step 1: authorization</a></li>
+          <li><a href="#authentication">Step 2: authentication</a></li>
+          <li><a href="#capture">Step 3: capture</a></li>
+          <li><a href="#settlement">Step 4: clearing and settlement</a></li>
+          <li><a href="#after">After the money moves</a></li>
+          <li><a href="#states">The status column</a></li>
+          <li><a href="#bite">Details that bite</a></li>
+          <li><a href="#beyond">Beyond cards</a></li>
+          <li><a href="#checklist">My checklist</a></li>
+          <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
+        </ol>
+      </nav>
+
+      <div class="article">
+        <p>A customer clicks &ldquo;Pay&rdquo;, and your payment provider answers in under two seconds:</p>
+        <pre><code>{ <span class="s">"id"</span>: <span class="s">"pay_8f3k"</span>, <span class="s">"status"</span>: <span class="s">"authorized"</span>, <span class="s">"amount"</span>: <span class="k">4999</span>, <span class="s">"currency"</span>: <span class="s">"EUR"</span> }</code></pre>
+        <p>The page says &ldquo;Payment successful&rdquo;. The order is marked paid. The confirmation email goes out.</p>
+        <p>No money has moved. Nothing has moved at all, except a promise. The customer's bank has agreed to <em>reserve</em> 49.99 on their card for a while. Whether that becomes money in your account depends on things that happen over the next few days, and a few things that can happen months later.</p>
+        <p>A card payment isn't one event. It's four steps, run by different companies, on different schedules. Most payment bugs I've seen come from treating it as one. This post walks through what each step actually does, and what it means for the code on your side.</p>
+
+        <h2 id="who">Who's involved</h2>
+        <p>Even the simplest card payment has five parties:</p>
+        <ul>
+          <li><strong>The cardholder</strong>: the customer.</li>
+          <li><strong>The merchant</strong>: you, the business taking the payment.</li>
+          <li><strong>The acquirer</strong>: the bank that accepts card payments on the merchant's behalf. Most businesses never talk to it directly; a <strong>payment service provider</strong> (PSP) like Stripe or Adyen sits in front of it, and often is the acquirer.</li>
+          <li><strong>The card network</strong>: Visa, Mastercard and the like. They don't hold anyone's money; they run the rails and the rules between banks.</li>
+          <li><strong>The issuer</strong>: the customer's bank, the one that gave them the card. It decides yes or no, and it's the one that actually pays.</li>
+        </ul>
+        <p>Two separate things travel between them, at very different speeds. First a <em>message</em> asking for permission, which takes seconds. Then, days later, the <em>money</em>:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 268" role="img" aria-labelledby="c1-title c1-desc">
+            <title id="c1-title">The authorization message and the money move separately</title>
+            <desc id="c1-desc">Five boxes in a row: customer, merchant, acquirer, network, issuer. Step 1, authorization, takes seconds: a request travels from the merchant through the acquirer and network to the issuer, and an approval with a hold on the funds comes back. Step 2, settlement, happens days later: the money travels from the issuer back to the merchant, minus fees.</desc>
+            <defs>
+              <marker id="c1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="t t-amber" x="5" y="22">1. authorization: seconds</text>
+            <rect class="box" x="5" y="36" width="110" height="34" rx="3"/><text class="t" x="60" y="58" text-anchor="middle">customer</text>
+            <rect class="box box-hi" x="137" y="36" width="110" height="34" rx="3"/><text class="t t-amber" x="192" y="58" text-anchor="middle">merchant</text>
+            <rect class="box" x="269" y="36" width="110" height="34" rx="3"/><text class="t" x="324" y="58" text-anchor="middle">acquirer</text>
+            <rect class="box" x="401" y="36" width="110" height="34" rx="3"/><text class="t" x="456" y="58" text-anchor="middle">network</text>
+            <rect class="box" x="533" y="36" width="102" height="34" rx="3"/><text class="t" x="584" y="58" text-anchor="middle">issuer</text>
+
+            <line class="ln" x1="115" y1="53" x2="135" y2="53" marker-end="url(#c1-arrow)"/>
+            <line class="ln" x1="247" y1="53" x2="267" y2="53" marker-end="url(#c1-arrow)"/>
+            <line class="ln" x1="379" y1="53" x2="399" y2="53" marker-end="url(#c1-arrow)"/>
+            <line class="ln" x1="511" y1="53" x2="531" y2="53" marker-end="url(#c1-arrow)"/>
+
+            <text class="t t-dim" x="324" y="90" text-anchor="middle">often your PSP</text>
+            <text class="t t-dim" x="456" y="90" text-anchor="middle">e.g. Visa</text>
+            <text class="t t-dim" x="584" y="90" text-anchor="middle">their bank</text>
+
+            <line class="ln-dash" x1="584" y1="104" x2="584" y2="122"/>
+            <line class="ln-dash" x1="584" y1="122" x2="194" y2="122" marker-end="url(#c1-arrow)"/>
+            <line class="ln-dash" x1="192" y1="122" x2="192" y2="72" marker-end="url(#c1-arrow)"/>
+            <text class="t t-ok" x="390" y="142" text-anchor="middle">"approved", funds put on hold</text>
+
+            <line class="sep" x1="5" y1="166" x2="635" y2="166"/>
+
+            <text class="t t-amber" x="5" y="194">2. settlement: days later</text>
+            <rect class="box box-hi" x="137" y="210" width="110" height="34" rx="3"/><text class="t t-amber" x="192" y="232" text-anchor="middle">merchant</text>
+            <rect class="box" x="533" y="210" width="102" height="34" rx="3"/><text class="t" x="584" y="232" text-anchor="middle">issuer</text>
+            <line class="ln" x1="533" y1="227" x2="249" y2="227" marker-end="url(#c1-arrow)"/>
+            <text class="t t-ok" x="390" y="220" text-anchor="middle">money, minus fees</text>
+            <text class="t t-dim" x="390" y="258" text-anchor="middle">via the network and the acquirer</text>
+          </svg>
+          <figcaption>The &ldquo;approved&rdquo; you get back in seconds is a promise. The money follows days later, on a different path.</figcaption>
+        </figure>
+
+        <p>Everything that follows is about the gap between those two rows.</p>
+
+        <h2 id="authorization">Step 1: authorization</h2>
+        <p>When you send a payment to your PSP, it becomes an <strong>authorization request</strong>: card details, amount, currency, some information about the merchant, and often a lot of risk signals. It travels to the issuer, which decides in a fraction of a second. Is the card valid and not blocked? Is there enough available balance or credit? Does this look like fraud for this customer? Is extra authentication needed (more on that in the next step)?</p>
+        <p>If the answer is yes, the issuer returns an approval and puts a <strong>hold</strong> on that amount. The customer sees it as a pending transaction, and their available balance drops. But nothing has been transferred.</p>
+        <p>If the answer is no, you get a <strong>decline</strong>, usually with a reason code. The codes fall into two rough groups. Some are worth retrying later: insufficient funds, a temporary problem at the issuer. Others never will be: a stolen card, a closed account. And a famous one, <a href="https://docs.stripe.com/declines/codes">&ldquo;do not honor&rdquo;</a>, tells you almost nothing; the issuer said no and won't say why.</p>
+        <p>That split matters more than it looks. <a href="https://www.checkout.com/merchant-communications/changes-to-visa-system-integrity-fees">Card networks limit how often you can retry a declined card, and charge merchants who retry too much</a>. Blindly retrying every decline, say in a subscription system, is both rude to the customer and a cost line on your invoice.</p>
+        <p>The nastiest case isn't a decline, though. It's a <strong>timeout</strong>. Your request reached the PSP, maybe even the issuer, and then your connection dropped. You don't know whether the customer was charged. Sending a brand new authorization might create a second hold. The fixes are the ones from my post on <a href="../idempotency/">idempotency</a>: send an <a href="https://docs.stripe.com/api/idempotent_requests">idempotency key</a> with every payment request and reuse it on retry, so the PSP returns the first result instead of creating a second payment, and when in doubt, ask the PSP for the payment's status before trying again.</p>
+
+        <h2 id="authentication">Step 2: authentication</h2>
+        <p>For online payments, the issuer often wants proof that the cardholder is really the one paying. The standard for this is <a href="https://www.emvco.com/emv-technologies/3-d-secure/"><strong>3-D Secure</strong></a>: the issuer may approve silently based on risk data, or it may show a <strong>challenge</strong>, an app confirmation or a one-time code. In Europe this is mostly required by law: the <a href="https://eur-lex.europa.eu/eli/reg_del/2018/389/oj">PSD2 rules on Strong Customer Authentication</a> make it the norm for online card payments, with some exemptions for low-risk and low-value cases.</p>
+        <p>Two things about it change your code.</p>
+        <p>First, it makes payment <strong>asynchronous</strong>. Your request comes back as &ldquo;needs action&rdquo;, the customer goes off to their banking app, and the outcome arrives later, through a redirect or a webhook. Customers close tabs, lose signal and switch phones in the middle. So your system needs a state for &ldquo;waiting on the customer&rdquo;, a timeout for it, and a way to learn the result even if the browser never comes back. That's what webhooks are for, and why I think <a href="../webhooks-should-do-nothing/">the webhook handler should do almost nothing</a> except write the event down.</p>
+        <p>Second, it moves <strong>liability</strong>. When a payment was successfully authenticated with 3-D Secure, a later fraud dispute (&ldquo;that wasn't me&rdquo;) <a href="https://docs.stripe.com/payments/3d-secure/authentication-flow">generally becomes the issuer's problem</a>, not the merchant's. That's a real reason to authenticate even when you're not forced to.</p>
+
+        <h2 id="capture">Step 3: capture</h2>
+        <p>An authorization reserves the money. <strong>Capture</strong> is the merchant saying &ldquo;now I'm actually taking it&rdquo;. Many integrations do both at once (often called a &ldquo;sale&rdquo; or automatic capture), and that's the right default for digital goods delivered immediately.</p>
+        <p>Separating them is useful when you don't know the final amount yet, or shouldn't charge before you deliver:</p>
+        <ul>
+          <li>A shop authorizes at checkout and captures when the parcel ships.</li>
+          <li>A hotel or car rental authorizes a deposit and captures the real bill at the end.</li>
+          <li>An order where one item turns out to be out of stock gets a <strong>partial capture</strong>, and the rest of the hold is released.</li>
+        </ul>
+        <p>The catch: authorizations don't last forever. Depending on the network and the type of merchant, a hold usually expires after somewhere between a few days and a month, <a href="https://docs.stripe.com/payments/place-a-hold-on-a-payment-method">commonly about a week for online purchases</a>. Capture after that and it may fail, or go through as a riskier payment without the original approval behind it. If your fulfilment can take longer than the hold lasts, you need a plan: capture earlier, or re-authorize.</p>
+        <p>The opposite of capture is a <strong>void</strong> (or reversal): cancelling the authorization before capture. The hold disappears from the customer's statement, usually quickly, and no money ever moves. That's much cleaner than capturing and then refunding, so if an order is cancelled before it ships, void it.</p>
+
+        <h2 id="settlement">Step 4: clearing and settlement</h2>
+        <p>Captured payments don't travel one by one. They're collected into batches and sent through the network, usually daily, in a process called <strong>clearing</strong>: the network works out who owes whom. Then comes <strong>settlement</strong>: issuers pay, the network routes the money, and the acquirer pays the merchant. From capture to money in your bank account is typically a few business days, sometimes a week or more, <a href="https://docs.stripe.com/payouts">depending on your provider and country</a>.</p>
+        <p>What arrives isn't the sum of your sales. It's the sales, minus fees, minus refunds, minus disputes and their fees, sometimes minus a reserve the provider holds back, and often all in one lump payout for many payments. The fees themselves come in layers: <a href="https://www.visa.com/en-us/support/business/regulation-fees"><strong>interchange</strong></a> goes to the issuer, the network takes <strong>scheme fees</strong>, and the acquirer or PSP adds its own margin.</p>
+        <p>This is the point where your database and your bank statement start to disagree, and where you find out whether anyone built a way to match them. I think that matching job is the first thing a payment system should have, not the last; it's what tells you every other step actually happened.</p>
+
+        <h2 id="after">After the money moves</h2>
+        <p>Settlement feels like the end. It isn't.</p>
+        <p>A <strong>refund</strong> is not an undo. It's a new transaction going the other way, <a href="https://docs.stripe.com/refunds">with its own processing time</a>; the customer usually sees it after several days, which is why support teams get &ldquo;where's my refund?&rdquo; tickets for money that was already sent. Refunds can be partial, and there can be several against one payment, so you need to track how much of the original is still refundable.</p>
+        <p>A <strong>chargeback</strong> is the customer going to their bank instead of to you: &ldquo;I didn't make this payment&rdquo;, or &ldquo;the goods never arrived&rdquo;. The issuer takes the money back from the merchant straight away, and the merchant can respond with evidence (delivery tracking, logs, the 3-D Secure result). The rules allow a dispute a long time after the purchase, <a href="https://docs.stripe.com/disputes/how-disputes-work">commonly up to about 120 days, and longer in some cases</a>.</p>
+        <p>So a payment you marked as complete in March can lose its money in June. Any part of your system that assumes &ldquo;settled&rdquo; means &ldquo;final&rdquo; (revenue reports, payouts to sellers on a marketplace, loyalty points) needs to know that.</p>
+
+        <h2 id="states">The status column</h2>
+        <p>Put all of that together and a payment is a small state machine, not a boolean:</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 250" role="img" aria-labelledby="c2-title c2-desc">
+            <title id="c2-title">The lifecycle of a card payment</title>
+            <desc id="c2-desc">Created leads to authorized or declined. Authorized leads to captured, or to voided or expired. Captured leads to settled, and captured or settled payments can be refunded. Settled payments can be disputed, months later.</desc>
+            <defs>
+              <marker id="c2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="box" x="5" y="40" width="130" height="36" rx="3"/><text class="t" x="70" y="63" text-anchor="middle">created</text>
+            <line class="ln" x1="135" y1="58" x2="163" y2="58" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-hi" x="165" y="40" width="140" height="36" rx="3"/><text class="t t-amber" x="235" y="63" text-anchor="middle">authorized</text>
+            <line class="ln" x1="305" y1="58" x2="333" y2="58" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-hi" x="335" y="40" width="130" height="36" rx="3"/><text class="t t-amber" x="400" y="63" text-anchor="middle">captured</text>
+            <line class="ln" x1="465" y1="58" x2="493" y2="58" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-ok" x="495" y="40" width="140" height="36" rx="3"/><text class="t t-ok" x="565" y="63" text-anchor="middle">settled</text>
+
+            <text class="t t-dim" x="235" y="24" text-anchor="middle">seconds</text>
+            <text class="t t-dim" x="400" y="24" text-anchor="middle">now or days later</text>
+            <text class="t t-dim" x="565" y="24" text-anchor="middle">a few days</text>
+
+            <line class="ln" x1="70" y1="76" x2="70" y2="138" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-bad" x="5" y="140" width="130" height="36" rx="3"/><text class="t t-bad" x="70" y="163" text-anchor="middle">declined</text>
+
+            <line class="ln" x1="235" y1="76" x2="235" y2="138" marker-end="url(#c2-arrow)"/>
+            <rect class="box" x="165" y="140" width="140" height="36" rx="3"/><text class="t" x="235" y="163" text-anchor="middle">voided/expired</text>
+
+            <line class="ln" x1="400" y1="76" x2="400" y2="138" marker-end="url(#c2-arrow)"/>
+            <line class="ln" x1="540" y1="76" x2="440" y2="138" marker-end="url(#c2-arrow)"/>
+            <rect class="box" x="335" y="140" width="130" height="36" rx="3"/><text class="t" x="400" y="163" text-anchor="middle">refunded</text>
+
+            <line class="ln" x1="590" y1="76" x2="590" y2="138" marker-end="url(#c2-arrow)"/>
+            <rect class="box box-bad" x="495" y="140" width="140" height="36" rx="3"/><text class="t t-bad" x="565" y="163" text-anchor="middle">disputed</text>
+
+            <text class="t t-dim" x="400" y="200" text-anchor="middle">partial or full,</text>
+            <text class="t t-dim" x="400" y="218" text-anchor="middle">maybe several</text>
+            <text class="t t-dim" x="565" y="200" text-anchor="middle">up to months</text>
+            <text class="t t-dim" x="565" y="218" text-anchor="middle">after payment</text>
+          </svg>
+          <figcaption>&ldquo;Paid&rdquo; is at least four different states, and the last arrows can fire long after everyone has forgotten the order.</figcaption>
+        </figure>
+
+        <p>Your own model doesn't have to copy your provider's exactly, but it should be able to say all of these things. The question &ldquo;has this customer paid?&rdquo; has a different answer for the warehouse (authorized is enough to ship), for finance (only settled counts), and for the customer support team (refunds and disputes in flight matter). A single <code>paid = true</code> column can't serve all three, and the team that discovers this usually discovers it during an incident.</p>
+
+        <h2 id="bite">Details that bite</h2>
+        <p><strong>Amounts are integers in minor units, and not every currency has cents.</strong> Providers take <code>4999</code> to mean 49.99 euros. But the Japanese yen has no minor unit, so 4999 yen is <code>4999</code>, and the Kuwaiti dinar has three decimal places, so 4.999 dinars is <code>4999</code> too. Code that multiplies everything by 100 works until the first payment in one of those currencies. Keep a table of currency exponents (<a href="https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml">ISO 4217 lists them</a>) and never use floats for money.</p>
+        <p><strong>&ldquo;Authorized&rdquo; and &ldquo;captured&rdquo; amounts can differ.</strong> Partial captures, tips added later, and incremental authorizations at hotels mean the number you showed at checkout isn't necessarily the number that settles. Store both.</p>
+        <p><strong>Currency conversion happens somewhere, and someone pays for it.</strong> A customer paying in dollars at a shop priced in euros may be converted by their own bank, or offered a conversion at checkout. The amount on their statement won't match your amount exactly, and that surprises customer support.</p>
+        <p><strong>Cards change without the customer doing anything.</strong> Cards expire and get reissued. Wallets like Apple Pay and Google Pay <a href="https://support.apple.com/guide/security/sec0f005981a/web">don't even give you the real card number</a>; they use a <strong>network token</strong> tied to the device, which <a href="https://stripe.com/guides/understanding-benefits-of-network-tokens">keeps working when the physical card is replaced</a>. Many providers offer automatic card updates too. For subscriptions, this is the difference between a renewal that just works and one that fails every few years for every customer.</p>
+        <p><strong>Don't touch card numbers if you can avoid it.</strong> Anything that stores, processes or transmits card data falls under the <a href="https://www.pcisecuritystandards.org/standards/pci-dss/">PCI DSS</a> security standard, and the audit gets bigger the more of your system sees a card number. Using your provider's hosted payment page or embedded fields <a href="https://docs.stripe.com/security/guide">keeps card numbers away from your servers entirely</a>, and keeps most of your system out of scope.</p>
+
+        <h2 id="beyond">Beyond cards</h2>
+        <p>Cards are a <strong>pull</strong> payment: the merchant asks to take money, and the bank agrees. A lot of the world's digital payments now work the other way, as a <strong>push</strong>: the customer tells their own bank to send the money. Instant payment systems like <a href="https://www.bcb.gov.br/en/financialstability/pix_en">Pix</a> in Brazil, <a href="https://stripe.com/resources/more/unified-payments-interface-upi">UPI</a> in India and <a href="https://www.instapay.eg/">InstaPay</a> in Egypt work like this, and so do ordinary bank transfers.</p>
+        <p>Push payments change the shape of the problem. There's no authorization to capture later, and no card-style chargeback, so the money is usually final once it arrives. But you don't control when, or whether, it arrives: the customer might pay the wrong amount, pay twice, or pay a day later. Your job shifts from managing a lifecycle to <em>matching</em> incoming money against what you expected, by reference number, amount and timing. The underlying lesson is the same: what you were told and what actually happened are separate facts, and you need a process that checks one against the other.</p>
+
+        <h2 id="checklist">My checklist</h2>
+        <div class="callout">
+          <ul>
+            <li>Model payment status as a state machine with at least authorized, captured, settled, refunded and disputed. No <code>paid</code> boolean.</li>
+            <li>Send an idempotency key with every request to your provider, and reuse it on retry.</li>
+            <li>On a timeout, query the payment's status before doing anything else.</li>
+            <li>Treat 3-D Secure as asynchronous: a waiting state, a timeout, and webhooks to learn the result.</li>
+            <li>Know how long your authorizations last, and capture or re-authorize before they expire.</li>
+            <li>Void cancelled orders before capture instead of refunding after.</li>
+            <li>Classify declines: retry the temporary ones with limits, never the permanent ones.</li>
+            <li>Store amounts as integers in minor units, with the currency, and a table of currency exponents.</li>
+            <li>Match payouts against your own records every day, net of fees, refunds and disputes.</li>
+            <li>Make sure anything that pays out or reports revenue can handle a dispute months later.</li>
+            <li>Keep card numbers out of your systems with hosted fields or a hosted page.</li>
+          </ul>
+        </div>
+
+        <h2 id="closing">Last thought</h2>
+        <p>The word &ldquo;approved&rdquo; does a lot of damage. It sounds final, and in the user interface it should feel final. But under it are four steps, run by different companies on different clocks, and each one can still go its own way.</p>
+        <p>You don't need to know every network rule to build a good payment integration. You need to stop treating a payment as a single moment, and start treating it as a story that keeps going for months, with your system listening for each new chapter.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://docs.stripe.com/declines/codes">Stripe decline codes</a>, Stripe.</li>
+          <li><a href="https://www.checkout.com/merchant-communications/changes-to-visa-system-integrity-fees">Changes to Visa system integrity fees</a>, Checkout.com (2026).</li>
+          <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a>, Stripe API reference.</li>
+          <li><a href="https://www.emvco.com/emv-technologies/3-d-secure/">EMV&reg; 3-D Secure</a>, EMVCo.</li>
+          <li><a href="https://eur-lex.europa.eu/eli/reg_del/2018/389/oj">Commission Delegated Regulation (EU) 2018/389: regulatory technical standards for strong customer authentication</a>, European Commission (2018).</li>
+          <li><a href="https://docs.stripe.com/payments/3d-secure/authentication-flow">Authenticate with 3D Secure</a> (section &ldquo;Disputes and liability shift&rdquo;), Stripe.</li>
+          <li><a href="https://docs.stripe.com/payments/place-a-hold-on-a-payment-method">Place a hold on a payment method</a>, Stripe.</li>
+          <li><a href="https://docs.stripe.com/payouts">Receive payouts from Stripe</a>, Stripe.</li>
+          <li><a href="https://www.visa.com/en-us/support/business/regulation-fees">Credit card processing fees &amp; interchange rates</a>, Visa.</li>
+          <li><a href="https://docs.stripe.com/refunds">Refund and cancel payments</a>, Stripe.</li>
+          <li><a href="https://docs.stripe.com/disputes/how-disputes-work">How disputes work</a>, Stripe.</li>
+          <li><a href="https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml">ISO 4217 currency code list (List One)</a>, SIX, ISO 4217 maintenance agency (2026).</li>
+          <li><a href="https://support.apple.com/guide/security/sec0f005981a/web">Card provisioning security overview</a>, Apple Platform Security, Apple.</li>
+          <li><a href="https://stripe.com/guides/understanding-benefits-of-network-tokens">Understanding the benefits of network tokens</a>, Stripe.</li>
+          <li><a href="https://www.pcisecuritystandards.org/standards/pci-dss/">PCI Data Security Standard (PCI DSS)</a>, PCI Security Standards Council.</li>
+          <li><a href="https://docs.stripe.com/security/guide">Integration security guide</a>, Stripe.</li>
+          <li><a href="https://www.bcb.gov.br/en/financialstability/pix_en">What is Pix?</a>, Banco Central do Brasil.</li>
+          <li><a href="https://stripe.com/resources/more/unified-payments-interface-upi">Unified Payments Interface (UPI): how it works and why businesses use it</a>, Stripe.</li>
+          <li><a href="https://www.instapay.eg/">InstaPay</a>, InstaPay Egypt (official site).</li>
+          <li><a href="https://docs.stripe.com/declines/card">Card declines</a>, Stripe. Further reading: soft and hard declines, network advice codes and retry limits.</li>
+          <li><a href="https://docs.stripe.com/currencies">Supported currencies</a>, Stripe. Further reading: minor units and zero-decimal currencies in practice.</li>
+          <li><a href="https://www.visa.com/en-us/products/visa-token-service">Visa Token Service</a>, Visa. Further reading: how network tokens replace card numbers.</li>
+        </ol>
+      </div>
+

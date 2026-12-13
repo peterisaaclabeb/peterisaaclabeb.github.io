@@ -128,6 +128,9 @@
 .article h3 { margin-top: var(--s-6); font-size: 1rem; font-weight: 700; color: var(--amber-2); }
 .article a { text-decoration: underline; text-decoration-color: rgba(255, 179, 64, .45); text-underline-offset: 3px; }
 .article a:hover { text-decoration-color: currentColor; }
+.article .sources { font-size: .9rem; color: var(--dim); }
+.article .sources li + li { margin-top: var(--s-1, .35rem); }
+.article .sources a { overflow-wrap: anywhere; }
 .article strong { color: var(--amber-2); font-weight: 600; }
 .article ul, .article ol { padding-left: 1.5rem; }
 .article li + li { margin-top: var(--s-2); }

@@ -17,6 +17,7 @@ read: 14
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#too-slow">&ldquo;GC is too slow for real systems&rdquo;</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -30,7 +31,7 @@ read: 14
 
         <h2 id="garbage">What counts as garbage</h2>
         <p>Here's the first surprise: a garbage collector doesn't look for objects you've stopped <em>using</em>. It can't know what you'll use later. It looks for objects you can no longer <em>reach</em>.</p>
-        <p>Reaching starts from the <strong>roots</strong>: the places the program can read directly, without following any pointer. There are three main kinds:</p>
+        <p>Reaching starts from the <a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals#memory-release"><strong>roots</strong></a>: the places the program can read directly, without following any pointer. There are three main kinds:</p>
         <ul>
           <li>Local variables on the stack of every thread.</li>
           <li>Global and static variables.</li>
@@ -87,7 +88,7 @@ read: 14
         <p>Every other collector in this post is a <strong>tracing</strong> collector: it starts at the roots and follows the arrows. They differ in what they do with the result.</p>
 
         <h3>Mark and sweep</h3>
-        <p>The oldest idea, described by John McCarthy for Lisp around 1960. <strong>Mark</strong>: walk the graph from the roots and set a &ldquo;live&rdquo; bit on every object you reach. <strong>Sweep</strong>: walk the whole heap, and every object without the bit goes back on a free list, ready to be reused.</p>
+        <p>The oldest idea, <a href="http://www-formal.stanford.edu/jmc/recursive.html">described by John McCarthy for Lisp around 1960</a>. <strong>Mark</strong>: walk the graph from the roots and set a &ldquo;live&rdquo; bit on every object you reach. <strong>Sweep</strong>: walk the whole heap, and every object without the bit goes back on a free list, ready to be reused.</p>
         <p>Cycles are no problem: if nothing outside a cycle points into it, it's never marked. The weakness is <strong>fragmentation</strong>: free memory ends up scattered in small holes between live objects. You can have 200 MB free in total and no single hole big enough for a 10 MB array, and every allocation has to search for a hole that fits.</p>
 
         <h3>Mark and compact</h3>
@@ -99,7 +100,7 @@ read: 14
 
         <h2 id="generations">Most objects die young</h2>
         <p>Look at what a typical web request allocates: parsed JSON, a few strings, a list of results, a response object. All of it is garbage a few milliseconds later. Meanwhile, a handful of objects (the connection pool, the config, the caches) live for the whole life of the process.</p>
-        <p>That pattern is so common it has a name: the <strong>weak generational hypothesis</strong>, which just says that most objects die young. Generational collectors are built around it. They split the heap by age:</p>
+        <p>That pattern is so common it has a name: the <a href="https://v8.dev/blog/trash-talk"><strong>weak generational hypothesis</strong></a>, which just says that most objects die young. Generational collectors are built around it. They split the heap by age:</p>
 
         <figure class="diagram">
           <svg viewBox="0 0 640 240" role="img" aria-labelledby="g2-title g2-desc">
@@ -148,9 +149,9 @@ read: 14
           <li><strong>Concurrent</strong>: run the GC threads <em>at the same time</em> as your program, which keeps going.</li>
         </ul>
         <p>Concurrent is the one modern collectors lean on, and it has a hard problem. Your program keeps changing pointers while the GC is marking. Say the GC has already scanned object A and decided it's done with it. Now your code takes a reference to object C out of B, which the GC hasn't scanned yet, and stores it in A. Then it clears B's field. The GC will never look at A again, B no longer leads to C, and C ends up unmarked. The collector frees an object your program is still using. That's not a slowdown, that's corrupted memory.</p>
-        <p>The fix is, again, a write barrier. Every time your code writes a pointer while marking is in progress, the barrier tells the GC about it, so C gets marked after all. The classic way to reason about this is the <strong>tri-color</strong> scheme from Dijkstra and colleagues in the late 1970s: objects are white (not seen yet), grey (seen, but their references not followed yet) or black (done). Marking turns white into grey and grey into black. The one rule the barrier must enforce: a black object must never point to a white one without the GC finding out.</p>
-        <p>None of this is free. The barriers make pointer writes slightly slower all the time. And the GC has to start each cycle early enough to finish before memory runs out, which means keeping spare room. If your code allocates faster than the collector can keep up, runtimes push back: Go makes the allocating goroutines help with marking (it calls this mark assist), and other collectors can fall back to a full stop-the-world collection, which is exactly the pause you were trying to avoid.</p>
-        <p>Moving objects while the program runs is harder still, because your code might read an object at the very moment it's being copied. Collectors that do it, like ZGC and Shenandoah on the JVM, add barriers on pointer <em>reads</em> as well.</p>
+        <p>The fix is, again, a write barrier. Every time your code writes a pointer while marking is in progress, the barrier tells the GC about it, so C gets marked after all. The classic way to reason about this is the <strong>tri-color</strong> scheme from <a href="https://www.cs.utexas.edu/~EWD/transcriptions/EWD05xx/EWD520.html">Dijkstra and colleagues</a> in the mid-1970s: objects are white (not seen yet), grey (seen, but their references not followed yet) or black (done). Marking turns white into grey and grey into black. The one rule the barrier must enforce: a black object must never point to a white one without the GC finding out.</p>
+        <p>None of this is free. The barriers make pointer writes slightly slower all the time. And the GC has to start each cycle early enough to finish before memory runs out, which means keeping spare room. If your code allocates faster than the collector can keep up, runtimes push back: Go makes the allocating goroutines help with marking (it calls this <a href="https://go.dev/doc/gc-guide">mark assist</a>), and other collectors can fall back to a full stop-the-world collection, which is exactly the pause you were trying to avoid.</p>
+        <p>Moving objects while the program runs is harder still, because your code might read an object at the very moment it's being copied. Collectors that do it, like <a href="https://openjdk.org/jeps/333">ZGC</a> and <a href="https://openjdk.org/jeps/189">Shenandoah</a> on the JVM, add barriers on pointer <em>reads</em> as well.</p>
 
         <h2 id="runtimes">How real runtimes do it</h2>
         <p>Every major runtime mixes the ideas above differently. A rough map (details change between versions, so check the docs for the one you run):</p>
@@ -160,20 +161,20 @@ read: 14
               <tr><th>Runtime</th><th>How it collects</th><th>Knobs worth knowing</th></tr>
             </thead>
             <tbody>
-              <tr><td>JVM (HotSpot)</td><td>Generational, with several collectors to choose from. G1 has been the default since Java 9 and aims at a pause-time target. Parallel GC goes for throughput. ZGC and Shenandoah do almost everything concurrently and aim for very short pauses, even on large heaps.</td><td><code>-Xmx</code>, <code>-XX:+UseZGC</code>, <code>-XX:MaxGCPauseMillis</code></td></tr>
-              <tr><td>.NET</td><td>Generational: gen 0, 1 and 2, plus a large object heap for big allocations. Workstation GC suits desktop apps; server GC uses a heap and a GC thread per core for throughput. Background GC collects gen 2 concurrently.</td><td>Server GC and concurrent GC settings in the project file</td></tr>
-              <tr><td>Go</td><td>Concurrent mark and sweep, tri-color. Not generational and doesn't move objects. Leans on escape analysis to keep many short-lived values on the stack.</td><td><code>GOGC</code>, <code>GOMEMLIMIT</code> (Go 1.19+)</td></tr>
+              <tr><td>JVM (HotSpot)</td><td>Generational, with several collectors to choose from. <a href="https://openjdk.org/jeps/248">G1 has been the default on server-class machines since Java 9</a> and aims at a pause-time target. Parallel GC goes for throughput. ZGC and Shenandoah do almost everything concurrently and aim for very short pauses, even on large heaps.</td><td><code>-Xmx</code>, <code>-XX:+UseZGC</code>, <code>-XX:MaxGCPauseMillis</code></td></tr>
+              <tr><td>.NET</td><td>Generational: gen 0, 1 and 2, plus a large object heap for big allocations. Workstation GC suits desktop apps; <a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/workstation-server-gc">server GC uses a heap and a GC thread per core</a> for throughput. Background GC collects gen 2 concurrently.</td><td>Server GC and concurrent GC settings in the project file</td></tr>
+              <tr><td>Go</td><td><a href="https://go.dev/blog/ismmkeynote">Concurrent mark and sweep, tri-color</a>. Not generational and doesn't move objects. Leans on escape analysis to keep many short-lived values on the stack.</td><td><code>GOGC</code>, <code>GOMEMLIMIT</code> (Go 1.19+)</td></tr>
               <tr><td>JavaScript (V8)</td><td>Generational. The young generation is collected by a copying &ldquo;scavenger&rdquo;; the old generation by mark-compact, with much of the marking done concurrently and in parallel.</td><td><code>--max-old-space-size</code> in Node.js</td></tr>
-              <tr><td>CPython</td><td>Reference counting for almost everything, plus a generational cycle collector for the cycles counting can't free.</td><td>The <code>gc</code> module: <code>gc.collect()</code>, <code>gc.disable()</code>, <code>gc.freeze()</code></td></tr>
+              <tr><td>CPython</td><td>Reference counting for almost everything, plus a generational cycle collector for the cycles counting can't free.</td><td>The <a href="https://docs.python.org/3/library/gc.html"><code>gc</code> module</a>: <code>gc.collect()</code>, <code>gc.disable()</code>, <code>gc.freeze()</code></td></tr>
             </tbody>
           </table>
         </div>
-        <p>Notice that the JVM makes you choose a collector by goal (pauses or throughput), while Go chose a simpler design and gives you two dials instead. <code>GOGC</code> (default 100) says how much the heap may grow over the live data before the next cycle: at 100, the heap can roughly double. <code>GOMEMLIMIT</code> sets a soft ceiling on total memory, so the GC works harder as you get close to it instead of letting the process grow past your container limit.</p>
+        <p>Notice that the JVM makes you choose a collector by goal (pauses or throughput), while Go chose a simpler design and gives you two dials instead. <a href="https://pkg.go.dev/runtime#hdr-Environment_Variables"><code>GOGC</code> (default 100)</a> says how much the heap may grow over the live data before the next cycle: at 100, the heap can roughly double. <code>GOMEMLIMIT</code> sets a soft ceiling on total memory, so the GC works harder as you get close to it instead of letting the process grow past your container limit.</p>
 
         <h2 id="costs">What it actually costs you</h2>
-        <p><strong>Pause time</strong> shows up as latency, and mostly as <em>tail</em> latency. A 50 ms pause doesn't move your average much, but every request in flight during that pause waits, so it lands squarely in your p99. It gets worse with fan-out: if one page calls twenty services, the chance that <em>at least one</em> of them is mid-pause is much higher than for any single service.</p>
+        <p><strong>Pause time</strong> shows up as latency, and mostly as <em>tail</em> latency. A 50 ms pause doesn't move your average much, but every request in flight during that pause waits, so it lands squarely in your p99. <a href="https://research.google/pubs/the-tail-at-scale/">It gets worse with fan-out</a>: if one page calls twenty services, the chance that <em>at least one</em> of them is mid-pause is much higher than for any single service.</p>
         <p><strong>Throughput</strong> is the share of CPU the collector uses instead of your code. Concurrent collectors lower pauses partly by doing more total work (barriers, extra bookkeeping), so a low-pause collector often costs a bit more CPU overall.</p>
-        <p><strong>Memory overhead</strong> is the headroom. A tracing GC needs free space beyond your live data, or it has to collect constantly. In containers there's a second trap: the heap isn't the whole process. Thread stacks, the runtime itself, and native buffers all count against the container limit. If the total crosses it, the kernel kills the process outright, with no error from your runtime at all. On the JVM, the default maximum heap is typically a quarter of the container's memory unless you set <code>-Xmx</code> or <code>-XX:MaxRAMPercentage</code>.</p>
+        <p><strong>Memory overhead</strong> is the headroom. A tracing GC needs free space beyond your live data, or it has to collect constantly. In containers there's a second trap: the heap isn't the whole process. Thread stacks, the runtime itself, and native buffers all count against the container limit. If the total crosses it, the kernel kills the process outright, with no error from your runtime at all. On the JVM, the <a href="https://docs.oracle.com/en/java/javase/25/gctuning/ergonomics.html">default maximum heap</a> is typically a quarter of the container's memory unless you set <code>-Xmx</code> or <code>-XX:MaxRAMPercentage</code>.</p>
         <p>What drives all three? Mostly two numbers. The <strong>allocation rate</strong> (megabytes per second your code allocates) decides how often the collector has to run. The <strong>live set</strong> (how much data is actually reachable) decides how expensive each major collection is. Most GC problems are one of those two being bigger than it needs to be.</p>
 
         <figure class="diagram">
@@ -261,5 +262,26 @@ node --trace-gc server.js</code></pre>
         <p>A garbage collector is a deal: you stop freeing memory, and it charges you in pauses, CPU and headroom. Modern collectors are very good at keeping that bill small, and the knobs mostly let you move the charge from one column to another.</p>
         <p>When the bill does get too big, the fix is rarely a clever flag. It's usually allocating less on hot paths, keeping less data alive, and giving the collector enough room. Measure first, and you'll often find the GC was fine all along.</p>
         <p>Next in the series: <a href="../concurrency-models/">doing many things at once</a>, where many threads share one heap and the question of who touches what gets a lot harder.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals#memory-release">Fundamentals of garbage collection</a>, Microsoft Learn.</li>
+          <li><a href="http://www-formal.stanford.edu/jmc/recursive.html">Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I</a>, John McCarthy, Communications of the ACM (1960).</li>
+          <li><a href="https://v8.dev/blog/trash-talk">Trash talk: the Orinoco garbage collector</a>, Peter Marshall, V8 blog (2019).</li>
+          <li><a href="https://www.cs.utexas.edu/~EWD/transcriptions/EWD05xx/EWD520.html">On-the-fly garbage collection: an exercise in cooperation (EWD 520)</a>, Edsger W. Dijkstra et al. (1975; published in CACM 1978).</li>
+          <li><a href="https://go.dev/doc/gc-guide">A Guide to the Go Garbage Collector</a>, The Go Authors.</li>
+          <li><a href="https://go.dev/blog/ismmkeynote">Getting to Go: The Journey of Go&rsquo;s Garbage Collector</a>, Rick Hudson, The Go Blog (2018).</li>
+          <li><a href="https://pkg.go.dev/runtime#hdr-Environment_Variables">runtime package: environment variables</a>, Go standard library documentation.</li>
+          <li><a href="https://openjdk.org/jeps/248">JEP 248: Make G1 the Default Garbage Collector</a>, OpenJDK (JDK 9, 2017).</li>
+          <li><a href="https://openjdk.org/jeps/333">JEP 333: ZGC: A Scalable Low-Latency Garbage Collector (Experimental)</a>, OpenJDK (JDK 11, 2018).</li>
+          <li><a href="https://openjdk.org/jeps/189">JEP 189: Shenandoah: A Low-Pause-Time Garbage Collector (Experimental)</a>, OpenJDK (JDK 12, 2019).</li>
+          <li><a href="https://docs.oracle.com/en/java/javase/25/gctuning/ergonomics.html">HotSpot Virtual Machine Garbage Collection Tuning Guide: Ergonomics</a>, Oracle (Java SE 25).</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/workstation-server-gc">Workstation and server garbage collection</a>, Microsoft Learn.</li>
+          <li><a href="https://docs.python.org/3/library/gc.html">gc: Garbage Collector interface</a>, Python documentation.</li>
+          <li><a href="https://research.google/pubs/the-tail-at-scale/">The Tail at Scale</a>, Jeffrey Dean and Luiz Andr&eacute; Barroso, Communications of the ACM (2013).</li>
+          <li><a href="https://gchandbook.org/">The Garbage Collection Handbook</a>, Richard Jones, Antony Hosking and Eliot Moss.</li>
+          <li><a href="https://openjdk.org/jeps/271">JEP 271: Unified GC Logging</a>, OpenJDK (JDK 9).</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters">dotnet-counters</a>, Microsoft Learn.</li>
+        </ol>
       </div>
 

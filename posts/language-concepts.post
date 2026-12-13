@@ -20,6 +20,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <li><a href="#ecosystem">Ecosystem: the idea that isn't in the language</a></li>
           <li><a href="#profile-card">A language profile card</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -29,7 +30,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
 <span class="s">"5"</span> - 3   <span class="c">// 2</span></code></pre>
         <p>Now type the first line into Python:</p>
         <pre><code><span class="s">"5"</span> + 3   <span class="c"># TypeError: can only concatenate str (not "int") to str</span></code></pre>
-        <p>Same characters, very different results. JavaScript quietly turns the number into a string and glues them together (and, for <code>-</code>, does the opposite and turns the string into a number). Python refuses and tells you that you're mixing things that don't mix.</p>
+        <p>Same characters, very different results. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Addition">JavaScript quietly turns the number into a string</a> and glues them together (and, for <code>-</code>, does the opposite and turns the string into a number). Python refuses and tells you that you're mixing things that don't mix.</p>
         <p>Neither language is broken. Each made a choice, on purpose, about what should happen when types don't line up. And that one choice tells you a lot about how each language will feel after a few months of real work: where it saves you time, and where it bites.</p>
         <p>This is part 3 of a series on programming languages. In <a href="../languages-are-answers/">part 1</a> we looked at where languages came from and why each one exists, and <a href="../paradigms/">part 2</a> at the styles of programming they left behind. This post is the map for the rest of the series.</p>
 
@@ -86,8 +87,8 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <h2 id="syntax">Syntax vs semantics</h2>
         <p><strong>Syntax</strong> is what code looks like: the keywords, the braces or indentation, where the semicolons go. <strong>Semantics</strong> is what the code <em>means</em>: what actually happens when it runs.</p>
         <p>People argue about syntax because it's the first thing you see: indentation in Python, braces in C# and Go. But it's mostly taste, and you stop noticing it after a few weeks.</p>
-        <p>Semantics is where the surprises live. Look at <code>7 / 2</code>. In Python 3 and JavaScript it gives <code>3.5</code>. In C#, Go and Rust it gives <code>3</code>, because dividing two integers gives an integer. Same syntax, different meaning.</p>
-        <p>Or take <code>b = a</code> where <code>a</code> is a list. In Python, <code>a</code> and <code>b</code> now point to the same list, so changing one changes the other. In Go, if <code>a</code> is an array (a fixed-size one, not a slice), the assignment copies it. In Rust, assigning a <code>Vec</code> <em>moves</em> it, and the compiler won't let you use <code>a</code> again. Share, copy, move.</p>
+        <p>Semantics is where the surprises live. Look at <code>7 / 2</code>. In <a href="https://peps.python.org/pep-0238/">Python 3</a> and JavaScript it gives <code>3.5</code>. In C#, Go and Rust it gives <code>3</code>, because dividing two integers gives an integer. Same syntax, different meaning.</p>
+        <p>Or take <code>b = a</code> where <code>a</code> is a list. In Python, <code>a</code> and <code>b</code> now point to the same list, so changing one changes the other. In Go, if <code>a</code> is an array (a fixed-size one, not a slice), the <a href="https://go.dev/blog/slices-intro">assignment copies it</a>. In Rust, assigning a <code>Vec</code> <a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"><em>moves</em> it</a>, and the compiler won't let you use <code>a</code> again. Share, copy, move.</p>
         <p>Why it matters day to day: the bugs that hurt when you switch languages are almost never syntax errors. They're semantic ones, where familiar-looking code quietly does something else.</p>
         <p><a href="../syntax-vs-semantics/">More in part 4.</a></p>
 
@@ -126,7 +127,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <figcaption>The opening example in one picture: JavaScript and Python share a column but not a row.</figcaption>
         </figure>
 
-        <p>Then there's a middle ground. TypeScript adds static types on top of JavaScript, and Python has optional type hints that tools like mypy can check. This is called <em>gradual typing</em>: you add types where they help.</p>
+        <p>Then there's a middle ground. TypeScript adds static types on top of JavaScript, and Python has <a href="https://peps.python.org/pep-0484/">optional type hints</a> that tools like mypy can check. This is called <em>gradual typing</em>: you add types where they help.</p>
         <p>Why it matters day to day: a static type system catches a whole class of mistakes before your code ever runs, and makes big refactors much less scary. A dynamic one lets you move fast and write less ceremony, but some mistakes only show up in production, on the one code path nobody tested.</p>
         <p><a href="../type-systems/">More in part 5.</a></p>
 
@@ -137,7 +138,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <li><strong>Interpreted</strong>: a program called an interpreter reads your code and carries it out as it goes. The standard Python (CPython) first turns your code into <em>bytecode</em>, a simpler instruction format, and then interprets that.</li>
           <li><strong>Virtual machine with a JIT</strong>: Java and C# compile to bytecode, and a runtime (the JVM or .NET) turns hot parts of it into machine code while the program runs. JIT means &ldquo;just in time&rdquo;: compiling at the last moment, using what it has learned about how your program actually behaves. JavaScript engines like V8 do this too.</li>
         </ul>
-        <p>These lines are blurry. C# can also be compiled ahead of time, and Python has JIT-based implementations like PyPy. So it's better to ask how a particular <em>implementation</em> runs than to label a language forever.</p>
+        <p>These lines are blurry. C# can also be <a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">compiled ahead of time</a>, and Python has JIT-based implementations like PyPy. So it's better to ask how a particular <em>implementation</em> runs than to label a language forever.</p>
         <p>Why it matters day to day: this choice decides how fast your program starts, how fast it runs once warmed up, and what you need to deploy it. A Go service can ship as one file. A Python service needs the right interpreter and its packages on the machine. A JVM service may be slow for the first few seconds and very fast after.</p>
         <p><a href="../how-code-runs/">More in part 6.</a></p>
 
@@ -184,7 +185,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <li><strong>Reference counting</strong>: each object keeps a count of how many things point to it, and is freed when the count hits zero. Swift does this automatically (it calls it ARC). The weak spot is cycles: two objects pointing at each other never reach zero.</li>
           <li><strong>Tracing garbage collection</strong>: every so often, the runtime finds everything still reachable from your program and frees the rest. Java, C#, Go and JavaScript work this way. Easy for you, at some cost in memory, CPU and occasional short pauses.</li>
         </ul>
-        <p>Why it matters day to day: this decides whether a whole category of security bugs is even possible in your code. Both Microsoft and Google's Chrome team have said that roughly 70% of their serious security bugs are memory-safety problems. It also decides how predictable your latency is, which matters a lot for games, trading systems and anything with tight deadlines.</p>
+        <p>Why it matters day to day: this decides whether a whole category of security bugs is even possible in your code. Both <a href="https://www.microsoft.com/en-us/msrc/blog/2019/07/a-proactive-approach-to-more-secure-code">Microsoft</a> and <a href="https://www.chromium.org/Home/chromium-security/memory-safety/">Google's Chrome team</a> have said that roughly 70% of their serious security bugs are memory-safety problems. It also decides how predictable your latency is, which matters a lot for games, trading systems and anything with tight deadlines.</p>
         <p><a href="../memory-management/">More in part 7</a>, and garbage collection gets its own close-up in <a href="../garbage-collection/">part 8</a>.</p>
 
         <h2 id="concurrency">Concurrency</h2>
@@ -192,10 +193,10 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <ul>
           <li><strong>Threads and locks</strong>: several threads run at the same time and share memory, and you use locks so they don't trip over each other. Java, C#, C++. Powerful, and easy to get wrong.</li>
           <li><strong>async/await</strong>: instead of blocking while waiting for the network or disk, a function says &ldquo;wake me up when this is ready&rdquo; and lets other work run. JavaScript is built around this (one main thread with an event loop), and C#, Python and Rust all have it too.</li>
-          <li><strong>Lightweight threads</strong>: thread-like things that are cheap enough to start hundreds of thousands of them, scheduled by the language runtime instead of the operating system. Go's goroutines are the best-known example, and Java added virtual threads in Java 21.</li>
+          <li><strong>Lightweight threads</strong>: thread-like things that are cheap enough to start hundreds of thousands of them, scheduled by the language runtime instead of the operating system. Go's goroutines are the best-known example, and Java added <a href="https://openjdk.org/jeps/444">virtual threads in Java 21</a>.</li>
           <li><strong>Message passing and actors</strong>: instead of sharing memory, independent pieces send each other messages. Erlang and Elixir build everything around this. Go encourages it with channels.</li>
         </ul>
-        <p>Why it matters day to day: concurrency bugs rarely show up in tests; they appear under load and vanish when you add logging. A language's model decides which of those bugs you can write at all. Safe Rust, for example, refuses to compile code with a data race (two threads touching the same memory at once, at least one of them writing).</p>
+        <p>Why it matters day to day: concurrency bugs rarely show up in tests; they appear under load and vanish when you add logging. A language's model decides which of those bugs you can write at all. Safe Rust, for example, <a href="https://doc.rust-lang.org/nomicon/races.html">refuses to compile code with a data race</a> (two threads touching the same memory at once, at least one of them writing).</p>
         <p><a href="../concurrency-models/">More in part 9.</a></p>
 
         <h2 id="errors">Error handling</h2>
@@ -223,7 +224,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <li><strong>Error values</strong> (Go, C): the error is returned like any other value, and you check it. Very explicit, and a bit repetitive.</li>
           <li><strong>Result types</strong> (Rust, also common in Swift, Kotlin and functional languages): the return type itself says &ldquo;this might fail&rdquo;, and the compiler makes you handle both cases. Rust's <code>?</code> makes passing an error upward a single character.</li>
         </ul>
-        <p>Closely related is how a language handles &ldquo;no value&rdquo;. Tony Hoare, who introduced the null reference in the 1960s, later called it his &ldquo;billion-dollar mistake&rdquo;. Rust has no null at all; it uses an <code>Option</code> type instead.</p>
+        <p>Closely related is how a language handles &ldquo;no value&rdquo;. Tony Hoare, who introduced the null reference in the 1960s, later called it his <a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">&ldquo;billion-dollar mistake&rdquo;</a>. Rust has no null at all; it uses an <code>Option</code> type instead.</p>
         <p>Why it matters day to day: it decides whether forgetting to handle a failure is a compile error, a code-review catch, or a crash at 3 a.m.</p>
         <p><a href="../error-handling/">More in part 10.</a></p>
 
@@ -253,12 +254,31 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
             </tbody>
           </table>
         </div>
-        <p>A note on Python: the GIL (global interpreter lock) lets only one thread run Python code at a time in standard CPython, so threads help with waiting on I/O but not with CPU-heavy work. Recent versions offer an experimental build without it.</p>
+        <p>A note on Python: the GIL (global interpreter lock) lets only one thread run Python code at a time in standard CPython, so threads help with waiting on I/O but not with CPU-heavy work. Recent versions offer an optional <a href="https://docs.python.org/3/howto/free-threading-python.html">build without it</a>.</p>
         <p>Read the card in columns and each language's personality jumps out. Python optimises for writing code quickly. C# is the balanced all-rounder with a big runtime behind it. Go chooses simplicity, fast builds and easy deployment. Rust pays for safety and speed with a harder learning curve.</p>
         <p>Read it in rows and you see the real point: none of these are right or wrong. They're trade-offs, and each language picked a different set.</p>
 
         <h2 id="closing">Last thought</h2>
         <p>The next time a language feels strange, don't blame the syntax. Ask which of the six choices it made differently from what you're used to. The <code>"5" + 3</code> surprise is a type-system choice. A slow first request is a how-it-runs choice. A tangle of <code>if err != nil</code> is an error-handling choice, made on purpose.</p>
         <p>Once you see languages that way, learning a new one gets much faster. You're not starting from zero; you're filling in a card. The rest of this series takes each row of that card and goes deep, starting with <a href="../syntax-vs-semantics/">why syntax is the easy part</a>.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Addition">Addition (+)</a>, MDN Web Docs.</li>
+          <li><a href="https://peps.python.org/pep-0238/">PEP 238: Changing the Division Operator</a>, Moshe Zadka and Guido van Rossum (2001).</li>
+          <li><a href="https://go.dev/blog/slices-intro">Go Slices: usage and internals</a>, Andrew Gerrand, The Go Blog (2011).</li>
+          <li><a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html">What Is Ownership?</a>, The Rust Programming Language.</li>
+          <li><a href="https://peps.python.org/pep-0484/">PEP 484: Type Hints</a>, Guido van Rossum, Jukka Lehtosalo and &#321;ukasz Langa (2014).</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">Native AOT deployment overview</a>, Microsoft Learn.</li>
+          <li><a href="https://www.microsoft.com/en-us/msrc/blog/2019/07/a-proactive-approach-to-more-secure-code">A proactive approach to more secure code</a>, Microsoft Security Response Center (2019).</li>
+          <li><a href="https://www.chromium.org/Home/chromium-security/memory-safety/">Memory safety</a>, The Chromium Projects.</li>
+          <li><a href="https://openjdk.org/jeps/444">JEP 444: Virtual Threads</a>, Ron Pressler and Alan Bateman, OpenJDK (delivered in Java 21).</li>
+          <li><a href="https://doc.rust-lang.org/nomicon/races.html">Data Races and Race Conditions</a>, The Rustonomicon.</li>
+          <li><a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">Null References: The Billion Dollar Mistake</a>, Tony Hoare, QCon London (2009).</li>
+          <li><a href="https://docs.python.org/3/howto/free-threading-python.html">Python support for free threading</a>, Python documentation.</li>
+          <li><a href="https://go.dev/doc/effective_go">Effective Go</a>, The Go Authors: formatting with gofmt, goroutines and channels.</li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html">TypeScript for the New Programmer</a>, TypeScript documentation.</li>
+          <li><a href="https://doc.rust-lang.org/std/option/">Module std::option</a>, Rust standard library documentation.</li>
+        </ol>
       </div>
 

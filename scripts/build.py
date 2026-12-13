@@ -35,7 +35,7 @@ POSTS = os.path.join(ROOT, "posts")
 
 SERIES_NAME = "programming languages"
 SERIES = [  # slug, label in the series box
-    ("languages-are-answers", "Every language is an answer to a complaint"),
+    ("languages-are-answers", "Every language is an answer to a problem"),
     ("paradigms", "Programming paradigms"),
     ("language-concepts", "The ideas that shape every language"),
     ("syntax-vs-semantics", "Syntax is the easy part"),
@@ -204,6 +204,9 @@ def site_values():
         "GITHUB": SITE_INFO["github"],
         "GITHUB_SHORT": short(SITE_INFO["github"]),
         "GOATCOUNTER": SITE_INFO["goatcounter"],
+        "STYLES_V": file_version("styles.css"),
+        "BLOG_V": file_version("blog.css"),
+        "SCRIPT_V": file_version("script.js"),
     }
 
 
@@ -285,8 +288,6 @@ def build():
     write(path("index.html"), fill(read(path("templates", "home.html")), {
         "LATEST_POSTS": "".join(home_post(p) for p in published[:HOME_POSTS]),
         "POST_COUNT": str(len(published)),
-        "STYLES_V": file_version("styles.css"),
-        "SCRIPT_V": file_version("script.js"),
         "SERIES_PROGRESS": f"{SERIES_NAME}, {len(out_now)}/{len(SERIES)}",
         "SERIES_STRIP": (f"How {SERIES_NAME} work: {len(out_now)} of {len(SERIES)} parts out. "
                          f'<a href="blog/{SERIES[0][0]}/">Start with part 1 <span aria-hidden="true">&rarr;</span></a>')

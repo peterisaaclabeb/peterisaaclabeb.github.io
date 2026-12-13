@@ -18,6 +18,7 @@ read: 9
           <li><a href="#when-not">When this doesn't apply</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -27,7 +28,7 @@ read: 9
         <p>That's a product decision. So here's my claim: <strong>retry policies should start from the user's time budget and be worked out backwards from it</strong>, and they should be written down per user journey, with product in the room. Not chosen per HTTP client by whoever happened to write the client.</p>
 
         <h2 id="multiply">Retries multiply</h2>
-        <p>The first problem with picking retries locally is that they don't stay local. Every layer that retries multiplies the attempts of the layer below it.</p>
+        <p>The first problem with picking retries locally is that they don't stay local. <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Every layer that retries multiplies the attempts of the layer below it</a>.</p>
         <p>Say the mobile app retries a request three times. The API gateway also retries three times, because that's its default. The service behind it does the same when it calls its downstream, and the database driver has its own retry setting that nobody remembers turning on. Each choice looks reasonable on its own.</p>
 
         <figure class="diagram">
@@ -132,7 +133,7 @@ read: 9
         <h2 id="budget">Start from the user's time</h2>
         <p>So flip it around. Start with one question for each user journey: <strong>how long is this person willing to wait before the experience is broken anyway?</strong></p>
         <p>For a page load that might be two or three seconds. For a payment, maybe ten or fifteen, because people expect payments to take a moment (and a premature error is worse there than a slow success). That number is the budget, and it becomes a deadline: the time by which the request must have an answer, success or not.</p>
-        <p>Then every hop gets the <em>remaining</em> budget, not its own fixed timeout. The app sets the deadline, the gateway passes down what's left, the service passes down what's left after its own work. A retry is only allowed if there's enough budget left for it to actually finish.</p>
+        <p>Then <a href="https://sre.google/sre-book/addressing-cascading-failures/">every hop gets the <em>remaining</em> budget</a>, not its own fixed timeout. The app sets the deadline, the gateway passes down what's left, the service passes down what's left after its own work. A retry is only allowed if there's enough budget left for it to actually finish.</p>
 
         <figure class="diagram">
           <svg viewBox="0 0 640 290" role="img" aria-labelledby="r2-title r2-desc">
@@ -190,10 +191,10 @@ read: 9
   }
   <span class="k">return</span> { status: <span class="s">"PENDING"</span> };                  <span class="c">// unknown, not failed</span>
 }</code></pre>
-        <p>A few things to notice. The downstream gets a <em>relative</em> &ldquo;milliseconds left&rdquo; rather than an absolute timestamp, so clock differences between machines don't matter. The number of attempts is capped, but the real limit is the budget. And when time runs out, the function doesn't throw a generic error; it says &ldquo;I don't know yet&rdquo;, which matters a lot for payments (more on that below). If you use gRPC, deadline propagation is built in, and it's worth actually using rather than overriding with fixed per-call timeouts.</p>
+        <p>A few things to notice. The downstream gets a <em>relative</em> &ldquo;milliseconds left&rdquo; rather than an absolute timestamp, so clock differences between machines don't matter. The number of attempts is capped, but the real limit is the budget. And when time runs out, the function doesn't throw a generic error; it says &ldquo;I don't know yet&rdquo;, which matters a lot for payments (more on that below). If you use gRPC, <a href="https://grpc.io/docs/guides/deadlines/">deadline propagation is built in</a>, and it's worth actually using rather than overriding with fixed per-call timeouts.</p>
 
         <h2 id="one-layer">Retry in one place</h2>
-        <p>Deadlines stop the clock from running away. But you still don't want four layers each spending the budget on their own retries. My default: <strong>pick one layer per journey to own retries, and make everyone else fail fast.</strong></p>
+        <p>Deadlines stop the clock from running away. But you still don't want four layers each spending the budget on their own retries. My default: <strong><a href="https://sre.google/sre-book/handling-overload/">pick one layer per journey to own retries</a>, and make everyone else fail fast.</strong></p>
         <p>Which layer? Usually one of two:</p>
         <ul>
           <li><strong>Closest to the failure.</strong> The service that talks to a flaky provider knows which errors are worth retrying, knows the idempotency rules, and can retry cheaply without repeating all the work above it.</li>
@@ -204,8 +205,8 @@ read: 9
         <h2 id="storms">Don't turn an outage into a storm</h2>
         <p>Here's the uncomfortable part about retries: they do the most work exactly when the system can least afford it. When a dependency is healthy, almost nothing gets retried. When it's struggling, every request fails and every request retries, so a service that was already overloaded suddenly receives two or three times its normal traffic. That's how a slow minute becomes a long outage.</p>
         <p>Two things help:</p>
-        <p><strong>A retry budget.</strong> Cap retries as a share of traffic, for example no more than about 10% of requests to a dependency can be retries. A simple way to do it is a token bucket: every successful request adds a tenth of a token, every retry spends a whole one. When the dependency is healthy, there are always tokens. When it's down, they run out fast, and requests fail immediately instead of piling on. The outage still happens, but your retries don't make it bigger.</p>
-        <p><strong>Jittered backoff.</strong> If a thousand clients fail at the same moment and all wait exactly 200&nbsp;ms, they all come back at the same moment too. Add randomness to the wait so they spread out. Backoff without jitter just schedules the next spike.</p>
+        <p><strong>A retry budget.</strong> <a href="https://sre.google/sre-book/handling-overload/">Cap retries as a share of traffic</a>, for example no more than about 10% of requests to a dependency can be retries. A simple way to do it is a token bucket: every successful request adds a tenth of a token, every retry spends a whole one. When the dependency is healthy, there are always tokens. When it's down, they run out fast, and requests fail immediately instead of piling on. The outage still happens, but your retries don't make it bigger.</p>
+        <p><strong>Jittered backoff.</strong> If a thousand clients fail at the same moment and all wait exactly 200&nbsp;ms, they all come back at the same moment too. <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Add randomness to the wait</a> so they spread out. Backoff without jitter just schedules the next spike.</p>
 
         <h2 id="after">When the budget runs out</h2>
         <p>This is where it becomes most obviously a product decision. Sooner or later the budget is gone and you don't have an answer. What does the user see?</p>
@@ -216,7 +217,7 @@ read: 9
           <li>A status that the screen can poll, backed by a background job that keeps checking with the provider long after the user's budget is over.</li>
           <li>The <em>Pay</em> button disabled or replaced while the result is unknown.</li>
         </ul>
-        <p>That background check, and any retry the user does trigger, has to be safe to repeat. That's what idempotency keys are for, and I wrote a whole post about <a href="../idempotency/">making retries safe with idempotency</a>. Retry policy decides <em>when</em> to try again; idempotency makes sure trying again can't charge someone twice.</p>
+        <p>That background check, and any retry the user does trigger, has to be safe to repeat. That's what <a href="https://docs.stripe.com/api/idempotent_requests">idempotency keys</a> are for, and I wrote a whole post about <a href="../idempotency/">making retries safe with idempotency</a>. Retry policy decides <em>when</em> to try again; idempotency makes sure trying again can't charge someone twice.</p>
 
         <h2 id="policy">Write the policy down</h2>
         <p>If retries are a product decision, they need to live somewhere product people can read them. In my experience reviewing designs, the retry policy almost never exists as a document; it exists as defaults scattered across client configs. I'd rather have a small table, one row per user journey, agreed between engineering and product:</p>
@@ -245,7 +246,7 @@ read: 9
 
         <h2 id="when-not">When this doesn't apply</h2>
         <p>Everything above assumes a person is waiting. When nobody is, the rules change completely.</p>
-        <p>A background job sending a receipt email, syncing data to a partner, or settling a batch of payments doesn't have a user staring at it. Its &ldquo;budget&rdquo; is hours, not seconds. There, I'd retry with long, capped exponential backoff for as long as the work is still useful, then move the job to a dead-letter queue and alert a human. Failing fast would be the wrong call; patience is the feature.</p>
+        <p>A background job sending a receipt email, syncing data to a partner, or settling a batch of payments doesn't have a user staring at it. Its &ldquo;budget&rdquo; is hours, not seconds. There, I'd retry with long, capped exponential backoff for as long as the work is still useful, then move the job to a <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html">dead-letter queue</a> and alert a human. Failing fast would be the wrong call; patience is the feature.</p>
         <p>The retry budget and jitter still apply though. A thousand background jobs retrying in lockstep can hurt a dependency just as much as a thousand users can.</p>
         <p>And for some internal calls, the time budget is set by another system rather than a person, like a partner's API timeout. Same idea, different owner: find whoever is waiting, and work back from their deadline.</p>
 
@@ -268,5 +269,16 @@ read: 9
         <h2 id="closing">Last thought</h2>
         <p>Every retry spends something that isn't ours: the user's time, and a bit of a struggling system's capacity. That's fine, as long as somebody decided how much we're allowed to spend.</p>
         <p>So the next time you see &ldquo;3 retries with backoff&rdquo; in a config, ask whose time it's spending, and who agreed to it. If the answer is nobody, that's the real bug.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Timeouts, retries, and backoff with jitter</a>, Marc Brooker, Amazon Builders&rsquo; Library (2019).</li>
+          <li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Addressing Cascading Failures</a>, Mike Ulrich, <em>Site Reliability Engineering</em>, Google (2016).</li>
+          <li><a href="https://sre.google/sre-book/handling-overload/">Handling Overload</a>, Alejandro Forero Cuervo, <em>Site Reliability Engineering</em>, Google (2016).</li>
+          <li><a href="https://grpc.io/docs/guides/deadlines/">Deadlines</a>, gRPC documentation.</li>
+          <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a>, Stripe API reference.</li>
+          <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html">Using dead-letter queues in Amazon SQS</a>, Amazon SQS Developer Guide.</li>
+          <li><a href="https://grpc.io/docs/guides/retry/">Retry (including retry throttling)</a>, gRPC documentation.</li>
+        </ol>
       </div>
 

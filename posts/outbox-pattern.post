@@ -19,6 +19,7 @@ feed_description: Saving to the database and publishing an event look like one s
           <li><a href="#when-not">When you don't need it</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -28,7 +29,7 @@ feed_description: Saving to the database and publishing an event look like one s
 eventPublisher.publish(<span class="k">new</span> OrderPlaced(order));   <span class="c">// 2. tell everyone else</span></code></pre>
         <p>Two lines. Looks harmless. Save the order, then publish an event so the payment service, the email service, and the warehouse can do their part.</p>
         <p>The problem is that these two lines talk to two different systems, and nothing ties them together. If your process dies between line 1 and line 2, the order exists but nobody ever hears about it. No payment, no confirmation email, no shipment. And nothing in your logs will scream about it, because from the database's point of view everything went fine.</p>
-        <p>In my <a href="../idempotency/">last post</a> I mentioned the transactional outbox in one paragraph. It deserves its own post, because it's one of those patterns that quietly saves you from a whole category of &ldquo;how did this order get stuck?&rdquo; investigations.</p>
+        <p>In my <a href="../idempotency/">last post</a> I mentioned the <a href="https://microservices.io/patterns/data/transactional-outbox.html">transactional outbox</a> in one paragraph. It deserves its own post, because it's one of those patterns that quietly saves you from a whole category of &ldquo;how did this order get stuck?&rdquo; investigations.</p>
 
         <h2 id="dual-write">The dual-write problem</h2>
         <p>Writing to two systems that don't share a transaction is called a <strong>dual write</strong>. Your database has transactions. Your message broker (Kafka, SQS, RabbitMQ, whatever you use) has its own idea of &ldquo;sent&rdquo;. There's no switch that makes both succeed or both fail together.</p>
@@ -150,10 +151,10 @@ FOR UPDATE SKIP LOCKED;          <span class="c">-- lets several relay instances
 
 <span class="c">-- publish each row to the broker, then:</span>
 UPDATE outbox SET published_at = now() WHERE id = ANY($1);</code></pre>
-        <p><code>FOR UPDATE SKIP LOCKED</code> is the trick that makes this scale: two relay instances never grab the same rows, and neither waits for the other. Polling is simple, easy to debug, and works with any relational database. The cost is a bit of latency (your polling interval) and some constant load on the database.</p>
+        <p><a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE"><code>FOR UPDATE SKIP LOCKED</code></a> is the trick that makes this scale: two relay instances never grab the same rows, and neither waits for the other. <a href="https://microservices.io/patterns/data/polling-publisher.html">Polling</a> is simple, easy to debug, and works with any relational database. The cost is a bit of latency (your polling interval) and some constant load on the database.</p>
 
         <h3>Option 2: change data capture</h3>
-        <p>Instead of polling, you read the database's own transaction log (the Postgres WAL, the MySQL binlog) with a tool like Debezium, and stream new outbox rows to the broker as they're committed. Latency is lower and there's no polling load, but you're running and operating another piece of infrastructure. On DynamoDB, Streams give you the same thing almost for free.</p>
+        <p>Instead of polling, you <a href="https://microservices.io/patterns/data/transaction-log-tailing.html">read the database's own transaction log</a> (the <a href="https://www.postgresql.org/docs/current/wal-intro.html">Postgres WAL</a>, the <a href="https://dev.mysql.com/doc/refman/8.4/en/binary-log.html">MySQL binlog</a>) with a tool like <a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html">Debezium</a>, and stream new outbox rows to the broker as they're committed. Latency is lower and there's no polling load, but you're running and operating another piece of infrastructure. On DynamoDB, <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html">Streams</a> give you the same thing almost for free.</p>
         <p>My rule of thumb: start with polling. It's boring and it works. Move to CDC when you have a measured reason, like latency or database load, not because it sounds more modern.</p>
 
         <h2 id="consumers">The consumer side</h2>
@@ -170,7 +171,7 @@ COMMIT;</code></pre>
         <h2 id="details">The details that bite</h2>
 
         <h3>1. Ordering</h3>
-        <p>If an order is placed and then cancelled, consumers must see <code>OrderPlaced</code> before <code>OrderCancelled</code>. With several relay instances and a partitioned broker, that's not automatic. Usually you don't need global ordering, only ordering <em>per entity</em>. So use the <code>aggregate_id</code> as the partition key (Kafka) or message group ID (SQS FIFO), and make sure one entity's events aren't published out of order by the relay. Consumers can also protect themselves with a version number on each event and ignore anything older than what they've already applied.</p>
+        <p>If an order is placed and then cancelled, consumers must see <code>OrderPlaced</code> before <code>OrderCancelled</code>. With several relay instances and a partitioned broker, that's not automatic. Usually you don't need global ordering, only ordering <em>per entity</em>. So use the <code>aggregate_id</code> as the <a href="https://kafka.apache.org/intro">partition key (Kafka)</a> or <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html">message group ID (SQS FIFO)</a>, and make sure one entity's events aren't published out of order by the relay. Consumers can also protect themselves with a version number on each event and ignore anything older than what they've already applied.</p>
 
         <h3>2. The outbox grows forever</h3>
         <p>Every event is a row, so the table only grows. Delete or archive published rows on a schedule, for example everything published more than seven days ago. Keep them long enough to be useful when you're debugging &ldquo;did we ever send this?&rdquo;, then let them go.</p>
@@ -189,7 +190,7 @@ COMMIT;</code></pre>
         <ul>
           <li>Losing the occasional event is genuinely fine, like analytics pings or cache invalidation that will be fixed by the next update anyway.</li>
           <li>The side effect can be driven from the data itself, for example a job that regularly picks up orders in <code>PLACED</code> state and processes them. That's basically an outbox where the orders table <em>is</em> the outbox.</li>
-          <li>Your datastore can do it for you, like DynamoDB Streams or Postgres logical replication feeding consumers directly.</li>
+          <li>Your datastore can do it for you, like DynamoDB Streams or <a href="https://www.postgresql.org/docs/current/logical-replication.html">Postgres logical replication</a> feeding consumers directly.</li>
         </ul>
         <p>But if an event triggers money moving, a customer email, or another team's workflow, I'd use an outbox every time.</p>
 
@@ -211,5 +212,21 @@ COMMIT;</code></pre>
         <h2 id="closing">Last thought</h2>
         <p>The outbox is one of my favourite patterns because it doesn't try to be clever. It doesn't fight the fact that networks fail; it just makes sure that when they do, you've written down what still needs to happen, in the one place that can keep a promise: your database's transaction.</p>
         <p>If you combine it with idempotent consumers, you get something that's very hard to get any other way: events that are never lost and never applied twice. That's worth one extra table.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Pattern: Transactional outbox</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE">SELECT: the locking clause (FOR UPDATE, SKIP LOCKED)</a>, PostgreSQL documentation.</li>
+          <li><a href="https://microservices.io/patterns/data/polling-publisher.html">Pattern: Polling publisher</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://microservices.io/patterns/data/transaction-log-tailing.html">Pattern: Transaction log tailing</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://www.postgresql.org/docs/current/wal-intro.html">Write-Ahead Logging (WAL)</a>, PostgreSQL documentation.</li>
+          <li><a href="https://dev.mysql.com/doc/refman/8.4/en/binary-log.html">The Binary Log</a>, MySQL 8.4 Reference Manual, Oracle.</li>
+          <li><a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html">Outbox Event Router</a>, Debezium documentation.</li>
+          <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html">Change data capture for DynamoDB Streams</a>, Amazon Web Services.</li>
+          <li><a href="https://kafka.apache.org/intro">Introduction</a>, Apache Kafka documentation.</li>
+          <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html">Using the message group ID with Amazon SQS FIFO queues</a>, Amazon Web Services.</li>
+          <li><a href="https://www.postgresql.org/docs/current/logical-replication.html">Logical Replication</a>, PostgreSQL documentation.</li>
+          <li><a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Pattern: Idempotent Consumer</a>, Chris Richardson, microservices.io.</li>
+        </ol>
       </div>
 

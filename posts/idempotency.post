@@ -25,6 +25,7 @@ feed_description: If you work on payments long enough, you stop asking "will thi
           <li><a href="#testing">How I test it</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -75,7 +76,7 @@ feed_description: If you work on payments long enough, you stop asking "will thi
         <h2 id="what">What idempotent actually means</h2>
         <p>An operation is idempotent if doing it many times has the same effect as doing it once. In maths you'd write <code>f(f(x)) = f(x)</code>. The classic example is the elevator button: press it five times, you still get one elevator. Adding 10 to a balance is the opposite. Press that five times and you've added 50.</p>
         <p>For APIs, I like this version: <strong>sending the same request N times leaves the system in the same state as sending it once.</strong> Notice it says <em>state</em>, not <em>response</em>. If you delete an order twice, the first call might return <code>200</code> and the second <code>404</code>. That's fine. The order was deleted exactly once, so the operation is idempotent.</p>
-        <p>HTTP already tells us which methods should behave this way:</p>
+        <p>HTTP already tells us <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2">which methods should behave this way</a>:</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Method</th><th scope="col">Idempotent?</th><th scope="col">Why</th></tr></thead>
@@ -84,7 +85,7 @@ feed_description: If you work on payments long enough, you stop asking "will thi
               <tr><td><code>PUT</code></td><td>Yes</td><td>&ldquo;Set this to X&rdquo; twice still ends at X.</td></tr>
               <tr><td><code>DELETE</code></td><td>Yes</td><td>Gone is gone.</td></tr>
               <tr><td><code>POST</code></td><td>No</td><td>&ldquo;Create a new thing&rdquo; twice gives you two things.</td></tr>
-              <tr><td><code>PATCH</code></td><td>Depends</td><td>&ldquo;Set name&rdquo; is; &ldquo;increment counter&rdquo; isn't.</td></tr>
+              <tr><td><code>PATCH</code></td><td><a href="https://www.rfc-editor.org/rfc/rfc5789.html">Depends</a></td><td>&ldquo;Set name&rdquo; is; &ldquo;increment counter&rdquo; isn't.</td></tr>
             </tbody>
           </table>
         </div>
@@ -96,7 +97,7 @@ feed_description: If you work on payments long enough, you stop asking "will thi
           <li>Clients and SDKs that retry on timeouts and <code>5xx</code> errors.</li>
           <li>Users who double-click, refresh the page, or go back and submit again.</li>
           <li>Load balancers and proxies that quietly retry on another host.</li>
-          <li>Queues that deliver <em>at least once</em>. If a consumer crashes before it acknowledges a message, it gets that message again.</li>
+          <li>Queues that <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html">deliver <em>at least once</em></a>. If a consumer crashes before it acknowledges a message, it gets that message again.</li>
           <li>Your own retry logic, plus the retry logic of every service between you and the user.</li>
         </ul>
         <p>Over a network that can fail, you simply can't guarantee a message is delivered exactly once. What you <em>can</em> get is an exactly-once <strong>effect</strong>. This is the one line I'd want you to remember from this whole post:</p>
@@ -110,7 +111,7 @@ Idempotency-Key: 4f9c2b1e-8a7d-4e3f-9b6a-2d1c0e5f7a88
 Content-Type: application/json
 
 { "amount": 4999, "currency": "EGP", "source": "card_123" }</code></pre>
-        <p>Stripe, Adyen, PayPal, and most serious payment APIs work like this, and there's an IETF draft to standardise the <code>Idempotency-Key</code> header. The server's promise is simple: <em>the first request with a key does the work, and every later request with the same key gets the same result back, without doing the work again.</em></p>
+        <p><a href="https://docs.stripe.com/api/idempotent_requests">Stripe</a>, Adyen, <a href="https://developer.paypal.com/api/rest/reference/idempotency/">PayPal</a>, and most serious payment APIs work like this, and there's an <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF draft to standardise the <code>Idempotency-Key</code> header</a>. The server's promise is simple: <em>the first request with a key does the work, and every later request with the same key gets the same result back, without doing the work again.</em></p>
         <p>To keep that promise, the server needs to remember each key and what happened to it:</p>
         <pre><code>CREATE TABLE idempotency_keys (
   client_id      TEXT        NOT NULL,
@@ -213,12 +214,12 @@ Content-Type: application/json
         <h2 id="details">The details that bite</h2>
 
         <h3>1. Check-then-insert is a race</h3>
-        <p>This is the most common bug I see. The code does a <code>SELECT</code> for the key, sees nothing, then does an <code>INSERT</code>. Now imagine two retries arriving one millisecond apart. Both see &ldquo;not found&rdquo;, and both charge the card. The claim has to be one atomic operation, and the database should be the referee:</p>
+        <p>This is the most common bug I see. The code does a <code>SELECT</code> for the key, sees nothing, then does an <code>INSERT</code>. Now imagine two retries arriving one millisecond apart. Both see &ldquo;not found&rdquo;, and both charge the card. The claim has to be one atomic operation, and <a href="https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT">the database should be the referee</a>:</p>
         <pre><code>INSERT INTO idempotency_keys (client_id, idem_key, request_hash, status, locked_until)
 VALUES ($1, $2, $3, 'IN_PROGRESS', now() + interval '30 seconds')
 ON CONFLICT (client_id, idem_key) DO NOTHING;
 <span class="c">-- 1 row inserted: you own it. 0 rows: someone else got there first.</span></code></pre>
-        <p>In DynamoDB it's a <code>PutItem</code> with the condition <code>attribute_not_exists(pk)</code>. Whatever store you use, the uniqueness constraint is your lock.</p>
+        <p>In DynamoDB it's a <code>PutItem</code> with <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html">the condition <code>attribute_not_exists(pk)</code></a>. Whatever store you use, the uniqueness constraint is your lock.</p>
 
         <h3>2. Same key, different request</h3>
         <p>Clients have bugs too. Say a client reuses a key for a different payment. If you blindly replay the saved response, the client thinks a &euro;500 payment succeeded when you actually processed a &euro;5 one. So store a hash of the request and reject a mismatch (<code>422</code> is a common choice). Hash a canonical form of the body, so harmless differences like field order don't count as a different request.</p>
@@ -245,7 +246,7 @@ ON CONFLICT (client_id, idem_key) DO NOTHING;
         <p>A new key on every attempt makes every retry look like a brand-new payment, so you've built a very polite way to charge someone three times. Create the key once, when the user's intent is created, and reuse it on every attempt. Even better, save it in the client's own database next to the order or cart, so it survives an app restart too.</p>
 
         <h3>6. Scope and lifetime</h3>
-        <p>Scope keys to the caller. That's why the primary key above is <code>(client_id, idem_key)</code>: two merchants who both send <code>order-1</code> must never collide. And keep keys at least as long as anyone might retry. Stripe, for example, keeps them for at least 24 hours. If your keys expire before your longest retry window, a late retry becomes a duplicate.</p>
+        <p>Scope keys to the caller. That's why the primary key above is <code>(client_id, idem_key)</code>: two merchants who both send <code>order-1</code> must never collide. And keep keys at least as long as anyone might retry. Stripe, for example, <a href="https://docs.stripe.com/api/idempotent_requests">keeps them for at least 24 hours</a>. If your keys expire before your longest retry window, a late retry becomes a duplicate.</p>
 
         <h2 id="end-to-end">Idempotency is end to end</h2>
         <p>Here's something that took me a while to really appreciate: your API being idempotent is necessary, but it's not enough. Every step that has a side effect needs the same care. This is the picture I keep in my head:</p>
@@ -291,7 +292,7 @@ ON CONFLICT (client_id, idem_key) DO NOTHING;
 
         <p><strong>Downstream calls</strong> should carry a key, either the caller's key or one derived from it, like <code>{key}:charge</code> or <code>{key}:capture</code>. That way a retried request becomes a retried downstream call, and the downstream system deduplicates it.</p>
         <p><strong>Events and emails</strong> are side effects too. If you write to the database and then publish an event, a crash between the two loses the event. A retry of both publishes it twice. The <a href="../outbox-pattern/"><strong>transactional outbox</strong></a> pattern fixes the first problem: write the event into an <code>outbox</code> table in the same transaction as the business change, and let a separate process publish it. That publisher delivers at least once, which brings us to the last piece.</p>
-        <p><strong>Consumers</strong> must deduplicate. Record every message ID you've processed, in the same transaction as the effect:</p>
+        <p><strong>Consumers</strong> must deduplicate. <a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Record every message ID you've processed</a>, in the same transaction as the effect:</p>
         <pre><code>BEGIN;
 INSERT INTO processed_messages (message_id) VALUES ($1)
 ON CONFLICT DO NOTHING;                <span class="c">-- 0 rows? Already handled: commit and ack.</span>
@@ -309,7 +310,7 @@ WHERE  id = $1 AND status = 'AUTHORIZED';
 <span class="c">-- 0 rows updated? If it's already CAPTURED, return success, not an error.</span></code></pre>
         <p>A retried capture finds the payment already captured and just says &ldquo;done&rdquo;. The condition in the <code>WHERE</code> clause is doing the deduplication for you.</p>
         <p><strong>Let the client choose the ID.</strong> <code>PUT /orders/{client-generated-id}</code> is idempotent by definition: the second request finds the order already there. It's really an idempotency key that also happens to be the resource's ID.</p>
-        <p><strong>Use conditional writes.</strong> Version numbers or ETags (<code>If-Match</code>) turn &ldquo;update this&rdquo; into &ldquo;update this only if nobody changed it since I read it&rdquo;, which also protects you from lost updates.</p>
+        <p><strong>Use conditional writes.</strong> Version numbers or ETags (<a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1"><code>If-Match</code></a>) turn &ldquo;update this&rdquo; into &ldquo;update this only if nobody changed it since I read it&rdquo;, which also protects you from lost updates.</p>
 
         <h2 id="testing">How I test it</h2>
         <p>Idempotency bugs hide in timing, so happy-path tests won't find them. These are the tests I actually trust:</p>
@@ -341,5 +342,22 @@ WHERE  id = $1 AND status = 'AUTHORIZED';
         <h2 id="closing">Last thought</h2>
         <p>Your requests will be delivered twice. That's not a bug you can fix; it's just how networks work. What you do control is whether the second delivery is a non-event or a support ticket. Design every write so that &ldquo;try again&rdquo; is always safe to say, and a whole class of incidents just stops happening. Your on-call self will thank you.</p>
         <p>If you have a war story about duplicates, or you handle any of this differently, I'd honestly love to hear it.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2">RFC 9110: HTTP Semantics, section 9.2.2 Idempotent Methods</a>, IETF (2022).</li>
+          <li><a href="https://www.rfc-editor.org/rfc/rfc5789.html">RFC 5789: PATCH Method for HTTP</a>, IETF (2010).</li>
+          <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html">Amazon SQS at-least-once delivery</a>, Amazon Web Services.</li>
+          <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a>, Stripe API reference.</li>
+          <li><a href="https://developer.paypal.com/api/rest/reference/idempotency/">Idempotency</a>, PayPal Developer.</li>
+          <li><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">The Idempotency-Key HTTP Header Field</a>, IETF HTTPAPI Working Group, Internet-Draft (2026).</li>
+          <li><a href="https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT">INSERT: the ON CONFLICT clause</a>, PostgreSQL documentation.</li>
+          <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html">DynamoDB condition expressions: conditional put</a>, Amazon Web Services.</li>
+          <li><a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Pattern: Idempotent Consumer</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1">RFC 9110: HTTP Semantics, section 13.1.1 If-Match</a>, IETF (2022).</li>
+          <li><a href="https://brandur.org/idempotency-keys">Implementing Stripe-like Idempotency Keys in Postgres</a>, Brandur Leach (2017).</li>
+          <li><a href="https://stripe.com/blog/idempotency">Designing robust and predictable APIs with idempotency</a>, Brandur Leach, Stripe blog (2017).</li>
+          <li><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">Making retries safe with idempotent APIs</a>, Malcolm Featonby, Amazon Builders' Library.</li>
+        </ol>
       </div>
 

@@ -17,6 +17,7 @@ read: 12
           <li><a href="#rewrite">When to rewrite</a></li>
           <li><a href="#recap">The whole series in one page</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -26,7 +27,7 @@ read: 12
     <span class="k">return</span> sum(prices)</code></pre>
         <p>And C#:</p>
         <pre><code><span class="k">static decimal</span> Total(IEnumerable&lt;<span class="k">decimal</span>&gt; prices) =&gt; prices.Sum();</code></pre>
-        <p>Which one is better? People argue about this kind of thing for hours. The Python version is shorter. The C# version tells you, and the compiler, exactly what goes in and what comes out, and it uses a decimal type that won't round your money in strange ways.</p>
+        <p>Which one is better? People argue about this kind of thing for hours. The Python version is shorter. The C# version tells you, and the compiler, exactly what goes in and what comes out, and it uses a <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/floating-point-numeric-types">decimal type</a> that won't round your money in strange ways.</p>
         <p>Both are fine. And that's the point of this post: the choice between them is almost never decided by the two lines of code. It's decided by everything around them. Who will write and maintain this? What libraries exist for the problem? Where does it run? Will the language still be well supported in five years?</p>
         <p>This is part 11, the last part of a series on programming languages. The earlier parts looked at languages one idea at a time. This one puts them back together and asks the practical question: for <em>your</em> project, which one?</p>
 
@@ -40,7 +41,7 @@ read: 12
         <p><strong>Benchmarks.</strong> Someone shows a chart where language A handles ten times more requests per second than language B. Those benchmarks usually measure a tiny program doing almost nothing, like returning &ldquo;hello world&rdquo; over HTTP. Your service talks to a database, calls three other services and serialises JSON. That's where its time goes, not in the language (more on this below).</p>
         <p><strong>Resume-driven development.</strong> This is the half-joking name for picking a technology because it would look good on <em>your</em> CV, not because it's good for the project. It's understandable. It's also how teams end up with a service that only one person can change, and that person has left.</p>
         <p><strong>&ldquo;The big company uses it.&rdquo;</strong> Large tech companies pick languages for problems you probably don't have: thousands of engineers, huge fleets of machines, and whole teams just for tooling. What works for them can be a heavy load for a team of five.</p>
-        <p>There's a well-known essay by Dan McKinley called <em>Choose Boring Technology</em> that puts this well. His idea, roughly: every team gets a small number of &ldquo;innovation tokens&rdquo;, a budget for trying new and unproven things. Spend one on a new language and you've got fewer left for the thing that actually makes your product different. Boring technology isn't bad technology. It's technology whose problems are already known, documented and searchable.</p>
+        <p>There's a well-known essay by Dan McKinley called <a href="https://mcfunley.com/choose-boring-technology"><em>Choose Boring Technology</em></a> that puts this well. His idea, roughly: every team gets a small number of &ldquo;innovation tokens&rdquo;, a budget for trying new and unproven things. Spend one on a new language and you've got fewer left for the thing that actually makes your product different. Boring technology isn't bad technology. It's technology whose problems are already known, documented and searchable.</p>
 
         <h2 id="framework">Six questions, in order</h2>
         <p>Here's the process I'd use. The order matters: each question removes candidates, and the early ones remove the most.</p>
@@ -72,7 +73,7 @@ read: 12
         </figure>
 
         <h3>1. Hard constraints</h3>
-        <p>Some choices are made for you, and it's better to notice that first. If the code runs in a web browser, it's JavaScript, or TypeScript (JavaScript with types added, compiled back to JavaScript). WebAssembly opens the door a little, but the page itself still speaks JavaScript. A native iOS app means Swift. A native Android app means Kotlin, which Google has recommended for Android for years. A tiny embedded device with a few kilobytes of memory means C, C++ or, more and more, Rust.</p>
+        <p>Some choices are made for you, and it's better to notice that first. If the code runs in a web browser, it's JavaScript, or <a href="https://www.typescriptlang.org/">TypeScript</a> (JavaScript with types added, compiled back to JavaScript). <a href="https://webassembly.org/">WebAssembly</a> opens the door a little, but the page itself still speaks JavaScript. A native iOS app means Swift. A native Android app means Kotlin, which <a href="https://developer.android.com/kotlin/first">Google has recommended for Android</a> for years. A tiny embedded device with a few kilobytes of memory means C, C++ or, more and more, Rust.</p>
         <p>The most common hard constraint is the boring one: <strong>the system you already have</strong>. If you're adding a module to a large Java codebase, the answer is almost always Java (or Kotlin, which runs on the same JVM and calls Java code directly). These constraints aren't scored. A language either passes or it's out.</p>
 
         <h3>2. The ecosystem for your problem</h3>
@@ -128,7 +129,7 @@ read: 12
         <p>How bad is a bug? If the code moves money, controls hardware, or handles medical data, lean towards strong static types (the compiler checks types before the code runs, see <a href="../type-systems/">part 5</a>) and explicit error handling (failures you can't silently ignore, see <a href="../error-handling/">part 10</a>). If it's a one-off script that renames files, a quick dynamic language is perfect, and the extra ceremony would just slow you down.</p>
 
         <h3>6. Longevity</h3>
-        <p>Most code lives much longer than anyone planned. So ask: does the language keep old code working when it releases new versions? Is it backed by more than one company or a healthy foundation? Is the tooling (build, test, format, debug) mature? The move from Python 2 to Python 3 is the classic warning: Python 3 came out in 2008, Python 2 reached end of life in 2020, and many teams spent years of that gap migrating. On the other side, Java and Go are known for taking backwards compatibility very seriously.</p>
+        <p>Most code lives much longer than anyone planned. So ask: does the language keep old code working when it releases new versions? Is it backed by more than one company or a healthy foundation? Is the tooling (build, test, format, debug) mature? The move from Python 2 to Python 3 is the classic warning: <a href="https://www.python.org/download/releases/3.0/">Python 3 came out in 2008</a>, <a href="https://www.python.org/doc/sunset-python-2/">Python 2 reached end of life in 2020</a>, and many teams spent years of that gap migrating. On the other side, Java and <a href="https://go.dev/doc/go1compat">Go</a> are known for taking backwards compatibility very seriously.</p>
 
         <h2 id="scenarios">Five projects, five picks</h2>
         <p>Here's how the questions play out on a few hypothetical projects. These are my opinions, not laws. Reasonable people would swap some of the runner-ups with the picks, and that's fine.</p>
@@ -172,7 +173,7 @@ read: 12
           <ul>
             <li>Agree on the weights <em>before</em> anyone scores. Otherwise people tune the weights to get the answer they already wanted.</li>
             <li>If two candidates end up within a few points, pick the one the team knows better.</li>
-            <li>Write the result down in a short decision record: the candidates, the scores, and one paragraph on why. Future you will want to know.</li>
+            <li>Write the result down in a short <a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions">decision record</a>: the candidates, the scores, and one paragraph on why. Future you will want to know.</li>
           </ul>
         </div>
 
@@ -190,11 +191,11 @@ read: 12
         <p>This is the strongest objection, so let's take it seriously. Yes, some languages are much faster than others at raw computation. A tight loop in Rust or C++ can beat the same loop in Python by a wide margin.</p>
         <p>But look at where a typical backend request spends its time. It parses a request, runs a few database queries, calls another service or two, and writes JSON back. Most of that time is <em>waiting</em>: for the network, for the database, for the disk. As <a href="../how-code-runs/">part 6</a> showed, the language mostly affects the small slice where your own code is actually running on the CPU. Make that slice ten times faster and the whole request barely changes.</p>
         <p>The things that usually fix a slow system are not a new language. They're a missing database index, a query run once per item in a loop instead of once for all of them, a call that could be cached, or work that could be done in batches. Those are design problems, and they follow you into any language.</p>
-        <p>Where the objection <em>is</em> right: CPU-heavy work like video encoding, compression, search engines or game engines, very tight latency budgets, and systems so large that memory per instance turns into a real hosting bill. Even then, you often don't need to move the whole system. Write the hot path in a fast language and call it from the rest. That's exactly how Python's data libraries work: the heavy maths runs in compiled C and C++ underneath.</p>
+        <p>Where the objection <em>is</em> right: CPU-heavy work like video encoding, compression, search engines or game engines, very tight latency budgets, and systems so large that memory per instance turns into a real hosting bill. Even then, you often don't need to move the whole system. Write the hot path in a fast language and call it from the rest. That's exactly how Python's data libraries work: the heavy maths runs in <a href="https://numpy.org/doc/stable/user/whatisnumpy.html">compiled C</a> and C++ underneath.</p>
         <p>&ldquo;So much better&rdquo; is a weaker claim than &ldquo;faster&rdquo;. Better at what, and for whom? A language your team finds elegant but has to learn from scratch is, for the next year at least, a slower language.</p>
 
         <h2 id="rewrite">When to rewrite</h2>
-        <p>Rarely. Joel Spolsky wrote a famous essay arguing that rewriting working software from scratch is one of the worst mistakes a software company can make, using Netscape as his example. The old code is ugly partly because it's full of fixes for real bugs that the shiny rewrite will have to rediscover, one incident at a time.</p>
+        <p>Rarely. Joel Spolsky wrote a <a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/">famous essay</a> arguing that rewriting working software from scratch is one of the worst mistakes a software company can make, using Netscape as his example. The old code is ugly partly because it's full of fixes for real bugs that the shiny rewrite will have to rediscover, one incident at a time.</p>
         <p>Good reasons to move to another language usually mean a hard constraint changed:</p>
         <ul>
           <li>The platform moved: you now need to run in the browser, on a phone, or on a device the old language doesn't support.</li>
@@ -203,12 +204,12 @@ read: 12
           <li>You genuinely can't hire anyone to work on it.</li>
           <li>You've measured a performance ceiling <em>after</em> fixing the design, and it's costing real money.</li>
         </ul>
-        <p>Even then, avoid the big bang. Replace the system piece by piece: move one feature or endpoint at a time behind the same interface, and switch the old code off when nothing calls it. You keep shipping the whole time, and you can stop halfway if the reason goes away.</p>
+        <p>Even then, avoid the big bang. <a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Replace the system piece by piece</a>: move one feature or endpoint at a time behind the same interface, and switch the old code off when nothing calls it. You keep shipping the whole time, and you can stop halfway if the reason goes away.</p>
 
         <h2 id="recap">The whole series in one page</h2>
         <p>If you've read every part, here's how they connect to this choice. If you haven't, this is the map:</p>
         <ol>
-          <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a>: knowing the complaint behind a language tells you what it's good at.</li>
+          <li><a href="../languages-are-answers/">Every language is an answer to a problem</a>: knowing the problem behind a language tells you what it's good at.</li>
           <li><a href="../language-concepts/">The ideas that shape every language</a>: a short tour of the ideas in parts 4 to 10.</li>
           <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a>: what code means matters more than how it looks, so &ldquo;I like the syntax&rdquo; is a weak reason to choose.</li>
           <li><a href="../type-systems/">Type systems</a>: what the compiler knows, and when. Question 5 leans on this.</li>
@@ -223,5 +224,20 @@ read: 12
         <h2 id="closing">Last thought</h2>
         <p>It's tempting to treat choosing a language as a search for the best one. There isn't one. There's the one that fits your platform, your problem, your team and the next five years, and it's usually more boring than the one you wanted to try.</p>
         <p>That's not a sad conclusion. The ideas in this series (types, runtimes, memory, concurrency, errors) show up in every language. Once you understand them, picking up a new language is mostly learning new syntax for ideas you already know. So choose the boring one for the project, and save your curiosity, and your innovation tokens, for the part of the work that's actually new.</p>
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/floating-point-numeric-types">Floating-point numeric types</a>, Microsoft, C# language reference.</li>
+          <li><a href="https://mcfunley.com/choose-boring-technology">Choose Boring Technology</a>, Dan McKinley (2015).</li>
+          <li><a href="https://www.typescriptlang.org/">TypeScript: JavaScript with syntax for types</a>, Microsoft.</li>
+          <li><a href="https://webassembly.org/">WebAssembly</a>, W3C WebAssembly Community Group.</li>
+          <li><a href="https://developer.android.com/kotlin/first">Android&rsquo;s Kotlin-first approach</a>, Android Developers.</li>
+          <li><a href="https://www.python.org/download/releases/3.0/">Python 3.0 release</a>, Python Software Foundation (2008).</li>
+          <li><a href="https://www.python.org/doc/sunset-python-2/">Sunsetting Python 2</a>, Python Software Foundation.</li>
+          <li><a href="https://go.dev/doc/go1compat">Go 1 and the Future of Go Programs</a>, The Go Authors.</li>
+          <li><a href="https://numpy.org/doc/stable/user/whatisnumpy.html">What is NumPy?</a>, NumPy documentation.</li>
+          <li><a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/">Things You Should Never Do, Part I</a>, Joel Spolsky (2000).</li>
+          <li><a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions">Documenting Architecture Decisions</a>, Michael Nygard (2011).</li>
+          <li><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig</a>, Martin Fowler.</li>
+        </ol>
       </div>
 

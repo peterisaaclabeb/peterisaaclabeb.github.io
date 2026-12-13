@@ -18,6 +18,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
           <li><a href="#when-not">When this doesn't fit</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -29,7 +30,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
 
         <h2 id="fat-handlers">How handlers get fat</h2>
         <p>It happens because the handler is the obvious place: the event has just arrived, the data is right there, why not act on it?</p>
-        <p>The trouble is that a webhook request has a deadline you don't control. The provider waits a limited time for your response, and if it doesn't get a 2xx in time, it assumes the delivery failed and tries again later. Most providers retry with backoff for a good while. So follow what happens when your handler does five things:</p>
+        <p>The trouble is that a webhook request has a deadline you don't control. The provider <a href="https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks">waits a limited time for your response</a>, and if it doesn't get a 2xx in time, it assumes the delivery failed and tries again later. Most providers <a href="https://docs.stripe.com/webhooks">retry with backoff for a good while</a>. So follow what happens when your handler does five things:</p>
         <ul>
           <li>The CRM is slow today. Your handler takes too long, the provider gives up and schedules a retry. But your handler kept going and finished the work. The retry arrives and does it all again: two emails, double loyalty points.</li>
           <li>Step three throws. Steps one and two already happened. You return a 500, the provider retries, and now step one runs a second time on a half-finished state.</li>
@@ -87,7 +88,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
         eventIdOf(body), eventTypeOf(body), body);
     <span class="k">return</span> ResponseEntity.ok().build();           <span class="c">// 3. done</span>
 }</code></pre>
-                <p><strong>Verify the signature.</strong> Your webhook URL is a public endpoint, and anyone who finds it can post a fake &ldquo;parcel delivered&rdquo; to it. Most providers sign the request, typically with an HMAC over the raw body and a shared secret, often with a timestamp so old requests can't be replayed. Check it against the raw bytes, before any JSON parsing, because re-serialising the body can change it and break the signature. The details (header names, the exact scheme) differ per provider, so follow their docs rather than guessing.</p>
+                <p><strong>Verify the signature.</strong> Your webhook URL is a public endpoint, and anyone who finds it can post a fake &ldquo;parcel delivered&rdquo; to it. Most providers sign the request, typically with an <a href="https://www.rfc-editor.org/rfc/rfc2104.html">HMAC</a> over the raw body and a shared secret, <a href="https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md">often with a timestamp</a> so old requests can't be replayed. Check it against the raw bytes, before any JSON parsing, because re-serialising the body can change it and break the signature. The details (header names, the exact scheme) differ per provider, so <a href="https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries">follow their docs</a> rather than guessing.</p>
         <p><strong>Store the raw event.</strong> One insert into a table, keyed on the provider's event ID. No parsing beyond pulling out the ID and the type. No calls to anything else.</p>
         <p><strong>Return 2xx fast.</strong> The response means &ldquo;I have it, you can stop&rdquo;. It doesn't mean &ldquo;I've done everything this event implies&rdquo;. Once you separate those two meanings, the provider's timeout stops being your problem.</p>
         <p>The only time this handler should return an error is when it couldn't verify the request or couldn't write it down. In both cases a retry is exactly what you want.</p>
@@ -113,11 +114,11 @@ INSERT INTO webhook_inbox (provider, event_id, event_type, payload)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (provider, event_id) DO NOTHING;</code></pre>
         <p>A few things fall out of this almost for free.</p>
-        <p><strong>Deduplication.</strong> The unique constraint does it. When the provider retries a delivery you already have, the insert does nothing and you return 200 anyway. This is the same trick as the consumer-side dedupe in my <a href="../idempotency/">idempotency post</a>, just moved to the front door.</p>
+        <p><strong>Deduplication.</strong> <a href="https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT">The unique constraint does it</a>. When the provider retries a delivery you already have, the insert does nothing and you return 200 anyway. This is the same trick as the consumer-side dedupe in my <a href="../idempotency/">idempotency post</a>, just moved to the front door.</p>
         <p><strong>Replay.</strong> You've kept every event exactly as it arrived. Found a bug in how you handle returns? Fix it, set <code>processed_at</code> back to NULL for the affected rows, and let the worker run them again.</p>
-        <p><strong>Retries that you control.</strong> The worker picks up pending rows (with <code>FOR UPDATE SKIP LOCKED</code> if you run several), processes them, and marks them done. If processing fails, it bumps <code>attempts</code>, records the error, and tries again later. After a few failures, it parks the row and alerts someone. Your downstream outage no longer turns into the provider hammering your endpoint.</p>
+        <p><strong>Retries that you control.</strong> The worker picks up pending rows (with <a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE"><code>FOR UPDATE SKIP LOCKED</code></a> if you run several), processes them, and marks them done. If processing fails, it bumps <code>attempts</code>, records the error, and tries again later. After a few failures, it parks the row and alerts someone. Your downstream outage no longer turns into the provider hammering your endpoint.</p>
         <p><strong>Observability.</strong> The gap between <code>received_at</code> and <code>processed_at</code> is the number I'd put on a dashboard first. Alert on the age of the oldest unprocessed row.</p>
-        <p>I store the payload as text rather than JSONB on purpose. JSONB normalises the document, so you can't re-verify a signature against it later or prove exactly what you were sent. If you want to query it, add a JSONB column next to it.</p>
+        <p>I store the payload as text rather than JSONB on purpose. <a href="https://www.postgresql.org/docs/current/datatype-json.html">JSONB normalises the document</a>, so you can't re-verify a signature against it later or prove exactly what you were sent. If you want to query it, add a JSONB column next to it.</p>
 
         <h2 id="hint">The webhook is a hint, not the truth</h2>
         <p>Now the more opinionated part.</p>
@@ -210,5 +211,18 @@ AND    updated_at &lt; now() - interval <span class="s">'6 hours'</span>;
         <h2 id="closing">Last thought</h2>
         <p>The mistake behind most webhook bugs is treating the request as the moment to do the work. It isn't. It's the moment to write something down. Once you accept that, the handler shrinks to almost nothing, and the hard problems (retries, duplicates, ordering, missed events) move into a worker where you can actually handle them.</p>
         <p>And if you go one step further and treat each webhook as a nudge to go look, rather than a fact to apply, half of those hard problems stop existing. That's a good trade for one table and one extra API call.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks">Best practices for using webhooks</a>, GitHub Docs.</li>
+          <li><a href="https://docs.stripe.com/webhooks">Receive Stripe events in your webhook endpoint</a>, Stripe documentation.</li>
+          <li><a href="https://www.rfc-editor.org/rfc/rfc2104.html">RFC 2104: HMAC: Keyed-Hashing for Message Authentication</a>, H. Krawczyk, M. Bellare and R. Canetti, IETF (1997).</li>
+          <li><a href="https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md">Standard Webhooks specification</a>, Standard Webhooks.</li>
+          <li><a href="https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries">Validating webhook deliveries</a>, GitHub Docs.</li>
+          <li><a href="https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT">INSERT: the ON CONFLICT clause</a>, PostgreSQL documentation.</li>
+          <li><a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE">SELECT: the locking clause (FOR UPDATE, SKIP LOCKED)</a>, PostgreSQL documentation.</li>
+          <li><a href="https://www.postgresql.org/docs/current/datatype-json.html">JSON Types</a>, PostgreSQL documentation.</li>
+          <li><a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Pattern: Idempotent Consumer</a>, Chris Richardson, microservices.io.</li>
+        </ol>
       </div>
 

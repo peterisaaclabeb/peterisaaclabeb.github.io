@@ -18,6 +18,7 @@ read: 10
           <li><a href="#when-not">When you don't need it</a></li>
           <li><a href="#checklist">My checklist</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -36,7 +37,7 @@ read: 10
         <p>For payments there are usually three sources worth comparing:</p>
         <ul>
           <li><strong>Your ledger</strong>: the payments, refunds and payouts your system recorded.</li>
-          <li><strong>The provider</strong>: their API, or better, the daily transaction or settlement report they publish.</li>
+          <li><strong>The provider</strong>: their API, or better, the daily transaction or <a href="https://docs.stripe.com/reports/payout-reconciliation">settlement report</a> they publish.</li>
           <li><strong>The bank</strong>: the settlement deposits that actually arrived in your account.</li>
         </ul>
 
@@ -89,9 +90,9 @@ read: 10
         <p>This is the real reason to start early. The matching logic is easy. The <em>keys</em> are hard, and they're the part you can't add later, because you can't go back and attach a reference to a payment that already happened.</p>
         <p>What I want in place before the first real payment:</p>
         <ul>
-          <li><strong>Our id, stored at the provider.</strong> Most providers let you attach your own reference or metadata to a payment. Put your internal payment id there, every time. Then their report carries your key, and matching is a join instead of a fuzzy guess on amount and timestamp.</li>
+          <li><strong>Our id, stored at the provider.</strong> Most providers let you attach your own reference or <a href="https://docs.stripe.com/metadata">metadata</a> to a payment. Put your internal payment id there, every time. Then their report carries your key, and matching is a join instead of a fuzzy guess on amount and timestamp.</li>
           <li><strong>Their id, stored on our side.</strong> Save the provider's transaction id as soon as you get it. Two-way keys mean you can match from either direction.</li>
-          <li><strong>Amounts in minor units.</strong> Integers in the smallest unit (piastres, cents), never floats. Comparing <code>250.00</code> with <code>249.99999</code> is not a mismatch you want to investigate.</li>
+          <li><strong>Amounts in minor units.</strong> <a href="https://docs.stripe.com/currencies">Integers in the smallest unit</a> (piastres, cents), never floats. Comparing <code>250.00</code> with <code>249.99999</code> is not a mismatch you want to investigate.</li>
           <li><strong>Currency on every row.</strong> An amount without a currency is not an amount. This bites the moment you add a second currency, and it's always earlier than planned.</li>
           <li><strong>Timestamps in UTC</strong>, and a clear idea of which timestamp the provider's report uses (authorised, captured, settled). A payment at 23:58 Cairo time can land in a different &ldquo;day&rdquo; on their report than on yours.</li>
           <li><strong>A status vocabulary you can map.</strong> Their <code>succeeded</code> is your <code>CAPTURED</code>. Write the mapping down once, in a table, instead of in five <code>if</code> statements.</li>
@@ -99,7 +100,7 @@ read: 10
         <p>None of this is reconciliation code. It's the design of the payment flow itself. If reconciliation is on the plan from the start, these decisions get made for free. If it's in phase three, you discover in phase three that half your history can't be matched.</p>
 
         <h2 id="join">The matcher is a join</h2>
-        <p>Once the keys are right, the core of the job is embarrassingly small. Import the provider report into a table, then do a <code>FULL OUTER JOIN</code> against your own payments for the same window and classify every row:</p>
+        <p>Once the keys are right, the core of the job is embarrassingly small. Import the provider report into a table, then do a <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN"><code>FULL OUTER JOIN</code></a> against your own payments for the same window and classify every row:</p>
         <pre><code><span class="c">-- provider_report: imported from the provider's daily report</span>
 <span class="k">WITH</span> ours <span class="k">AS</span> (
   <span class="k">SELECT</span> id, amount_minor, currency, status
@@ -192,7 +193,7 @@ theirs <span class="k">AS</span> (
         <h2 id="when-not">When you don't need it</h2>
         <p>Reconciliation is about comparing two copies of the same facts. So the rule is easy: if there's no second copy, there's nothing to reconcile.</p>
         <ul>
-          <li>If your system is the only record (an internal tool, a game's virtual currency with no external payout), a reconciliation job has nothing to compare against. You still want internal invariants, like a double-entry ledger where every entry balances, but that's a different post.</li>
+          <li>If your system is the only record (an internal tool, a game's virtual currency with no external payout), a reconciliation job has nothing to compare against. You still want internal invariants, like a <a href="https://martinfowler.com/eaaDev/AccountingNarrative.html">double-entry ledger</a> where every entry balances, but that's a different post.</li>
           <li>If drift really doesn't matter, like a newsletter count mirrored in a CRM, a periodic full re-sync beats a matcher.</li>
         </ul>
         <p>But if real money, real stock or a real contract lives in someone else's system as well as yours, I'd build the comparison before I build anything clever on top of it.</p>
@@ -217,5 +218,16 @@ theirs <span class="k">AS</span> (
         <h2 id="closing">Last thought</h2>
         <p>Most of what we build in payments is about making the happy path reliable: retries, idempotency keys, outboxes. All of that matters. But every one of those mechanisms is code, and code has bugs. Reconciliation is the one piece that doesn't trust any of it.</p>
         <p>So build it first. Not because finance will ask for it eventually (they will), but because it's the only part of your system that will tell you, every day, whether the rest of it is actually working.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://docs.stripe.com/reports/payout-reconciliation">Payout reconciliation report</a>, Stripe documentation.</li>
+          <li><a href="https://docs.stripe.com/metadata">Metadata</a>, Stripe documentation.</li>
+          <li><a href="https://docs.stripe.com/currencies">Supported currencies: specify amounts in API requests (minor units)</a>, Stripe documentation.</li>
+          <li><a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN">Table Expressions: Joined Tables</a>, PostgreSQL documentation.</li>
+          <li><a href="https://martinfowler.com/eaaDev/AccountingNarrative.html">Patterns for Accounting</a>, Martin Fowler (2006).</li>
+          <li><a href="https://docs.stripe.com/webhooks">Receive Stripe events in your webhook endpoint (duplicate events and event ordering)</a>, Stripe documentation.</li>
+          <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a>, Stripe API reference.</li>
+        </ol>
       </div>
 

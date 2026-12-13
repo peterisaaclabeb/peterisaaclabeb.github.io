@@ -33,8 +33,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
-  <link rel="stylesheet" href="../../styles.css">
-  <link rel="stylesheet" href="../../blog.css">
+  <link rel="stylesheet" href="../../styles.css?v=27a2d0c0">
+  <link rel="stylesheet" href="../../blog.css?v=9d152c5b">
 
   <script type="application/ld+json">
   {
@@ -91,18 +91,19 @@
           <li><a href="#multi-paradigm">The twist: everything is multi-paradigm</a></li>
           <li><a href="#takeaways">What to take away</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
       <div class="article">
         <p>Ask five developers to add up the paid orders in a list and you can get five programs that look nothing alike. One writes a loop. One writes a class that owns the orders. One writes a single expression with no variables changing at all. One writes a query. And, occasionally, one writes a set of facts and asks a question.</p>
-        <p>They're all correct. What differs is the way each one thinks about what a program <em>is</em>. Those ways of thinking are called <strong>paradigms</strong>, and each one grew out of the history in <a href="../languages-are-answers/">part 1</a>: a complaint, and a style of programming that answered it.</p>
+        <p>They're all correct. What differs is the way each one thinks about what a program <em>is</em>. Those ways of thinking are called <strong>paradigms</strong>, and each one grew out of the history in <a href="../languages-are-answers/">part 1</a>: a frustration, and a style of programming that answered it.</p>
         <p>This is part 2 of a series on programming languages.</p>
 
         <aside class="callout series" aria-label="Series: programming languages">
           <p><strong>Series: programming languages</strong></p>
           <ol>
-            <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a></li>
+            <li><a href="../languages-are-answers/">Every language is an answer to a problem</a></li>
             <li><strong>Programming paradigms</strong> (you are here)</li>
             <li><a href="../language-concepts/">The ideas that shape every language</a></li>
             <li><a href="../syntax-vs-semantics/">Syntax is the easy part</a></li>
@@ -148,7 +149,7 @@
         <p>Inside the method it's still imperative. The difference is in the <em>shape</em>: the data is private, and callers just say <code>orders.paidTotal()</code>.</p>
 
         <h3>Functional: transform values, don't change them</h3>
-        <p>You describe the result as a function of the input. This is the Lisp, ML and Haskell tradition. In Haskell:</p>
+        <p>You describe the result as a function of the input. This is the Lisp, ML and Haskell tradition. In <a href="https://www.haskell.org/onlinereport/haskell2010/haskellch3.html#x8-420003.11">Haskell</a>:</p>
         <pre><code><span class="k">data</span> Order = Order { amount :: Integer, paid :: Bool }
 
 paidTotal :: [Order] -&gt; Integer
@@ -161,7 +162,7 @@ paidTotal orders = sum [amount o | o &lt;- orders, paid o]</code></pre>
         <p>You didn't say whether to use an index, scan the table, or split the work across cores. The database decides.</p>
 
         <h3>Logic: facts, rules, and questions</h3>
-        <p>The least common one, but worth knowing it exists. In <strong>Prolog</strong>, from the early 1970s, you write down facts and rules, then ask questions, and the language searches for answers.</p>
+        <p>The least common one, but worth knowing it exists. In <strong>Prolog</strong>, from the <a href="https://arxiv.org/abs/2201.10816">early 1970s</a>, you write down facts and rules, then ask questions, and the language searches for answers.</p>
         <pre><code>order(1, 1999, paid).
 order(2,  500, unpaid).
 order(3, 1250, paid).
@@ -190,10 +191,10 @@ paid_total(Total) :-
         <h2 id="multi-paradigm">The twist: everything is multi-paradigm</h2>
         <p>Here's what makes the &ldquo;which paradigm is best?&rdquo; argument a bit silly: almost every popular language today supports several of them.</p>
         <ul>
-          <li><strong>Java</strong> started strictly object-oriented and now has lambdas, streams and records (simple immutable data classes).</li>
-          <li><strong>C#</strong> has classes, but also lambdas, LINQ, records and pattern matching.</li>
-          <li><strong>Python</strong> lets you write plain scripts, classes, or <code>map</code>/<code>filter</code> pipelines, and mix all three in one file.</li>
-          <li><strong>JavaScript</strong> has had first-class functions from the start (the language's design borrowed from Scheme, a Lisp) and got classes later.</li>
+          <li><strong>Java</strong> started strictly object-oriented and now has <a href="https://openjdk.org/jeps/126">lambdas</a>, <a href="https://docs.oracle.com/javase/tutorial/collections/streams/index.html">streams</a> and <a href="https://openjdk.org/jeps/395">records</a> (simple immutable data classes).</li>
+          <li><strong>C#</strong> has classes, but also lambdas, <a href="https://learn.microsoft.com/en-us/dotnet/csharp/linq/">LINQ</a>, <a href="https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/records">records</a> and <a href="https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/functional/pattern-matching">pattern matching</a>.</li>
+          <li><strong>Python</strong> lets you write plain scripts, classes, or <a href="https://docs.python.org/3/howto/functional.html"><code>map</code>/<code>filter</code> pipelines</a>, and mix all three in one file.</li>
+          <li><strong>JavaScript</strong> has had first-class functions from the start (the language's design <a href="https://brendaneich.com/2008/04/popularity/">borrowed from Scheme</a>, a Lisp) and got classes later.</li>
           <li><strong>Rust</strong> and <strong>Kotlin</strong> were designed from day one to mix imperative, object-style and functional code.</li>
         </ul>
         <p>So the paradigm isn't really a property of the language anymore. It's a property of each piece of code you write. My take: the useful question isn't &ldquo;is this an OOP language or a functional language?&rdquo; but <strong>&ldquo;which style fits this part of my code?&rdquo;</strong></p>
@@ -217,6 +218,21 @@ paid_total(Total) :-
         <h2 id="closing">Last thought</h2>
         <p>&ldquo;Which paradigm is best?&rdquo; sounds like a deep question, but it's the wrong size. Paradigms are tools for parts of a program, not labels for whole languages or whole teams. The developers I've learned the most from don't have a favourite. They notice which kind of problem is in front of them and reach for the style that makes it simplest.</p>
         <p>Next, <a href="../language-concepts/">part 3</a> looks at the ideas underneath all of these styles: the handful of decisions every language has to make.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/2201.10816">Fifty Years of Prolog and Beyond</a>, Philipp K&ouml;rner, Michael Leuschel et al., arXiv (2022).</li>
+          <li><a href="https://www.haskell.org/onlinereport/haskell2010/haskellch3.html#x8-420003.11">Haskell 2010 Language Report, section 3.11: List Comprehensions</a>, haskell.org (2010).</li>
+          <li><a href="https://openjdk.org/jeps/126">JEP 126: Lambda Expressions &amp; Virtual Extension Methods</a>, OpenJDK (delivered in Java 8).</li>
+          <li><a href="https://docs.oracle.com/javase/tutorial/collections/streams/index.html">Lesson: Aggregate Operations</a>, The Java Tutorials, Oracle.</li>
+          <li><a href="https://openjdk.org/jeps/395">JEP 395: Records</a>, OpenJDK (delivered in Java 16).</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/linq/">Language Integrated Query (LINQ)</a>, Microsoft Learn.</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/records">C# record types</a>, Microsoft Learn.</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/functional/pattern-matching">Pattern matching overview</a>, Microsoft Learn.</li>
+          <li><a href="https://docs.python.org/3/howto/functional.html">Functional programming guide</a>, A. M. Kuchling, Python documentation.</li>
+          <li><a href="https://brendaneich.com/2008/04/popularity/">Popularity</a>, Brendan Eich (2008).</li>
+          <li><a href="https://www.swi-prolog.org/pldoc/man?predicate=findall/3">findall/3</a>, SWI-Prolog manual.</li>
+        </ol>
       </div>
 
       <footer class="post-footer">

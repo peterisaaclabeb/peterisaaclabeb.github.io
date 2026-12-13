@@ -33,8 +33,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Martian+Mono:wdth,wght@87.5..112.5,300..800&amp;display=swap">
-  <link rel="stylesheet" href="../../styles.css">
-  <link rel="stylesheet" href="../../blog.css">
+  <link rel="stylesheet" href="../../styles.css?v=27a2d0c0">
+  <link rel="stylesheet" href="../../blog.css?v=9d152c5b">
 
   <script type="application/ld+json">
   {
@@ -95,6 +95,7 @@
           <li><a href="#checklist">My checklist for a new language</a></li>
           <li><a href="#does-syntax-matter">So does syntax matter at all?</a></li>
           <li><a href="#closing">Last thought</a></li>
+          <li><a href="#sources">Sources and further reading</a></li>
         </ol>
       </nav>
 
@@ -103,14 +104,14 @@
         <pre><code>{ <span class="s">"id"</span>: <span class="k">1234567890123456789</span> }</code></pre>
         <p>The page parses it and reads the ID:</p>
         <pre><code>JSON.parse(body).id   <span class="c">// 1234567890123456800</span></code></pre>
-        <p>The last three digits changed. There's no error and no warning, and both sides did exactly what their language says. Java's <code>long</code> holds that number fine. JavaScript stores every everyday number as a 64-bit float, which can only hold whole numbers exactly up to 2<sup>53</sup>, so it rounded the ID to the nearest one it could store. Now the page asks the server for an object that doesn't exist, or worse, one that belongs to someone else.</p>
+        <p>The last three digits changed. There's no error and no warning, and both sides did exactly what their language says. Java's <code>long</code> holds that number fine. JavaScript stores every everyday number as a 64-bit float, which can only hold whole numbers <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER">exactly up to 2<sup>53</sup></a>, so it rounded the ID to the nearest one it could store. Now the page asks the server for an object that doesn't exist, or worse, one that belongs to someone else.</p>
         <p>That's the whole idea of this post in one example. Syntax is the first thing we notice about a language, and it pulls hard. Code that looks like what we already write feels easy, so teams often pick a language for a project because its braces and keywords look familiar: a Java team leans towards C# or Kotlin, a JavaScript team towards TypeScript. Familiar syntax does make the first week easier. But it can also hide the differences, because code that looks the same gets read as meaning the same. The bugs that cost real time almost never come from how the code looks. They come from what the code <em>means</em>, and they show up most where two languages touch the same data.</p>
         <p>This is part 4 of a series on programming languages.</p>
 
         <aside class="callout series" aria-label="Series: programming languages">
           <p><strong>Series: programming languages</strong></p>
           <ol>
-            <li><a href="../languages-are-answers/">Every language is an answer to a complaint</a></li>
+            <li><a href="../languages-are-answers/">Every language is an answer to a problem</a></li>
             <li><a href="../paradigms/">Programming paradigms</a></li>
             <li><a href="../language-concepts/">The ideas that shape every language</a></li>
             <li><strong>Syntax is the easy part</strong> (you are here)</li>
@@ -224,7 +225,7 @@
 
         <h2 id="where-syntax-bites">Where syntax does bite</h2>
         <p>I don't want to pretend syntax is irrelevant. It does cause real bugs, usually where the language makes a choice for you that isn't visible on the screen.</p>
-        <p>The classic one is JavaScript's <strong>automatic semicolon insertion</strong>: when a line ends where a statement could end, JavaScript may insert a semicolon for you. Usually that's what you want. Here it isn't:</p>
+        <p>The classic one is JavaScript's <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#automatic_semicolon_insertion"><strong>automatic semicolon insertion</strong></a>: when a line ends where a statement could end, JavaScript may insert a semicolon for you. Usually that's what you want. Here it isn't:</p>
         <pre><code><span class="k">function</span> settings() {
   <span class="k">return</span>
   {
@@ -234,7 +235,7 @@
 console.log(settings()); <span class="c">// undefined</span></code></pre>
         <p>JavaScript reads <code>return</code> on its own line as <code>return;</code>. The object below it is never returned; it's parsed as a separate block that never runs. Put the opening brace on the same line as <code>return</code> and the bug disappears.</p>
         <p>Python has the mirror image. Because indentation is meaningful, mixing tabs and spaces, or moving a line one level in or out, changes which block it belongs to. Sometimes you get an <code>IndentationError</code>. Sometimes you get a line that quietly moved out of the loop and runs once instead of ten times.</p>
-        <p>Go inserts semicolons too, which is why it requires the opening brace of an <code>if</code> or <code>func</code> on the same line. Put it on the next line and the code doesn't compile.</p>
+        <p>Go inserts semicolons too, which is why <a href="https://go.dev/doc/faq#semicolons">it requires the opening brace of an <code>if</code> or <code>func</code> on the same line</a>. Put it on the next line and the code doesn't compile.</p>
         <p>Notice something about all of these: they're either caught immediately, or they're about one specific rule you can learn once. That's very different from the next category.</p>
 
         <h2 id="same-code">Same code, different meaning</h2>
@@ -242,7 +243,7 @@ console.log(settings()); <span class="c">// undefined</span></code></pre>
         <p>The ones below are different. They pass code review, they pass the tests, no tool flags them, and they tend to appear in production, often at the point where one service hands data to another.</p>
 
         <h3>Numbers that change on the way through</h3>
-        <p>Back to the opening example. Any 64-bit ID can hit it: database sequences that have been running for years, or the time-based IDs many systems generate, which are large from day one. Twitter ran into exactly this and started sending every ID twice, as a number in <code>id</code> and as a string in <code>id_str</code>, because JavaScript clients couldn't be trusted with the number.</p>
+        <p>Back to the opening example. Any 64-bit ID can hit it: database sequences that have been running for years, or the time-based IDs many systems generate, which are large from day one. Twitter ran into exactly this and <a href="https://docs.x.com/fundamentals/x-ids">started sending every ID twice</a>, as a number in <code>id</code> and as a string in <code>id_str</code>, because JavaScript clients couldn't be trusted with the number.</p>
         <p>The dangerous part is how quietly it fails. Small IDs in development and test data are well under 2<sup>53</sup>, so everything works. The bug only appears once real IDs grow past it. The fix is boring: send large IDs as strings in your APIs, and treat them as opaque text on the client. JavaScript has a <code>BigInt</code> type, but <code>JSON.parse</code> has already rounded the number before you get a chance to use it.</p>
 
         <h3>Rounding a half</h3>
@@ -252,18 +253,18 @@ JavaScript Math.round(<span class="k">2.5</span>)  <span class="c">// 3</span>
 Java      Math.round(<span class="k">2.5</span>)   <span class="c">// 3</span>
 C#        Math.Round(<span class="k">2.5</span>)   <span class="c">// 2</span>
 Go        math.Round(<span class="k">2.5</span>)   <span class="c">// 3</span></code></pre>
-        <p>Python and C# use <strong>banker's rounding</strong> by default: halves go to the nearest even number, so 0.5 becomes 0, 1.5 becomes 2 and 2.5 also becomes 2. Over many values this cancels out instead of always pushing up. The others round halves up. Negative numbers split them again: <code>Math.round(-2.5)</code> is <code>-2</code> in Java and JavaScript (they round towards positive infinity), while Go's <code>math.Round(-2.5)</code> is <code>-3</code> (it rounds away from zero).</p>
+        <p><a href="https://docs.python.org/3/library/functions.html#round">Python</a> and <a href="https://learn.microsoft.com/en-us/dotnet/api/system.math.round">C#</a> use <strong>banker's rounding</strong> by default: halves go to the nearest even number, so 0.5 becomes 0, 1.5 becomes 2 and 2.5 also becomes 2. Over many values this cancels out instead of always pushing up. The others round halves up. Negative numbers split them again: <code>Math.round(-2.5)</code> is <code>-2</code> in <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#round(double)">Java</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/round">JavaScript</a> (they round towards positive infinity), while Go's <code>math.Round(-2.5)</code> is <code>-3</code> (<a href="https://pkg.go.dev/math#Round">it rounds away from zero</a>).</p>
         <p>Now picture a 2.5% fee on an amount of 100 cents, calculated by a Python backend and shown by a JavaScript frontend. The backend says 2 cents, the screen said 3. Each line of code is correct; the two systems just disagree on what &ldquo;round&rdquo; means. Floats add a second layer on top: <code>round(2.675, 2)</code> in Python gives <code>2.67</code>, because 2.675 can't be stored exactly as a binary float and is really a hair below it.</p>
         <p>The fix is to stop relying on the default. Pick one rounding rule for the whole system, write it down, and use decimal types that let you name the rule (<code>BigDecimal</code> with a <code>RoundingMode</code> in Java, <code>decimal</code> with <code>MidpointRounding</code> in C#, the <code>decimal</code> module in Python).</p>
 
         <h3>What happens past the biggest number</h3>
         <p>Add 1 to the largest 32-bit integer and you get five different behaviours:</p>
         <ul>
-          <li><strong>Java, C# and Go</strong> wrap around silently: <code>2147483647 + 1</code> becomes <code>-2147483648</code>. A counter, a total or a size goes negative and keeps running.</li>
-          <li><strong>Python</strong> just makes the number bigger. Integers have no fixed size, so there is no overflow at all.</li>
-          <li><strong>Rust</strong> panics in a debug build and wraps in a release build, unless you ask for checked or saturating arithmetic. So the bug you'd catch while developing behaves differently in production.</li>
-          <li><strong>C</strong> says signed overflow is <strong>undefined behaviour</strong>, which means the compiler may assume it never happens. Write an overflow check like <code>if (x + 1 &lt; x)</code> and GCC is allowed to replace it with <code>false</code>. It does: compiled with GCC, that check returns false even for the largest <code>int</code>.</li>
-          <li><strong>JavaScript</strong> works differently, because every everyday number is a floating-point value, not an integer. There's no fixed size to overflow, so adding 1 never flips a number negative. Instead, past 2<sup>53</sup> the numbers stop being exact: <code>2 ** 53 + 1</code> gives <code>9007199254740992</code>, the same value you started with. That's the opening example again. The one place JavaScript does wrap is the bitwise operators (<code>|</code>, <code>&amp;</code>, <code>&lt;&lt;</code>), which turn their input into a 32-bit integer first. So the old shortcut <code>x | 0</code>, often used to drop the decimals from a number, turns <code>2147483648</code> into <code>-2147483648</code>.</li>
+          <li><strong><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.2">Java</a>, <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked">C#</a> and <a href="https://go.dev/ref/spec#Integer_overflow">Go</a></strong> wrap around silently: <code>2147483647 + 1</code> becomes <code>-2147483648</code>. A counter, a total or a size goes negative and keeps running.</li>
+          <li><strong>Python</strong> just makes the number bigger. <a href="https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex">Integers have no fixed size</a>, so there is no overflow at all.</li>
+          <li><strong>Rust</strong> <a href="https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-overflow">panics in a debug build and wraps in a release build</a>, unless you ask for checked or saturating arithmetic. So the bug you'd catch while developing behaves differently in production.</li>
+          <li><strong>C</strong> says signed overflow is <a href="https://en.cppreference.com/w/c/language/operator_arithmetic"><strong>undefined behaviour</strong></a>, which means the compiler may assume it never happens. Write an overflow check like <code>if (x + 1 &lt; x)</code> and GCC is allowed to replace it with <code>false</code>. It does: compiled with GCC, that check returns false even for the largest <code>int</code>.</li>
+          <li><strong>JavaScript</strong> works differently, because every everyday number is a floating-point value, not an integer. There's no fixed size to overflow, so adding 1 never flips a number negative. Instead, past 2<sup>53</sup> the numbers stop being exact: <code>2 ** 53 + 1</code> gives <code>9007199254740992</code>, the same value you started with. That's the opening example again. The one place JavaScript does wrap is the bitwise operators (<code>|</code>, <code>&amp;</code>, <code>&lt;&lt;</code>), which <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_OR">turn their input into a 32-bit integer first</a>. So the old shortcut <code>x | 0</code>, often used to drop the decimals from a number, turns <code>2147483648</code> into <code>-2147483648</code>.</li>
         </ul>
         <p>Java has <code>Math.addExact</code> and C# has <code>checked</code> blocks that throw instead of wrapping. Few codebases use them until after the first incident.</p>
 
@@ -277,16 +278,16 @@ JavaScript, Java, C#   .length       <span class="c">// 4  (UTF-16 units)</span>
 Python                 len(s)        <span class="c"># 2  (code points)</span>
 Go                     len(s)        <span class="c">// 8  (bytes)</span>
 Swift                  s.count       <span class="c">// 1  (what a person sees)</span></code></pre>
-        <p>None of them is wrong; they're counting different things. Text is stored as numbers called code points, encoded as bytes, and what a person sees as one character can be several code points. JavaScript, Java and C# count 16-bit units, where many emoji take two each.</p>
+        <p>None of them is wrong; they're counting different things. Text is stored as numbers called code points, encoded as bytes, and what a person sees as <a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/#Counting-Characters">one character can be several code points</a>. JavaScript, Java and C# <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length">count 16-bit units</a>, where many emoji take two each.</p>
         <p>This turns into a real bug when two systems enforce the same limit. Say a Python API checks that a display name is at most 20 characters and passes it to a Java service with <code>@Size(max = 20)</code>. A name with a few emoji passes in Python and is rejected by Java, because Java counts more units. Or a frontend cuts a long name at 20 units and slices an emoji in half, leaving a broken character that shows up as &ldquo;&#xFFFD;&rdquo; once it's saved.</p>
 
         <h3>The order of a map</h3>
         <p>Loop over a map or dictionary, and the order you get depends on the language:</p>
         <ul>
-          <li><strong>Python</strong> keeps insertion order, and has promised to since 3.7.</li>
-          <li><strong>Go</strong> randomises it on purpose, so the same loop gives a different order from one run to the next. That stops anyone relying on it.</li>
-          <li><strong>Java's <code>HashMap</code></strong> promises nothing. In practice the order is stable, until it isn't: Java 8 changed how <code>HashMap</code> stores entries, and a lot of tests that had quietly depended on the old order broke during the upgrade.</li>
-          <li><strong>JavaScript</strong> objects keep insertion order, except that keys that look like whole numbers always come first, sorted.</li>
+          <li><strong>Python</strong> keeps insertion order, and <a href="https://docs.python.org/3/library/stdtypes.html#dict">has promised to since 3.7</a>.</li>
+          <li><strong>Go</strong> <a href="https://go.dev/doc/go1#iteration">randomises it on purpose</a>, so the same loop gives a different order from one run to the next. That stops anyone relying on it.</li>
+          <li><strong>Java's <code>HashMap</code></strong> <a href="https://docs.oracle.com/javase/8/docs/api/java/util/HashMap.html">promises nothing</a>. In practice the order is stable, until it isn't: Java 8 changed how <code>HashMap</code> stores entries, and a lot of tests that had quietly depended on the old order broke during the upgrade.</li>
+          <li><strong>JavaScript</strong> objects keep insertion order, except that <a href="https://tc39.es/ecma262/#sec-ordinaryownpropertykeys">keys that look like whole numbers always come first, sorted</a>.</li>
         </ul>
         <p>That last rule crosses services nicely. A Python service sends a JSON object keyed by IDs in a deliberate order, and the browser reorders it:</p>
         <pre><code>Object.keys(JSON.parse(<span class="s">'{"b":1, "20":1, "3":1, "a":1}'</span>))
@@ -303,14 +304,14 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
 <span class="k">if</span> err := find(); err != <span class="k">nil</span> {
     <span class="c">// this runs</span>
 }</code></pre>
-        <p>An interface value in Go holds two things: a type and a value. Returning a nil <code>*NotFoundError</code> as an <code>error</code> gives you an interface whose value is nil but whose type isn't, and that interface is not equal to <code>nil</code>. So a function that &ldquo;returns nil&rdquo; reports an error. The fix is to return a literal <code>nil</code> when there's no error, never a typed nil pointer.</p>
+        <p><a href="https://go.dev/doc/faq#nil_error">An interface value in Go holds two things</a>: a type and a value. Returning a nil <code>*NotFoundError</code> as an <code>error</code> gives you an interface whose value is nil but whose type isn't, and that interface is not equal to <code>nil</code>. So a function that &ldquo;returns nil&rdquo; reports an error. The fix is to return a literal <code>nil</code> when there's no error, never a typed nil pointer.</p>
 
         <h3>When async work actually starts</h3>
         <p>Call an async function and forget the <code>await</code>. What happens depends on the language:</p>
         <ul>
-          <li><strong>JavaScript</strong> (and C#) start the work immediately. It runs, but if it fails, the <code>try/catch</code> around the call doesn't see it, because the error arrives later on a promise nobody is watching. In Node.js that unhandled rejection crashes the process.</li>
-          <li><strong>Python</strong> doesn't start anything. Calling an async function only creates a coroutine object; the work never runs, and all you get is a <code>RuntimeWarning</code> that the coroutine was never awaited.</li>
-          <li><strong>Rust</strong> is the same as Python: a future does nothing until something polls it, and the compiler warns you that it's unused.</li>
+          <li><strong>JavaScript</strong> (and C#) start the work immediately. It runs, but if it fails, the <code>try/catch</code> around the call doesn't see it, because the error arrives later on a promise nobody is watching. In Node.js that <a href="https://nodejs.org/api/cli.html#--unhandled-rejectionsmode">unhandled rejection crashes the process</a>.</li>
+          <li><strong>Python</strong> doesn't start anything. Calling an async function only creates a coroutine object; the work never runs, and all you get is a <a href="https://docs.python.org/3/library/asyncio-dev.html#detect-never-awaited-coroutines"><code>RuntimeWarning</code></a> that the coroutine was never awaited.</li>
+          <li><strong>Rust</strong> is the same as Python: <a href="https://doc.rust-lang.org/std/future/trait.Future.html">a future does nothing until something polls it</a>, and the compiler warns you that it's unused.</li>
         </ul>
         <p>So the same mistake means &ldquo;work done, error lost&rdquo; in one language and &ldquo;work silently skipped&rdquo; in another. If you move between them, that's two different failure modes to look for in review.</p>
 
@@ -360,7 +361,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
         <p>There are places where syntax really is the main decision:</p>
         <ul>
           <li><strong>Domain-specific languages</strong> (small languages made for one job, like SQL for queries or a rules language for pricing): the people reading them may not be programmers, so how the code looks decides whether they can use it at all.</li>
-          <li><strong>Config languages</strong>: YAML, JSON and TOML hold roughly the same data, but their syntax decides how easy it is to make a mistake. YAML's indentation and its habit of guessing types (an unquoted <code>no</code> can be read as a boolean under the older YAML 1.1 rules) are syntax-level traps and a well-known source of bugs.</li>
+          <li><strong>Config languages</strong>: YAML, JSON and TOML hold roughly the same data, but their syntax decides how easy it is to make a mistake. YAML's indentation and its habit of guessing types (an unquoted <code>no</code> can be read as a boolean under the <a href="https://yaml.org/type/bool.html">older YAML 1.1 rules</a>) are syntax-level traps and a well-known source of bugs.</li>
           <li><strong>Teaching</strong>: for a first language, less punctuation means more attention left for the actual ideas. That's one reason Python is so often used for teaching.</li>
         </ul>
         <p>Outside those cases, I wouldn't let a familiar look decide. If you're choosing a language for a project, part 11 (coming soon) goes into what actually matters.</p>
@@ -368,6 +369,39 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
         <h2 id="closing">Last thought</h2>
         <p>Syntax is the part of a language you can see, so it's the part that draws us in, or puts us off. Semantics is the part you can't see, so it's the part that surprises you. A new syntax takes a week to stop feeling strange. A new set of meaning rules can take months to stop causing bugs, unless you go and learn them on purpose.</p>
         <p>So next time you pick up a language, don't ask &ldquo;how do I write an <code>if</code>?&rdquo;. Ask &ldquo;what happens here to a huge number, a half, or an emoji?&rdquo;. That question will save you more time.</p>
+
+        <h2 id="sources">Sources and further reading</h2>
+        <ol class="sources">
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER">Number.MAX_SAFE_INTEGER</a>, MDN Web Docs.</li>
+          <li><a href="https://docs.x.com/fundamentals/x-ids">X IDs</a>, X Developer Platform documentation.</li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#automatic_semicolon_insertion">Lexical grammar: automatic semicolon insertion</a>, MDN Web Docs.</li>
+          <li><a href="https://go.dev/doc/faq#semicolons">Why are there braces but no semicolons? And why can't I put the opening brace on the next line?</a>, Go FAQ, The Go Authors.</li>
+          <li><a href="https://docs.python.org/3/library/functions.html#round">Built-in functions: round()</a>, Python documentation.</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/api/system.math.round">Math.Round method</a>, .NET API reference, Microsoft Learn.</li>
+          <li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#round(double)">java.lang.Math (round, addExact)</a>, Java SE 21 API, Oracle.</li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/round">Math.round()</a>, MDN Web Docs.</li>
+          <li><a href="https://pkg.go.dev/math#Round">Package math: Round</a>, Go standard library documentation.</li>
+          <li><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.2">The Java Language Specification, Java SE 21, &sect;15.18.2 Additive operators for numeric types</a>, Oracle.</li>
+          <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked">The checked and unchecked statements</a>, C# reference, Microsoft Learn.</li>
+          <li><a href="https://go.dev/ref/spec#Integer_overflow">The Go Programming Language Specification: Integer overflow</a>, The Go Authors.</li>
+          <li><a href="https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex">Built-in types: numeric types</a>, Python documentation.</li>
+          <li><a href="https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-overflow">The Rust Programming Language, &ldquo;Data Types&rdquo;: integer overflow</a>, the Rust Project.</li>
+          <li><a href="https://en.cppreference.com/w/c/language/operator_arithmetic">Arithmetic operators: overflows</a>, cppreference.com.</li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_OR">Bitwise OR (|)</a>, MDN Web Docs.</li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length">String: length</a>, MDN Web Docs.</li>
+          <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/#Counting-Characters">The Swift Programming Language: Strings and Characters, counting characters</a>, Swift.org.</li>
+          <li><a href="https://docs.python.org/3/library/stdtypes.html#dict">Built-in types: dict</a>, Python documentation.</li>
+          <li><a href="https://go.dev/doc/go1#iteration">Go 1 release notes: iterating in maps</a>, The Go Authors (2012).</li>
+          <li><a href="https://docs.oracle.com/javase/8/docs/api/java/util/HashMap.html">HashMap</a>, Java SE 8 API, Oracle.</li>
+          <li><a href="https://tc39.es/ecma262/#sec-ordinaryownpropertykeys">ECMAScript Language Specification: OrdinaryOwnPropertyKeys</a>, Ecma TC39.</li>
+          <li><a href="https://go.dev/doc/faq#nil_error">Why is my nil error value not equal to nil?</a>, Go FAQ, The Go Authors.</li>
+          <li><a href="https://nodejs.org/api/cli.html#--unhandled-rejectionsmode">Command-line API: --unhandled-rejections</a>, Node.js documentation.</li>
+          <li><a href="https://docs.python.org/3/library/asyncio-dev.html#detect-never-awaited-coroutines">Developing with asyncio: detect never-awaited coroutines</a>, Python documentation.</li>
+          <li><a href="https://doc.rust-lang.org/std/future/trait.Future.html">Trait std::future::Future</a>, Rust standard library documentation.</li>
+          <li><a href="https://yaml.org/type/bool.html">Boolean Language-Independent Type for YAML 1.1</a>, yaml.org.</li>
+          <li><a href="https://go.dev/blog/strings">Strings, bytes, runes and characters in Go</a>, Rob Pike, The Go Blog (2013).</li>
+          <li><a href="https://go.dev/blog/gofmt">go fmt your code</a>, Andrew Gerrand, The Go Blog (2013).</li>
+        </ol>
       </div>
 
       <footer class="post-footer">
