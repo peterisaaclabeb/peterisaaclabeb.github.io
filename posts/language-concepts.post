@@ -85,7 +85,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <p>Below is a quick tour of each: what it is, the range of choices, and why you'd care on a normal working day.</p>
 
         <h2 id="syntax">Syntax vs semantics</h2>
-        <p><strong>Syntax</strong> is what code looks like: the keywords, the braces or indentation, where the semicolons go. <strong>Semantics</strong> is what the code <em>means</em>: what actually happens when it runs.</p>
+        <p><strong>Syntax</strong> is what code looks like: the keywords, the braces or indentation, where the semicolons go. <strong>Semantics</strong> is what the code <em>means</em>: what actually happens when it runs. (That's the <a href="https://en.wikipedia.org/wiki/Syntax_(programming_languages)#Syntax_versus_semantics">standard split</a>, in plain words.)</p>
         <p>People argue about syntax because it's the first thing you see: indentation in Python, braces in C# and Go. But it's mostly taste, and you stop noticing it after a few weeks.</p>
         <p>Semantics is where the surprises live. Look at <code>7 / 2</code>. In <a href="https://peps.python.org/pep-0238/">Python 3</a> and JavaScript it gives <code>3.5</code>. In C#, Go and Rust it gives <code>3</code>, because dividing two integers gives an integer. Same syntax, different meaning.</p>
         <p>Or take <code>b = a</code> where <code>a</code> is a list. In Python, <code>a</code> and <code>b</code> now point to the same list, so changing one changes the other. In Go, if <code>a</code> is an array (a fixed-size one, not a slice), the <a href="https://go.dev/blog/slices-intro">assignment copies it</a>. In Rust, assigning a <code>Vec</code> <a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"><em>moves</em> it</a>, and the compiler won't let you use <code>a</code> again. Share, copy, move.</p>
@@ -97,7 +97,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <p>There are two separate questions here, and people often mix them up:</p>
         <ul>
           <li><strong>When are types checked?</strong> In a <em>static</em> language (C#, Go, Rust, Java), the compiler checks them before the program runs. In a <em>dynamic</em> language (Python, JavaScript, Ruby), they're checked while it runs, when the line actually executes.</li>
-          <li><strong>How much does the language convert for you?</strong> JavaScript happily turns <code>"5"</code> into <code>5</code> and back. Python almost never does. People call this &ldquo;weak&rdquo; vs &ldquo;strong&rdquo; typing, but the terms are fuzzy, so I prefer to just ask how much silent converting goes on.</li>
+          <li><strong>How much does the language convert for you?</strong> JavaScript happily turns <code>"5"</code> into <code>5</code> and back. Python almost never does. People call this &ldquo;weak&rdquo; vs &ldquo;strong&rdquo; typing, but <a href="https://ericlippert.com/2012/10/15/is-c-a-strongly-typed-or-a-weakly-typed-language/">the terms are fuzzy</a>, so I prefer to just ask how much silent converting goes on.</li>
         </ul>
 
         <figure class="diagram">
@@ -127,7 +127,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <figcaption>The opening example in one picture: JavaScript and Python share a column but not a row.</figcaption>
         </figure>
 
-        <p>Then there's a middle ground. TypeScript adds static types on top of JavaScript, and Python has <a href="https://peps.python.org/pep-0484/">optional type hints</a> that tools like mypy can check. This is called <em>gradual typing</em>: you add types where they help.</p>
+        <p>Then there's a middle ground. <a href="https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html">TypeScript adds static types on top of JavaScript</a>, and Python has <a href="https://peps.python.org/pep-0484/">optional type hints</a> that tools like mypy can check. This is called <em>gradual typing</em> (<a href="https://jsiek.github.io/home/WhatIsGradualTyping.html">Jeremy Siek and Walid Taha's term, from 2006</a>): you add types where they help.</p>
         <p>Why it matters day to day: a static type system catches a whole class of mistakes before your code ever runs, and makes big refactors much less scary. A dynamic one lets you move fast and write less ceremony, but some mistakes only show up in production, on the one code path nobody tested.</p>
         <p><a href="../type-systems/">More in part 5.</a></p>
 
@@ -189,7 +189,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <p><a href="../memory-management/">More in part 7</a>, and garbage collection gets its own close-up in <a href="../garbage-collection/">part 8</a>.</p>
 
         <h2 id="concurrency">Concurrency</h2>
-        <p><strong>Concurrency</strong> means dealing with many things at once: a web server handling thousands of requests, or an app downloading files while the UI stays responsive. Every language has an opinion on how you should write that.</p>
+        <p><strong>Concurrency</strong> means <a href="https://go.dev/blog/waza-talk">dealing with many things at once</a> (Rob Pike's phrasing): a web server handling thousands of requests, or an app downloading files while the UI stays responsive. Every language has an opinion on how you should write that.</p>
         <ul>
           <li><strong>Threads and locks</strong>: several threads run at the same time and share memory, and you use locks so they don't trip over each other. Java, C#, C++. Powerful, and easy to get wrong.</li>
           <li><strong>async/await</strong>: instead of blocking while waiting for the network or disk, a function says &ldquo;wake me up when this is ready&rdquo; and lets other work run. JavaScript is built around this (one main thread with an event loop), and C#, Python and Rust all have it too.</li>
@@ -224,7 +224,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
           <li><strong>Error values</strong> (Go, C): the error is returned like any other value, and you check it. Very explicit, and a bit repetitive.</li>
           <li><strong>Result types</strong> (Rust, also common in Swift, Kotlin and functional languages): the return type itself says &ldquo;this might fail&rdquo;, and the compiler makes you handle both cases. Rust's <code>?</code> makes passing an error upward a single character.</li>
         </ul>
-        <p>Closely related is how a language handles &ldquo;no value&rdquo;. Tony Hoare, who introduced the null reference in the 1960s, later called it his <a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">&ldquo;billion-dollar mistake&rdquo;</a>. Rust has no null at all; it uses an <code>Option</code> type instead.</p>
+        <p>Closely related is how a language handles &ldquo;no value&rdquo;. Tony Hoare, who introduced the null reference in the 1960s, later called it his <a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">&ldquo;billion-dollar mistake&rdquo;</a>. Rust has no null at all; it uses an <a href="https://doc.rust-lang.org/std/option/"><code>Option</code> type</a> instead.</p>
         <p>Why it matters day to day: it decides whether forgetting to handle a failure is a compile error, a code-review catch, or a crash at 3 a.m.</p>
         <p><a href="../error-handling/">More in part 10.</a></p>
 
@@ -232,7 +232,7 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <p>When you actually pick a language for a project, a lot of the decision is about things <em>around</em> it:</p>
         <ul>
           <li><strong>Packages</strong>: is there a good, maintained library for what you need? Python's strength in data and machine learning is mostly about libraries, not about the language.</li>
-          <li><strong>Tooling</strong>: a package manager, a formatter, a test runner, editor support. Go ships with <code>gofmt</code>, and Rust ships with Cargo, and both of those made their communities more consistent.</li>
+          <li><strong>Tooling</strong>: a package manager, a formatter, a test runner, editor support. Go ships with <a href="https://go.dev/doc/effective_go"><code>gofmt</code></a>, and Rust ships with Cargo, and both of those made their communities more consistent.</li>
           <li><strong>Community and hiring</strong>: can you find answers when you're stuck, and people to join your team?</li>
         </ul>
         <p>A beautifully designed language with no libraries for your problem is usually a worse choice than a messy language with great ones. That trade-off gets its own post: <a href="../choosing-a-language/">part 11, how to choose a language</a>.</p>
@@ -265,13 +265,17 @@ feed_description: Why does Python feel so different from C#, or Go from Rust? Si
         <h2 id="sources">Sources and further reading</h2>
         <ol class="sources">
           <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Addition">Addition (+)</a>, MDN Web Docs.</li>
+          <li><a href="https://en.wikipedia.org/wiki/Syntax_(programming_languages)#Syntax_versus_semantics">Syntax (programming languages): syntax versus semantics</a>, Wikipedia.</li>
           <li><a href="https://peps.python.org/pep-0238/">PEP 238: Changing the Division Operator</a>, Moshe Zadka and Guido van Rossum (2001).</li>
           <li><a href="https://go.dev/blog/slices-intro">Go Slices: usage and internals</a>, Andrew Gerrand, The Go Blog (2011).</li>
           <li><a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html">What Is Ownership?</a>, The Rust Programming Language.</li>
           <li><a href="https://peps.python.org/pep-0484/">PEP 484: Type Hints</a>, Guido van Rossum, Jukka Lehtosalo and &#321;ukasz Langa (2014).</li>
+          <li><a href="https://ericlippert.com/2012/10/15/is-c-a-strongly-typed-or-a-weakly-typed-language/">Is C# a strongly typed or a weakly typed language?</a>, Eric Lippert (2012).</li>
+          <li><a href="https://jsiek.github.io/home/WhatIsGradualTyping.html">What is Gradual Typing</a>, Jeremy Siek.</li>
           <li><a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">Native AOT deployment overview</a>, Microsoft Learn.</li>
           <li><a href="https://www.microsoft.com/en-us/msrc/blog/2019/07/a-proactive-approach-to-more-secure-code">A proactive approach to more secure code</a>, Microsoft Security Response Center (2019).</li>
           <li><a href="https://www.chromium.org/Home/chromium-security/memory-safety/">Memory safety</a>, The Chromium Projects.</li>
+          <li><a href="https://go.dev/blog/waza-talk">Concurrency is not parallelism</a>, Andrew Gerrand, The Go Blog (2013), on Rob Pike&rsquo;s talk of the same name.</li>
           <li><a href="https://openjdk.org/jeps/444">JEP 444: Virtual Threads</a>, Ron Pressler and Alan Bateman, OpenJDK (delivered in Java 21).</li>
           <li><a href="https://doc.rust-lang.org/nomicon/races.html">Data Races and Race Conditions</a>, The Rustonomicon.</li>
           <li><a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">Null References: The Billion Dollar Mistake</a>, Tony Hoare, QCon London (2009).</li>

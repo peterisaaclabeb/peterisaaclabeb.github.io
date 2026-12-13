@@ -1,9 +1,10 @@
 ---
 title: Type systems: what your compiler knows and when
 description: Static or dynamic, strong or weak, inferred or written out. Type systems decide when you find your bugs: before you ship, or in production.
-date: 2026-12-11
-draft: true
+date: 2026-12-13
+draft: false
 read: 15
+feed_date: Sun, 13 Dec 2026 14:23:03 +0200
 ---
       <nav class="toc" aria-labelledby="toc-title">
         <h2 id="toc-title"><span class="ps" aria-hidden="true">$</span>contents</h2>
@@ -136,7 +137,7 @@ count + <span class="s">"!"</span>       <span class="c"># TypeError, but only w
         </figure>
 
         <p>C is the interesting corner, and the one people get wrong. It's static: the compiler checks types before the program runs. But it's usually called weakly typed, because it trusts you more than it checks you. It converts between number types freely (<code>int x = 3.9;</code> compiles, often with no more than a warning, and <code>x</code> is 3). It treats characters as small integers. And with a cast you can tell it to read any piece of memory as any type you like, with no check at runtime. The compiler knows the types; it just lets you override them very easily.</p>
-        <p>One honest caveat: there's no official definition of &ldquo;strong&rdquo;, and it really is a spectrum. Java is strongly typed, yet <code>"a" + 1</code> gives <code>"a1"</code>, because <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1">Java deliberately converts to a string there</a>. Rust is stricter still: <a href="https://doc.rust-lang.org/rust-by-example/types/cast.html">it won't even add an <code>i32</code> to an <code>i64</code> without an explicit conversion</a>. When someone says a language is &ldquo;strongly typed&rdquo;, ask what they mean.</p>
+        <p>One honest caveat: <a href="https://ericlippert.com/2012/10/15/is-c-a-strongly-typed-or-a-weakly-typed-language/">there's no official definition of &ldquo;strong&rdquo;</a>, and it really is a spectrum. Java is strongly typed, yet <code>"a" + 1</code> gives <code>"a1"</code>, because <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1">Java deliberately converts to a string there</a>. Rust is stricter still: <a href="https://doc.rust-lang.org/rust-by-example/types/cast.html">it won't even add an <code>i32</code> to an <code>i64</code> without an explicit conversion</a>. When someone says a language is &ldquo;strongly typed&rdquo;, ask what they mean.</p>
         <p>The practical point is that even the &ldquo;strong&rdquo; languages convert in a few places, and those places are where the real bugs hide. Python refuses <code>"5" + 2</code>, but <a href="https://docs.python.org/3/library/functions.html#bool"><code>bool</code> is a subclass of <code>int</code></a>, so <code>True + True</code> is <code>2</code>. That makes this validation quietly wrong:</p>
         <pre><code><span class="k">def</span> quantity(data: dict) -&gt; int:
     q = data[<span class="s">"quantity"</span>]
@@ -172,7 +173,7 @@ count = <span class="s">"zero"</span>;          <span class="c">// error: string
         <p>Inference and generics are a big part of why the industry drifted towards static typing over the last fifteen years. The cost of static types used to be ceremony. Good inference removed most of the ceremony and kept the early feedback.</p>
 
         <h2 id="holes">Where the types lie</h2>
-        <p>Here's the part most introductions skip. A type checker is a proof that certain mistakes can't happen, and every mainstream one has a list of exceptions. Code inside those exceptions compiles cleanly and fails at runtime, often far from the line that caused it.</p>
+        <p>Here's the part most introductions skip. A type checker is a proof that certain mistakes can't happen (Benjamin Pierce defines a type system as a method for <a href="https://www.cis.upenn.edu/~bcpierce/tapl/">&ldquo;proving the absence of certain program behaviors&rdquo;</a>), and every mainstream one has a list of exceptions. Code inside those exceptions compiles cleanly and fails at runtime, often far from the line that caused it.</p>
         <p><strong>Java arrays.</strong> An array of strings is allowed to pose as an array of objects, so the compiler can't stop you from putting a number in it. <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.5">The JVM catches it at runtime instead</a>:</p>
         <pre><code>Object[] objs = <span class="k">new</span> String[<span class="k">1</span>];
 objs[<span class="k">0</span>] = <span class="k">1</span>;   <span class="c">// compiles; throws ArrayStoreException</span></code></pre>
@@ -209,7 +210,7 @@ u.age + <span class="k">1</span>   <span class="c">// "411"</span></code></pre>
         <p>This is the same move as before: a crash that used to happen in production becomes an error in your editor. Missing values are one kind of failure; how languages handle the rest is <a href="../error-handling/">part 10, on error handling</a>.</p>
 
         <h2 id="gradual">Gradual typing: types you add later</h2>
-        <p>What if you already have a big JavaScript or Python codebase? Rewriting it is out of the question. <strong>Gradual typing</strong> is the answer: you add types to an existing dynamic language one file, or one function, at a time.</p>
+        <p>What if you already have a big JavaScript or Python codebase? Rewriting it is out of the question. <strong>Gradual typing</strong>, <a href="https://jsiek.github.io/home/WhatIsGradualTyping.html">a term from Jeremy Siek and Walid Taha's 2006 work</a>, is the answer: you add types to an existing dynamic language one file, or one function, at a time.</p>
         <p>TypeScript (2012) does this for JavaScript. <a href="https://peps.python.org/pep-0484/">Python type hints</a> (2015) do it for Python:</p>
         <pre><code><span class="k">def</span> send_reminder(user_id: int) -&gt; str:
     <span class="k">return</span> f<span class="s">"reminded {user_id}"</span>
@@ -269,7 +270,7 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
             <li>Model states as unions or enums, not as strings plus booleans.</li>
             <li>Let the compiler check exhaustiveness: every <code>switch</code> over a state should break when a new state is added.</li>
             <li>Give different things different types: <code>OrderId</code> and <code>CustomerId</code>, cents and dollars.</li>
-            <li>Parse, don't validate, at the edges of your system (below).</li>
+            <li><a href="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">Parse, don't validate</a>, at the edges of your system (below).</li>
           </ul>
         </div>
         <p>That last one is from <a href="https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/">Alexis King's essay of the same name</a>, and it's the fix for the gradual-typing gap above. Don't check incoming data and then carry on with the same loose value. Turn it into a precise type once, at the boundary, and let the rest of the code trust it:</p>
@@ -289,8 +290,10 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
 
         <h2 id="sources">Sources and further reading</h2>
         <ol class="sources">
+          <li><a href="https://www.cis.upenn.edu/~bcpierce/tapl/">Types and Programming Languages</a>, Benjamin C. Pierce (MIT Press, 2002).</li>
           <li><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1">The Java Language Specification, Java SE 21, &sect;15.18.1 String concatenation operator +</a>, Oracle.</li>
           <li><a href="https://doc.rust-lang.org/rust-by-example/types/cast.html">Rust by Example: Casting</a>, the Rust Project.</li>
+          <li><a href="https://ericlippert.com/2012/10/15/is-c-a-strongly-typed-or-a-weakly-typed-language/">Is C# a strongly typed or a weakly typed language?</a>, Eric Lippert (2012).</li>
           <li><a href="https://docs.python.org/3/library/functions.html#bool">Built-in functions: bool</a>, Python documentation.</li>
           <li><a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.8">The Java Language Specification, Java SE 21, &sect;5.1.8 Unboxing conversion</a>, Oracle.</li>
           <li><a href="https://openjdk.org/jeps/286">JEP 286: Local-Variable Type Inference</a>, Brian Goetz, OpenJDK (delivered in Java 10).</li>
@@ -304,6 +307,7 @@ send_reminder(<span class="s">"42"</span>)   <span class="c"># runs fine; mypy r
           <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references">Nullable reference types</a>, C# documentation, Microsoft Learn.</li>
           <li><a href="https://www.typescriptlang.org/tsconfig/#strictNullChecks">TSConfig reference: strictNullChecks</a>, TypeScript documentation.</li>
           <li><a href="https://doc.rust-lang.org/std/option/">Module std::option</a>, Rust standard library documentation.</li>
+          <li><a href="https://jsiek.github.io/home/WhatIsGradualTyping.html">What is Gradual Typing</a>, Jeremy Siek.</li>
           <li><a href="https://peps.python.org/pep-0484/">PEP 484: Type Hints</a>, Guido van Rossum, Jukka Lehtosalo and &#321;ukasz Langa (2014).</li>
           <li><a href="https://docs.python.org/3/library/typing.html">typing: support for type hints</a>, Python documentation.</li>
           <li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#any">Everyday Types: any</a>, TypeScript Handbook.</li>

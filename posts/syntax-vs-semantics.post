@@ -34,7 +34,7 @@ feed_date: Sun, 13 Dec 2026 11:58:44 +0200
         <!-- series -->
 
         <h2 id="definitions">Syntax and semantics, in plain words</h2>
-        <p><strong>Syntax</strong> is the set of rules for how code is allowed to look: which characters go where, what counts as a valid statement. <strong>Semantics</strong> is what that valid code actually does when it runs.</p>
+        <p><strong>Syntax</strong> is the set of rules for how code is allowed to look: which characters go where, what counts as a valid statement. <strong>Semantics</strong> is what that valid code actually does when it runs. That's the <a href="https://en.wikipedia.org/wiki/Syntax_(programming_languages)#Syntax_versus_semantics">textbook split</a>, minus the jargon.</p>
         <p>Human language has the same split. &ldquo;The bank was closed&rdquo; is a perfectly grammatical sentence. Whether it means a money building or a riverside depends on context the grammar doesn't tell you. The grammar is the syntax. The meaning is the semantics. And a sentence can be correct grammar while meaning something other than what you think.</p>
         <p>It helps to picture the path your code takes. First a <strong>parser</strong> (the part of the compiler or interpreter that reads your text and checks it against the grammar) turns the text into a structure. Then the language decides what that structure means. Then it runs, and you see behaviour. Each step has its own kind of error:</p>
 
@@ -186,7 +186,7 @@ JavaScript, Java, C#   .length       <span class="c">// 4  (UTF-16 units)</span>
 Python                 len(s)        <span class="c"># 2  (code points)</span>
 Go                     len(s)        <span class="c">// 8  (bytes)</span>
 Swift                  s.count       <span class="c">// 1  (what a person sees)</span></code></pre>
-        <p>None of them is wrong; they're counting different things. Text is stored as numbers called code points, encoded as bytes, and what a person sees as <a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/#Counting-Characters">one character can be several code points</a>. JavaScript, Java and C# <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length">count 16-bit units</a>, where many emoji take two each.</p>
+        <p>None of them is wrong; they're counting different things. Text is stored as numbers called code points, <a href="https://go.dev/blog/strings">encoded as bytes</a>, and what a person sees as <a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/#Counting-Characters">one character can be several code points</a>. JavaScript, Java and C# <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length">count 16-bit units</a>, where many emoji take two each.</p>
         <p>This turns into a real bug when two systems enforce the same limit. Say a Python API checks that a display name is at most 20 characters and passes it to a Java service with <code>@Size(max = 20)</code>. A name with a few emoji passes in Python and is rejected by Java, because Java counts more units. Or a frontend cuts a long name at 20 units and slices an emoji in half, leaving a broken character that shows up as &ldquo;&#xFFFD;&rdquo; once it's saved.</p>
 
         <h3>The order of a map</h3>
@@ -194,7 +194,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
         <ul>
           <li><strong>Python</strong> keeps insertion order, and <a href="https://docs.python.org/3/library/stdtypes.html#dict">has promised to since 3.7</a>.</li>
           <li><strong>Go</strong> <a href="https://go.dev/doc/go1#iteration">randomises it on purpose</a>, so the same loop gives a different order from one run to the next. That stops anyone relying on it.</li>
-          <li><strong>Java's <code>HashMap</code></strong> <a href="https://docs.oracle.com/javase/8/docs/api/java/util/HashMap.html">promises nothing</a>. In practice the order is stable, until it isn't: Java 8 changed how <code>HashMap</code> stores entries, and a lot of tests that had quietly depended on the old order broke during the upgrade.</li>
+          <li><strong>Java's <code>HashMap</code></strong> <a href="https://docs.oracle.com/javase/8/docs/api/java/util/HashMap.html">promises nothing</a>. In practice the order is stable, until it isn't: <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/collections/changes8.html">Java 8 changed how <code>HashMap</code> stores entries</a>, and a lot of tests that had quietly depended on the old order broke during the upgrade.</li>
           <li><strong>JavaScript</strong> objects keep insertion order, except that <a href="https://tc39.es/ecma262/#sec-ordinaryownpropertykeys">keys that look like whole numbers always come first, sorted</a>.</li>
         </ul>
         <p>That last rule crosses services nicely. A Python service sends a JSON object keyed by IDs in a deliberate order, and the browser reorders it:</p>
@@ -264,7 +264,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
         <p>That last one is the most useful. When you port something you know, every difference in output points straight at a semantic rule you didn't know yet.</p>
 
         <h2 id="does-syntax-matter">So does syntax matter at all?</h2>
-        <p>Yes, just less than its pull suggests. The strongest case for syntax is that code is read far more often than it's written, and syntax decides how easily it reads. Python's indentation forces a consistent shape on everyone's code. Go's single official formatter (<code>gofmt</code>) largely ended formatting debates in that community. Good syntax also helps tooling: a grammar that's easy to parse makes better editors, linters and refactoring tools.</p>
+        <p>Yes, just less than its pull suggests. The strongest case for syntax is that <a href="https://peps.python.org/pep-0008/#a-foolish-consistency-is-the-hobgoblin-of-little-minds">code is read far more often than it's written</a> (Guido van Rossum's point, in PEP 8), and syntax decides how easily it reads. Python's indentation forces a consistent shape on everyone's code. Go's single official formatter (<code>gofmt</code>) <a href="https://go.dev/blog/gofmt">largely ended formatting debates</a> in that community. Good syntax also helps tooling: a grammar that's easy to parse makes better editors, linters and refactoring tools.</p>
         <p>But notice that those are benefits you feel after a few weeks with a language, and they're mostly about comfort and consistency. Ugly braces rarely break anything in production. An ID that quietly loses its last three digits does.</p>
         <p>There are places where syntax really is the main decision:</p>
         <ul>
@@ -280,6 +280,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
 
         <h2 id="sources">Sources and further reading</h2>
         <ol class="sources">
+          <li><a href="https://en.wikipedia.org/wiki/Syntax_(programming_languages)#Syntax_versus_semantics">Syntax (programming languages): syntax versus semantics</a>, Wikipedia.</li>
           <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER">Number.MAX_SAFE_INTEGER</a>, MDN Web Docs.</li>
           <li><a href="https://docs.x.com/fundamentals/x-ids">X IDs</a>, X Developer Platform documentation.</li>
           <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#automatic_semicolon_insertion">Lexical grammar: automatic semicolon insertion</a>, MDN Web Docs.</li>
@@ -298,6 +299,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
           <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_OR">Bitwise OR (|)</a>, MDN Web Docs.</li>
           <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length">String: length</a>, MDN Web Docs.</li>
           <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/#Counting-Characters">The Swift Programming Language: Strings and Characters, counting characters</a>, Swift.org.</li>
+          <li><a href="https://docs.oracle.com/javase/8/docs/technotes/guides/collections/changes8.html">Collections Framework Enhancements in Java SE 8</a>, Oracle.</li>
           <li><a href="https://docs.python.org/3/library/stdtypes.html#dict">Built-in types: dict</a>, Python documentation.</li>
           <li><a href="https://go.dev/doc/go1#iteration">Go 1 release notes: iterating in maps</a>, The Go Authors (2012).</li>
           <li><a href="https://docs.oracle.com/javase/8/docs/api/java/util/HashMap.html">HashMap</a>, Java SE 8 API, Oracle.</li>
@@ -309,6 +311,7 @@ Swift                  s.count       <span class="c">// 1  (what a person sees)<
           <li><a href="https://yaml.org/type/bool.html">Boolean Language-Independent Type for YAML 1.1</a>, yaml.org.</li>
           <li><a href="https://go.dev/blog/strings">Strings, bytes, runes and characters in Go</a>, Rob Pike, The Go Blog (2013).</li>
           <li><a href="https://go.dev/blog/gofmt">go fmt your code</a>, Andrew Gerrand, The Go Blog (2013).</li>
+          <li><a href="https://peps.python.org/pep-0008/#a-foolish-consistency-is-the-hobgoblin-of-little-minds">PEP 8: Style Guide for Python Code</a>, Guido van Rossum, Barry Warsaw and Alyssa Coghlan (2001).</li>
         </ol>
       </div>
 

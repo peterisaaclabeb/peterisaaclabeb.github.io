@@ -6,7 +6,14 @@
     <description>Notes on payments, backend architecture, and building distributed systems that hold up in production.</description>
     <language>en</language>
     <atom:link href="https://peterisaac.dev/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Sun, 13 Dec 2026 13:16:17 +0200</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 14:23:03 +0200</lastBuildDate>
+    <item>
+      <title>Type systems: what your compiler knows and when</title>
+      <link>https://peterisaac.dev/blog/type-systems/</link>
+      <guid isPermaLink="true">https://peterisaac.dev/blog/type-systems/</guid>
+      <pubDate>Sun, 13 Dec 2026 14:23:03 +0200</pubDate>
+      <description>Static or dynamic, strong or weak, inferred or written out. Type systems decide when you find your bugs: before you ship, or in production. Part 5 of a series on programming languages.</description>
+    </item>
     <item>
       <title>Programming paradigms: five ways to think about the same code</title>
       <link>https://peterisaac.dev/blog/paradigms/</link>

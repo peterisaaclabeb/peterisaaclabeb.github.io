@@ -205,7 +205,7 @@ read: 9
         <h2 id="storms">Don't turn an outage into a storm</h2>
         <p>Here's the uncomfortable part about retries: they do the most work exactly when the system can least afford it. When a dependency is healthy, almost nothing gets retried. When it's struggling, every request fails and every request retries, so a service that was already overloaded suddenly receives two or three times its normal traffic. That's how a slow minute becomes a long outage.</p>
         <p>Two things help:</p>
-        <p><strong>A retry budget.</strong> <a href="https://sre.google/sre-book/handling-overload/">Cap retries as a share of traffic</a>, for example no more than about 10% of requests to a dependency can be retries. A simple way to do it is a token bucket: every successful request adds a tenth of a token, every retry spends a whole one. When the dependency is healthy, there are always tokens. When it's down, they run out fast, and requests fail immediately instead of piling on. The outage still happens, but your retries don't make it bigger.</p>
+        <p><strong>A retry budget.</strong> <a href="https://sre.google/sre-book/handling-overload/">Cap retries as a share of traffic</a>, for example no more than about 10% of requests to a dependency can be retries. A simple way to do it is a token bucket, <a href="https://grpc.io/docs/guides/retry/">like gRPC's retry throttling</a>: every successful request adds a tenth of a token, every retry spends a whole one. When the dependency is healthy, there are always tokens. When it's down, they run out fast, and requests fail immediately instead of piling on. The outage still happens, but your retries don't make it bigger.</p>
         <p><strong>Jittered backoff.</strong> If a thousand clients fail at the same moment and all wait exactly 200&nbsp;ms, they all come back at the same moment too. <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Add randomness to the wait</a> so they spread out. Backoff without jitter just schedules the next spike.</p>
 
         <h2 id="after">When the budget runs out</h2>
@@ -231,7 +231,7 @@ read: 9
               <tr><td>Load home feed</td><td>3s</td><td>App, once</td><td>Cached feed, small &ldquo;couldn't refresh&rdquo; note</td></tr>
               <tr><td>Search</td><td>2s</td><td>Nobody, fail fast</td><td>&ldquo;Search is slow right now&rdquo;, query kept</td></tr>
               <tr><td>Save profile</td><td>5s</td><td>App, same idempotency key</td><td>Form kept, &ldquo;not saved yet&rdquo; with a retry button</td></tr>
-              <tr><td>Send receipt email</td><td>none</td><td>Job queue, for hours</td><td>Nothing; dead-letter and alert</td></tr>
+              <tr><td>Send receipt email</td><td>none</td><td>Job queue, for hours</td><td>Nothing; <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html">dead-letter</a> and alert</td></tr>
             </tbody>
           </table>
         </div>

@@ -111,13 +111,13 @@ read: 17
     <span class="k">return</span> 1 + depth(n - 1)
 
 depth(100_000)   <span class="c"># RecursionError: maximum recursion depth exceeded</span></code></pre>
-        <p>Every call adds a frame. Python stops you early with a recursion limit (1,000 by default), Java throws a <code>StackOverflowError</code>, and C usually just crashes. The fix is almost always a loop.</p>
+        <p>Every call adds a frame. Python stops you early with a recursion limit (<a href="https://github.com/python/cpython/blob/main/Include/internal/pycore_ceval.h">1,000 by default</a>), Java throws a <code>StackOverflowError</code>, and C usually just crashes. The fix is almost always a loop.</p>
         <p>Third, and most important: <strong>a frame dies with its function</strong>. So you can't hand out a pointer to a local variable and expect it to stay valid:</p>
         <pre><code><span class="k">int</span> *make_counter(<span class="k">void</span>) {
     <span class="k">int</span> count = 0;
     <span class="k">return</span> &amp;count;   <span class="c">/* bug: count's frame is gone once we return */</span>
 }</code></pre>
-        <p>Most compilers warn about this, but it compiles. The caller gets an address into a dead frame, and the next function call will reuse that memory. Using it is <em>undefined behaviour</em>: the language promises nothing about what happens. Data that must outlive its function has to go somewhere else.</p>
+        <p>Most compilers warn about this, but it compiles. The caller gets an address into a dead frame, and the next function call will reuse that memory. Using it is <a href="https://en.cppreference.com/w/c/language/behavior"><em>undefined behaviour</em></a>: the language promises nothing about what happens. Data that must outlive its function has to go somewhere else.</p>
 
         <h2 id="heap">The heap: memory you ask for</h2>
         <p>The heap is that somewhere else: for data whose size you only learn at runtime (a request body, a growing list, a cache entry), or that must outlive the function that created it. You ask for a chunk, get back its address, and it stays yours until something gives it back. There's no automatic end.</p>
@@ -278,11 +278,11 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
     print_id(&amp;a);           <span class="c">// lend it: a is still the owner</span>
     println!(<span class="s">"{}"</span>, a);      <span class="c">// fine</span>
 }   <span class="c">// a goes out of scope: the String is freed here</span></code></pre>
-        <p>No garbage collector, no counters, no runtime cost: the compiler works out where each value dies and inserts the cleanup there (it can, because it knows a lot about your code; see <a href="../type-systems/">part 5</a>). The cost moves to the compiler's strictness. The &ldquo;borrow checker&rdquo; rejects some programs that would have been fine, and data where many things point at each other (graphs, say) is awkward. For those, Rust offers reference counting.</p>
+        <p>No garbage collector, no counters, no runtime cost: the compiler works out where each value dies and inserts the cleanup there (it can, because it knows a lot about your code; see <a href="../type-systems/">part 5</a>). The cost moves to the compiler's strictness. The <a href="https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-borrow-checker">&ldquo;borrow checker&rdquo;</a> rejects some programs that would have been fine, and data where many things point at each other (graphs, say) is awkward. For those, Rust offers reference counting.</p>
 
         <h2 id="refcount">Reference counting: free it at zero</h2>
         <p>Here every object keeps a count of how many references point to it. A new reference adds one; a dropped reference subtracts one. When the count hits zero, the object is freed right away.</p>
-        <p>Swift does this with <a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"><strong>ARC</strong> (Automatic Reference Counting)</a>: the compiler inserts the increments and decrements for you. CPython, the standard Python interpreter, counts references on every object. Rust's <code>Rc</code>/<code>Arc</code> and C++'s <code>shared_ptr</code> let you opt in.</p>
+        <p>Swift does this with <a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"><strong>ARC</strong> (Automatic Reference Counting)</a>: the compiler inserts the increments and decrements for you. CPython, the standard Python interpreter, counts references on every object. Rust's <a href="https://doc.rust-lang.org/book/ch15-04-rc.html"><code>Rc</code></a>/<code>Arc</code> and C++'s <code>shared_ptr</code> let you opt in.</p>
         <p>The upside is predictability: memory comes back the moment it's unused. The downside is that every assignment touches a counter, and counters shared between threads need slower atomic updates.</p>
         <p>The bigger problem is <strong>cycles</strong>. A customer holds its orders, and each order points back to its customer. When the program lets go of both, they still point at each other, so neither count reaches zero. That's a leak, in a language that &ldquo;manages memory for you&rdquo;.</p>
         <p>Swift's fix is to mark one side of the cycle as <code>weak</code>: a reference that doesn't add to the count.</p>
@@ -299,7 +299,7 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
         <h2 id="tracing-gc">Tracing garbage collection, briefly</h2>
         <p>Java, C#, Go and JavaScript don't count anything. Instead, every so often a <strong>garbage collector</strong> (GC) works out what's still reachable and frees the rest.</p>
         <p>It starts from the <em>roots</em> (locals in every stack frame, plus globals), follows every reference and marks everything it reaches. Anything unmarked can never be used again, so it's reclaimed: the old cart above would go. Cycles aren't a problem, because nothing outside them reaches in.</p>
-        <p>Real collectors are far smarter: most treat young objects differently (most objects die young) and do most of their work while your program runs, so pauses stay short. That's <a href="../garbage-collection/">part 8</a>.</p>
+        <p>Real collectors are far smarter: most treat young objects differently (<a href="https://v8.dev/blog/trash-talk">the generational hypothesis</a>: most objects die young) and do most of their work while your program runs, so pauses stay short. That's <a href="../garbage-collection/">part 8</a>.</p>
         <p>The cost moves to the runtime (the support code that runs alongside your program, covered in <a href="../how-code-runs/">part 6</a>). The collector uses CPU, needs spare memory beyond your live data to work efficiently, and can add occasional latency. You pay in resources instead of in bugs.</p>
 
         <h2 id="gc-leaks">Yes, GC languages leak too</h2>
@@ -341,7 +341,7 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
 
         <h2 id="resources">Memory isn't the only thing you borrow</h2>
         <p>Files, sockets and database connections are resources too, usually scarcer than memory, and a GC won't close them on time. Your connection pool runs dry long before the collector gets round to it.</p>
-        <p>That's why languages give you a way to release things at a known point: <code>try</code>-with-resources in Java, <code>using</code> in C#, <a href="https://go.dev/blog/defer-panic-and-recover"><code>defer</code> in Go</a>, <code>with</code> in Python. In Go and Python:</p>
+        <p>That's why languages give you a way to release things at a known point: <a href="https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html"><code>try</code>-with-resources</a> in Java, <code>using</code> in C#, <a href="https://go.dev/blog/defer-panic-and-recover"><code>defer</code> in Go</a>, <code>with</code> in Python. In Go and Python:</p>
         <pre><code>f, err := os.Open(<span class="s">"orders.csv"</span>)
 <span class="k">if</span> err != <span class="k">nil</span> {
     <span class="k">return</span> err
@@ -354,7 +354,7 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
 
         <h2 id="arenas">Arenas and pools</h2>
         <p>One last technique, common in fast code: stop freeing objects one by one.</p>
-        <p>An <strong>arena</strong> (or region) is one big block you allocate into by bumping a pointer, like the stack. You never free single objects; when the job is done, you drop the whole arena at once. That suits work with a clear end: a compiler pass, one frame of a game, one request in a server. Apache's memory pools and <a href="https://github.com/postgres/postgres/blob/master/src/backend/utils/mmgr/README">PostgreSQL's memory contexts</a> are built on this idea.</p>
+        <p>An <strong>arena</strong> (or region) is one big block you allocate into by bumping a pointer, like the stack. You never free single objects; when the job is done, you drop the whole arena at once. That suits work with a clear end: a compiler pass, one frame of a game, one request in a server. <a href="https://apr.apache.org/docs/apr/trunk/group__apr__pools.html">Apache's memory pools</a> and <a href="https://github.com/postgres/postgres/blob/master/src/backend/utils/mmgr/README">PostgreSQL's memory contexts</a> are built on this idea.</p>
         <p>A <strong>pool</strong> keeps reusable objects or buffers: take one per request, give it back when done, instead of allocating fresh each time. Go's <a href="https://pkg.go.dev/sync#Pool"><code>sync.Pool</code></a> and .NET's <code>ArrayPool&lt;T&gt;</code> are standard versions.</p>
         <p>Both trade safety for speed. Keep using arena memory after it's dropped, or a pooled buffer after returning it, and you've rebuilt use-after-free by hand. In a GC language it won't crash; one request's data shows up in another, which is arguably worse. Use them only when a profiler says allocation is the problem.</p>
 
@@ -403,6 +403,10 @@ depth(100_000)   <span class="c"># RecursionError: maximum recursion depth excee
           <li><a href="https://doc.rust-lang.org/book/ch15-04-rc.html">Rc&lt;T&gt;, the Reference Counted Smart Pointer</a>, The Rust Programming Language.</li>
           <li><a href="https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html">The try-with-resources Statement</a>, The Java Tutorials, Oracle.</li>
           <li><a href="https://apr.apache.org/docs/apr/trunk/group__apr__pools.html">Memory Pool Functions</a>, Apache Portable Runtime documentation.</li>
+          <li><a href="https://github.com/python/cpython/blob/main/Include/internal/pycore_ceval.h">Include/internal/pycore_ceval.h (Py_DEFAULT_RECURSION_LIMIT)</a>, CPython source.</li>
+          <li><a href="https://en.cppreference.com/w/c/language/behavior">Undefined behavior</a>, cppreference.com.</li>
+          <li><a href="https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-borrow-checker">Validating References with Lifetimes: The Borrow Checker</a>, The Rust Programming Language.</li>
+          <li><a href="https://v8.dev/blog/trash-talk">Trash talk: the Orinoco garbage collector</a>, Peter Marshall, V8 blog (2019).</li>
         </ol>
       </div>
 

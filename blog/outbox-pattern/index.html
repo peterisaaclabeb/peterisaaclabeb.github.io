@@ -108,7 +108,7 @@ eventPublisher.publish(<span class="k">new</span> OrderPlaced(order));   <span c
         <p>In my <a href="../idempotency/">last post</a> I mentioned the <a href="https://microservices.io/patterns/data/transactional-outbox.html">transactional outbox</a> in one paragraph. It deserves its own post, because it's one of those patterns that quietly saves you from a whole category of &ldquo;how did this order get stuck?&rdquo; investigations.</p>
 
         <h2 id="dual-write">The dual-write problem</h2>
-        <p>Writing to two systems that don't share a transaction is called a <strong>dual write</strong>. Your database has transactions. Your message broker (Kafka, SQS, RabbitMQ, whatever you use) has its own idea of &ldquo;sent&rdquo;. There's no switch that makes both succeed or both fail together.</p>
+        <p>Writing to two systems that don't share a transaction is called a <strong><a href="https://www.confluent.io/blog/using-logs-to-build-a-solid-data-infrastructure-or-why-dual-writes-are-a-bad-idea/">dual write</a></strong>. Your database has transactions. Your message broker (Kafka, SQS, RabbitMQ, whatever you use) has its own idea of &ldquo;sent&rdquo;. There's no switch that makes both succeed or both fail together.</p>
         <p>So there are two ways it goes wrong, depending on the order you do things:</p>
 
         <figure class="diagram">
@@ -155,7 +155,7 @@ eventPublisher.publish(<span class="k">new</span> OrderPlaced(order));   <span c
         <p>Before getting to the real fix, it's worth seeing why the first ideas everyone has don't hold up. I've seen each of these in code reviews.</p>
         <p><strong>&ldquo;Publish inside the transaction.&rdquo;</strong> Open the DB transaction, save, publish, commit. But if the commit fails after the publish succeeded, you're back to the second failure. And now you're also holding a database transaction open while waiting on a network call to the broker, which is a nice way to run out of connections under load.</p>
         <p><strong>&ldquo;Retry the publish until it works.&rdquo;</strong> Retries help with a flaky broker, but they can't help if the process itself is gone. The retry loop died with it.</p>
-        <p><strong>&ldquo;Use a distributed transaction (two-phase commit).&rdquo;</strong> In theory, yes. In practice, most modern brokers don't support XA, it couples the availability of your database and your broker, and it's slow. I've never seen a team happy with this choice.</p>
+        <p><strong>&ldquo;Use a distributed transaction (two-phase commit).&rdquo;</strong> In theory, yes. In practice, <a href="https://microservices.io/patterns/data/transactional-outbox.html">most modern brokers don't support XA</a>, it couples the availability of your database and your broker, and it's slow. I've never seen a team happy with this choice.</p>
         <p>The real fix is simpler than all of these: stop doing two writes.</p>
 
         <h2 id="outbox">The outbox pattern</h2>
@@ -235,7 +235,7 @@ UPDATE outbox SET published_at = now() WHERE id = ANY($1);</code></pre>
 
         <h2 id="consumers">The consumer side</h2>
         <p>Here's the part people miss. Look at the relay again: it publishes, <em>then</em> marks the row as published. If it crashes between those two steps, the next run publishes the same event again.</p>
-        <p>That's not a bug in the pattern. It's the deal you're making: the outbox gives you <strong>at-least-once delivery</strong>, never exactly-once. Nothing is lost, but some things arrive twice. So every consumer has to be idempotent, and this is exactly where the <a href="../idempotency/#end-to-end">consumer dedupe from the idempotency post</a> comes in:</p>
+        <p>That's not a bug in the pattern. It's the deal you're making: the outbox gives you <strong><a href="https://microservices.io/patterns/data/transactional-outbox.html">at-least-once delivery</a></strong>, never exactly-once. Nothing is lost, but some things arrive twice. So every consumer has to be idempotent, and this is exactly where the <a href="../idempotency/#end-to-end">consumer dedupe from the idempotency post</a> comes in:</p>
         <pre><code>BEGIN;
 INSERT INTO processed_events (event_id) VALUES ($1)
 ON CONFLICT DO NOTHING;              <span class="c">-- 0 rows? We've seen this one: commit and ack.</span>
@@ -253,7 +253,7 @@ COMMIT;</code></pre>
         <p>Every event is a row, so the table only grows. Delete or archive published rows on a schedule, for example everything published more than seven days ago. Keep them long enough to be useful when you're debugging &ldquo;did we ever send this?&rdquo;, then let them go.</p>
 
         <h3>3. Poison events</h3>
-        <p>Sometimes one event can't be published, maybe the payload is too big for the broker, or the serialization is broken. If your relay processes rows strictly in order and keeps retrying that one, it blocks everything behind it. Track attempts per row, and after a few failures move it aside (an <code>attempts</code> column and a <code>failed_at</code>, or a separate dead-letter table) and alert someone.</p>
+        <p>Sometimes one event can't be published, maybe the payload is too big for the broker, or the serialization is broken. If your relay processes rows strictly in order and keeps retrying that one, it blocks everything behind it. Track attempts per row, and after a few failures move it aside (an <code>attempts</code> column and a <code>failed_at</code>, or a separate <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html">dead-letter</a> table) and alert someone.</p>
 
         <h3>4. Watch the lag</h3>
         <p>The outbox moves failures from &ldquo;events silently lost&rdquo; to &ldquo;events delayed&rdquo;. That's a huge improvement, but only if you notice the delay. Alert on the age of the oldest unpublished row. If it's growing, your relay is stuck or the broker is down, and you want to know before customers do.</p>
@@ -292,6 +292,7 @@ COMMIT;</code></pre>
         <h2 id="sources">Sources and further reading</h2>
         <ol class="sources">
           <li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Pattern: Transactional outbox</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://www.confluent.io/blog/using-logs-to-build-a-solid-data-infrastructure-or-why-dual-writes-are-a-bad-idea/">Using logs to build a solid data infrastructure (or: why dual writes are a bad idea)</a>, Martin Kleppmann, Confluent blog (2015).</li>
           <li><a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE">SELECT: the locking clause (FOR UPDATE, SKIP LOCKED)</a>, PostgreSQL documentation.</li>
           <li><a href="https://microservices.io/patterns/data/polling-publisher.html">Pattern: Polling publisher</a>, Chris Richardson, microservices.io.</li>
           <li><a href="https://microservices.io/patterns/data/transaction-log-tailing.html">Pattern: Transaction log tailing</a>, Chris Richardson, microservices.io.</li>
@@ -303,6 +304,7 @@ COMMIT;</code></pre>
           <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html">Using the message group ID with Amazon SQS FIFO queues</a>, Amazon Web Services.</li>
           <li><a href="https://www.postgresql.org/docs/current/logical-replication.html">Logical Replication</a>, PostgreSQL documentation.</li>
           <li><a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Pattern: Idempotent Consumer</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html">Using dead-letter queues in Amazon SQS</a>, Amazon SQS Developer Guide.</li>
         </ol>
       </div>
 

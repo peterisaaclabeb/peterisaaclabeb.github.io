@@ -142,7 +142,7 @@ read: 12
         System.out.println(count);   <span class="c">// should be 200000; often it's less</span>
     }
 }</code></pre>
-        <p>Run it a few times and you'll often get a different number each time. That's a <strong>data race</strong>: two threads touch the same memory at the same time, at least one of them writes, and nothing coordinates them. The fix is to make the increment indivisible, either with a lock or with an atomic type built for exactly this:</p>
+        <p>Run it a few times and you'll often get a different number each time. That's a <a href="https://go.dev/doc/articles/race_detector"><strong>data race</strong></a>: two threads touch the same memory at the same time, at least one of them writes, and nothing coordinates them. The fix is to make the increment indivisible, either with a lock or with an atomic type built for exactly this:</p>
         <pre><code><span class="c">// option 1: a lock, so only one thread is inside at a time</span>
 <span class="k">static synchronized void</span> increment() { count++; }
 
@@ -212,7 +212,7 @@ http.createServer((req, res) =&gt; {
         <h2 id="actors">Actors and mailboxes</h2>
         <p>The actor model (from <a href="https://ijcai.org/proceedings/1973/31">Carl Hewitt and colleagues</a> in the early 1970s) pushes isolation all the way. An <strong>actor</strong> is a small unit with private state that nobody else can touch, plus a <strong>mailbox</strong>. The only way to affect an actor is to send it a message. It handles messages one at a time, so inside an actor there's nothing to lock.</p>
         <p>Erlang, <a href="https://www.ericsson.com/en/news/2014/12/inside-erlang--creator-joe-armstrong-tells-his-story">built at Ericsson in the 1980s</a> for telephone switches, is the famous example, and Elixir runs on the same virtual machine. On the JVM, Akka brings actors to Scala and Java.</p>
-        <p>Erlang pairs actors with a philosophy often summed up as <strong>&ldquo;let it crash&rdquo;</strong>. Instead of defending against every possible error inside a process, you let it die and have a <a href="https://github.com/erlang/otp/blob/master/system/doc/design_principles/sup_princ.md"><strong>supervisor</strong></a>, another process whose job is watching, restart it in a known good state. Because processes share nothing, one crash can't corrupt anyone else's data. (How that compares with exceptions and error values is a topic for <a href="../error-handling/">part 10</a>.)</p>
+        <p>Erlang pairs actors with a philosophy often summed up as <strong>&ldquo;let it crash&rdquo;</strong>, set out in <a href="https://erlang.org/download/armstrong_thesis_2003.pdf">Joe Armstrong&rsquo;s 2003 thesis</a>. Instead of defending against every possible error inside a process, you let it die and have a <a href="https://github.com/erlang/otp/blob/master/system/doc/design_principles/sup_princ.md"><strong>supervisor</strong></a>, another process whose job is watching, restart it in a known good state. Because processes share nothing, one crash can't corrupt anyone else's data. (How that compares with exceptions and error values is a topic for <a href="../error-handling/">part 10</a>.)</p>
         <p>The weak spot is the mailbox. Sending a message is cheap and usually doesn't wait. So if an actor receives messages faster than it can handle them, its mailbox just grows, often without any limit by default, until memory runs out or latency becomes terrible. One slow actor that everyone sends to quietly becomes the bottleneck of the whole system.</p>
         <p>Bug class: <em>mailbox overload and hidden bottlenecks</em>.</p>
 
@@ -282,6 +282,7 @@ http.createServer((req, res) =&gt; {
           <li><a href="https://go.dev/doc/articles/race_detector">Data Race Detector</a>, The Go Authors.</li>
           <li><a href="https://ijcai.org/proceedings/1973/31">A Universal Modular ACTOR Formalism for Artificial Intelligence</a>, Carl Hewitt, Peter Bishop and Richard Steiger, IJCAI (1973).</li>
           <li><a href="https://www.ericsson.com/en/news/2014/12/inside-erlang--creator-joe-armstrong-tells-his-story">Inside Erlang: creator Joe Armstrong tells his story</a>, Ericsson (2014).</li>
+          <li><a href="https://erlang.org/download/armstrong_thesis_2003.pdf">Making reliable distributed systems in the presence of software errors</a>, Joe Armstrong, PhD thesis (2003).</li>
           <li><a href="https://github.com/erlang/otp/blob/master/system/doc/design_principles/sup_princ.md">Supervisor Behaviour</a>, Erlang/OTP Design Principles.</li>
           <li><a href="https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html">Extensible Concurrency with the Send and Sync Traits</a>, The Rust Programming Language.</li>
           <li><a href="https://docs.python.org/3/glossary.html#term-global-interpreter-lock">Glossary: global interpreter lock</a>, Python documentation.</li>

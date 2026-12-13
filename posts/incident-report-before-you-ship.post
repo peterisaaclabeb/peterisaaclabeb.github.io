@@ -35,8 +35,8 @@ read: 9
 
         <h2 id="pre-incident">The pre-incident report</h2>
         <p>The idea is small. If a PR touches something on your team's risk list (money, data migrations, auth, anything you can't take back), the PR description includes a short report written as if the change has already caused an incident.</p>
-        <p>The past tense matters more than it looks. &ldquo;What could go wrong?&rdquo; invites optimism: the author knows the code, they just tested it, nothing will go wrong. &ldquo;It went wrong. How did we find out?&rdquo; skips that argument entirely. You're not being asked whether it'll fail, only to describe the failure. People are surprisingly good at that once they're allowed to assume it.</p>
-        <p>It's close to what some people call a <a href="https://hbr.org/2007/09/performing-a-project-premortem">pre-mortem</a>, but aimed lower. A pre-mortem is usually a meeting about a project. This is ten minutes of writing, by the author, attached to one change, and reviewed alongside the code.</p>
+        <p><a href="https://hbr.org/2007/09/performing-a-project-premortem">The past tense matters more than it looks</a>. &ldquo;What could go wrong?&rdquo; invites optimism: the author knows the code, they just tested it, nothing will go wrong. &ldquo;It went wrong. How did we find out?&rdquo; skips that argument entirely. You're not being asked whether it'll fail, only to describe the failure. People are surprisingly good at that once they're allowed to assume it.</p>
+        <p>It's close to what Gary Klein called a <a href="https://hbr.org/2007/09/performing-a-project-premortem">pre-mortem</a>, but aimed lower. A pre-mortem is usually a meeting about a project. This is ten minutes of writing, by the author, attached to one change, and reviewed alongside the code.</p>
 
         <h2 id="template">The template</h2>
         <p>Here's the template I'd drop into the repo as a PR template section. Eight fields, each a sentence or two:</p>

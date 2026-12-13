@@ -87,7 +87,7 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
         <p>One middle ground worth knowing: <a href="https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ErrorHandling.md">Swift</a> uses <code>throw</code>, but every call to a function that can throw must be marked with <code>try</code>. The failure stays out of the return type, but you can see it at the call site.</p>
 
         <h2 id="error-values">Go: errors are just values</h2>
-        <p><a href="https://go.dev/doc/faq#exceptions">Go</a> (2009) went back to C's idea and fixed its worst parts. A function that can fail returns two things: its result and an <code>error</code>. The error is a normal value, not a special number, and by convention it's always the last return value. If it's <code>nil</code>, things worked.</p>
+        <p><a href="https://go.dev/doc/faq#exceptions">Go</a> (2009) went back to C's idea and fixed its worst parts. A function that can fail returns two things: its result and an <code>error</code>. The error is a normal value (<a href="https://go.dev/blog/errors-are-values">&ldquo;errors are values&rdquo;</a>, as Rob Pike put it), not a special number, and by convention it's always the last return value. If it's <code>nil</code>, things worked.</p>
         <pre><code>f, err := os.Open(<span class="s">"config.json"</span>)
 <span class="k">if</span> err != <span class="k">nil</span> {
     <span class="k">return</span> fmt.Errorf(<span class="s">"load config: %w"</span>, err)
@@ -240,7 +240,7 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
 
         <p>A declined card isn't an error in the &ldquo;something broke&rdquo; sense. It's one of the normal answers a payment can have, so it belongs in the return value. Paging an engineer for it would be silly.</p>
         <p>Transient failures are the tricky ones, especially timeouts. When a charge times out, you don't know if it went through. Retrying is only safe if the provider can recognise the second attempt as the same payment, which is exactly what an idempotency key is for. There's a whole post on that: <a href="../idempotency/">idempotency</a>.</p>
-        <p>Bugs can't be sensibly recovered from, because the code itself is wrong. Stop the request (or let the process crash and restart), log everything, and alert. Erlang's well-known &ldquo;let it crash&rdquo; philosophy is built on this idea. Catching a bug and carrying on is how bad data ends up in your database.</p>
+        <p>Bugs can't be sensibly recovered from, because the code itself is wrong. Stop the request (or let the process crash and restart), log everything, and alert. Erlang's well-known &ldquo;let it crash&rdquo; philosophy (from <a href="https://erlang.org/download/armstrong_thesis_2003.pdf">Joe Armstrong&rsquo;s thesis</a>) is built on this idea. Catching a bug and carrying on is how bad data ends up in your database.</p>
 
         <h2 id="mistakes">Where it goes wrong</h2>
         <p>The same mistakes show up in every language. Here they are in Python:</p>
@@ -264,7 +264,7 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
 
         <h2 id="verbose">&ldquo;Go&rsquo;s error handling is too verbose&rdquo;</h2>
         <p>This is the most common complaint about Go, and it's fair. A function with five calls that can fail has five <code>if err != nil</code> blocks, and a lot of them just add a message and return. The Go team has <a href="https://go.dev/blog/error-syntax">looked at several proposals</a> to shorten it and, in 2025, decided to stop pursuing syntax changes for it.</p>
-        <p>But look at what those lines actually contain. Each one is a decision: wrap and return, retry, or handle it here. With exceptions, the same decisions exist; they're just not written down, which often means they weren't made. And code is read more than it's written: in a review, the <code>if err != nil</code> is exactly where you want to look.</p>
+        <p>But look at what those lines actually contain. Each one is a decision: wrap and return, retry, or handle it here. With exceptions, the same decisions exist; they're just not written down, which often means they weren't made. And <a href="https://peps.python.org/pep-0008/">code is read more than it's written</a> (Guido van Rossum's point, quoted in PEP 8): in a review, the <code>if err != nil</code> is exactly where you want to look.</p>
         <p>My take: for code that moves money or important data, visible failure paths are worth the extra lines. I'd rather read four lines and know what happens than read one and guess.</p>
         <p>Where I'd drop the argument: a short script, a data notebook, a build tool. There, the right response to almost any failure is to stop with a stack trace, which exceptions give you for free. Visibility matters most when failures are expected, varied and expensive.</p>
 
@@ -304,8 +304,10 @@ String readConfig(Path path) <span class="k">throws</span> IOException {
           <li><a href="https://en.cppreference.com/w/cpp/utility/expected">std::expected</a>, cppreference.com.</li>
           <li><a href="https://docs.python.org/3/reference/compound_stmts.html#except-clause">The try statement: except clause</a>, Python Language Reference.</li>
           <li><a href="https://docs.python.org/3/tutorial/errors.html#exception-chaining">Exception Chaining</a>, Python Tutorial.</li>
+          <li><a href="https://erlang.org/download/armstrong_thesis_2003.pdf">Making reliable distributed systems in the presence of software errors</a>, Joe Armstrong, PhD thesis (2003).</li>
           <li><a href="https://go.dev/blog/error-syntax">[ On | No ] syntactic support for error handling</a>, Robert Griesemer, The Go Blog (2025).</li>
-          <li>Further reading: <a href="https://go.dev/blog/errors-are-values">Errors are values</a>, Rob Pike, The Go Blog (2015).</li>
+          <li><a href="https://peps.python.org/pep-0008/">PEP 8: Style Guide for Python Code</a>, Python Enhancement Proposals.</li>
+          <li><a href="https://go.dev/blog/errors-are-values">Errors are values</a>, Rob Pike, The Go Blog (2015).</li>
           <li>Further reading: <a href="https://doc.rust-lang.org/std/result/">Module std::result</a>, Rust standard library documentation (why ignoring a Result triggers a warning).</li>
         </ol>
       </div>

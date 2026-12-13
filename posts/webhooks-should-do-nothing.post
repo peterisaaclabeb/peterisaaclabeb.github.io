@@ -36,7 +36,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
           <li>Step three throws. Steps one and two already happened. You return a 500, the provider retries, and now step one runs a second time on a half-finished state.</li>
           <li>The carrier sends <code>shipment.out_for_delivery</code> and then <code>shipment.delivered</code>, but the second one lands on a faster server and gets processed first. Your handler moves a delivered order back to &ldquo;out for delivery&rdquo;, and the customer gets &ldquo;your parcel is on its way&rdquo; for a box already on their doorstep.</li>
         </ul>
-        <p>None of these are exotic. Duplicate delivery and out-of-order delivery are normal for webhooks, not edge cases. A fat handler turns each of them into a bug, because it mixes &ldquo;did I receive this?&rdquo; with &ldquo;did I act on this?&rdquo; and can't tell them apart when something fails halfway.</p>
+        <p>None of these are exotic. <a href="https://docs.stripe.com/webhooks">Duplicate delivery and out-of-order delivery are normal for webhooks</a>, not edge cases. A fat handler turns each of them into a bug, because it mixes &ldquo;did I receive this?&rdquo; with &ldquo;did I act on this?&rdquo; and can't tell them apart when something fails halfway.</p>
 
         <figure class="diagram">
           <svg viewBox="0 0 640 280" role="img" aria-labelledby="w1-title w1-desc">
@@ -94,7 +94,7 @@ feed_date: Sat, 12 Dec 2026 12:42:39 +0200
         <p>The only time this handler should return an error is when it couldn't verify the request or couldn't write it down. In both cases a retry is exactly what you want.</p>
 
         <h2 id="inbox">The inbox table</h2>
-        <p>If you've read my post on the <a href="../outbox-pattern/">outbox pattern</a>, this will look familiar. The outbox is how you reliably send events out; the inbox is the mirror image, how you reliably take events in. Same idea: write it to your database first, then process it from there.</p>
+        <p>If you've read my post on the <a href="../outbox-pattern/">outbox pattern</a>, this will look familiar. The outbox is how you reliably send events out; the <a href="https://www.milanjovanovic.tech/blog/implementing-the-inbox-pattern-for-reliable-message-consumption">inbox</a> is the mirror image, how you reliably take events in. Same idea: write it to your database first, then process it from there.</p>
         <pre><code>CREATE TABLE webhook_inbox (
   id            BIGSERIAL   PRIMARY KEY,
   provider      TEXT        NOT NULL,
@@ -223,6 +223,7 @@ AND    updated_at &lt; now() - interval <span class="s">'6 hours'</span>;
           <li><a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE">SELECT: the locking clause (FOR UPDATE, SKIP LOCKED)</a>, PostgreSQL documentation.</li>
           <li><a href="https://www.postgresql.org/docs/current/datatype-json.html">JSON Types</a>, PostgreSQL documentation.</li>
           <li><a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Pattern: Idempotent Consumer</a>, Chris Richardson, microservices.io.</li>
+          <li><a href="https://www.milanjovanovic.tech/blog/implementing-the-inbox-pattern-for-reliable-message-consumption">Implementing the Inbox Pattern for Reliable Message Consumption</a>, Milan Jovanovi&#263; (2026).</li>
         </ol>
       </div>
 

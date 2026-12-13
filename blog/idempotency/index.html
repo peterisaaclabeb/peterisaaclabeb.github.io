@@ -144,7 +144,7 @@
         <p>I've spent the last few years building payment processor integrations, and idempotency is part of every single one of them. Not as a nice-to-have. It's part of the definition of &ldquo;done&rdquo;. So I want to share how I think about it, and the details that are easy to get wrong.</p>
 
         <h2 id="what">What idempotent actually means</h2>
-        <p>An operation is idempotent if doing it many times has the same effect as doing it once. In maths you'd write <code>f(f(x)) = f(x)</code>. The classic example is the elevator button: press it five times, you still get one elevator. Adding 10 to a balance is the opposite. Press that five times and you've added 50.</p>
+        <p>An operation is <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2">idempotent</a> if doing it many times has the same effect as doing it once. In maths you'd write <code>f(f(x)) = f(x)</code>. The classic example is the elevator button: press it five times, you still get one elevator. Adding 10 to a balance is the opposite. Press that five times and you've added 50.</p>
         <p>For APIs, I like this version: <strong>sending the same request N times leaves the system in the same state as sending it once.</strong> Notice it says <em>state</em>, not <em>response</em>. If you delete an order twice, the first call might return <code>200</code> and the second <code>404</code>. That's fine. The order was deleted exactly once, so the operation is idempotent.</p>
         <p>HTTP already tells us <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2">which methods should behave this way</a>:</p>
         <div class="table-wrap">
@@ -170,18 +170,18 @@
           <li>Queues that <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html">deliver <em>at least once</em></a>. If a consumer crashes before it acknowledges a message, it gets that message again.</li>
           <li>Your own retry logic, plus the retry logic of every service between you and the user.</li>
         </ul>
-        <p>Over a network that can fail, you simply can't guarantee a message is delivered exactly once. What you <em>can</em> get is an exactly-once <strong>effect</strong>. This is the one line I'd want you to remember from this whole post:</p>
+        <p>Over a network that can fail, <a href="https://bravenewgeek.com/you-cannot-have-exactly-once-delivery/">you simply can't guarantee a message is delivered exactly once</a>. What you <em>can</em> get is an exactly-once <strong>effect</strong>. This is the one line I'd want you to remember from this whole post:</p>
         <blockquote><p>at-least-once delivery + idempotent processing = exactly-once effect</p></blockquote>
         <p>Keep retrying until you're sure the message arrived, and make sure processing it a second time does nothing new. That's the whole trick. The rest of this post is about the second half, because that's where the work is.</p>
 
         <h2 id="keys">Idempotency keys</h2>
-        <p>The standard way to make a <code>POST</code> idempotent is an <strong>idempotency key</strong>. The <em>client</em> generates a unique ID for one logical operation, and sends it with every attempt of that operation, usually as a header:</p>
+        <p>The standard way to make a <code>POST</code> idempotent is an <strong><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">idempotency key</a></strong>. The <em>client</em> generates a unique ID for one logical operation, and sends it with every attempt of that operation, usually as a header:</p>
         <pre><code>POST /payments
 Idempotency-Key: 4f9c2b1e-8a7d-4e3f-9b6a-2d1c0e5f7a88
 Content-Type: application/json
 
 { "amount": 4999, "currency": "EGP", "source": "card_123" }</code></pre>
-        <p><a href="https://docs.stripe.com/api/idempotent_requests">Stripe</a>, Adyen, <a href="https://developer.paypal.com/api/rest/reference/idempotency/">PayPal</a>, and most serious payment APIs work like this, and there's an <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF draft to standardise the <code>Idempotency-Key</code> header</a>. The server's promise is simple: <em>the first request with a key does the work, and every later request with the same key gets the same result back, without doing the work again.</em></p>
+        <p><a href="https://docs.stripe.com/api/idempotent_requests">Stripe</a>, <a href="https://docs.adyen.com/development-resources/api-idempotency/">Adyen</a>, <a href="https://developer.paypal.com/api/rest/reference/idempotency/">PayPal</a>, and most serious payment APIs work like this, and there's an <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF draft to standardise the <code>Idempotency-Key</code> header</a>. The server's promise is simple: <em>the first request with a key does the work, and every later request with the same key gets the same result back, without doing the work again.</em></p>
         <p>To keep that promise, the server needs to remember each key and what happened to it:</p>
         <pre><code>CREATE TABLE idempotency_keys (
   client_id      TEXT        NOT NULL,
@@ -296,7 +296,7 @@ ON CONFLICT (client_id, idem_key) DO NOTHING;
 
         <h3>3. The process dies halfway</h3>
         <p>You claimed the key, called the processor, and then your instance crashed before saving the result. Now the key is stuck in <code>IN_PROGRESS</code>, and you really don't know if the card was charged.</p>
-        <p>Two things save you here. The first is a <strong>lease</strong>: <code>locked_until</code> means an abandoned key isn't locked forever, so a later retry can take it over. The second one is more important: <strong>pass the key downstream</strong>. When the retry takes over and calls the processor again with the same key, the processor's own idempotency turns a possible double charge into a harmless replay. If the system you call isn't idempotent, no amount of care in your own service can fully close this gap. One more tip: make the lease longer than your worst-case downstream timeout, so a slow request that's still alive doesn't get taken over.</p>
+        <p>Two things save you here. The first is a <strong><a href="https://blog.acolyer.org/2014/10/31/leases-an-efficient-fault-tolerant-mechanism-for-distributed-file-cache-consistency/">lease</a></strong> (an idea from Gray and Cheriton's 1989 paper): <code>locked_until</code> means an abandoned key isn't locked forever, so a later retry can take it over. The second one is more important: <strong>pass the key downstream</strong>. When the retry takes over and calls the processor again with the same key, the processor's own idempotency turns a possible double charge into a harmless replay. If the system you call isn't idempotent, no amount of care in your own service can fully close this gap. One more tip: make the lease longer than your worst-case downstream timeout, so a slow request that's still alive doesn't get taken over.</p>
 
         <h3>4. Which outcomes to remember</h3>
         <p>If you store every response, a request that failed because the database blinked for a second will &ldquo;fail&rdquo; forever, because every retry just replays the error. The rule I follow:</p>
@@ -361,7 +361,7 @@ ON CONFLICT (client_id, idem_key) DO NOTHING;
         </figure>
 
         <p><strong>Downstream calls</strong> should carry a key, either the caller's key or one derived from it, like <code>{key}:charge</code> or <code>{key}:capture</code>. That way a retried request becomes a retried downstream call, and the downstream system deduplicates it.</p>
-        <p><strong>Events and emails</strong> are side effects too. If you write to the database and then publish an event, a crash between the two loses the event. A retry of both publishes it twice. The <a href="../outbox-pattern/"><strong>transactional outbox</strong></a> pattern fixes the first problem: write the event into an <code>outbox</code> table in the same transaction as the business change, and let a separate process publish it. That publisher delivers at least once, which brings us to the last piece.</p>
+        <p><strong>Events and emails</strong> are side effects too. If you write to the database and then publish an event, a crash between the two loses the event. A retry of both publishes it twice. The <a href="../outbox-pattern/"><strong>transactional outbox</strong></a> pattern (<a href="https://microservices.io/patterns/data/transactional-outbox.html">as Chris Richardson describes it</a>) fixes the first problem: write the event into an <code>outbox</code> table in the same transaction as the business change, and let a separate process publish it. That publisher delivers at least once, which brings us to the last piece.</p>
         <p><strong>Consumers</strong> must deduplicate. <a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Record every message ID you've processed</a>, in the same transaction as the effect:</p>
         <pre><code>BEGIN;
 INSERT INTO processed_messages (message_id) VALUES ($1)
@@ -425,6 +425,10 @@ WHERE  id = $1 AND status = 'AUTHORIZED';
           <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html">DynamoDB condition expressions: conditional put</a>, Amazon Web Services.</li>
           <li><a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Pattern: Idempotent Consumer</a>, Chris Richardson, microservices.io.</li>
           <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1">RFC 9110: HTTP Semantics, section 13.1.1 If-Match</a>, IETF (2022).</li>
+          <li><a href="https://docs.adyen.com/development-resources/api-idempotency/">API idempotency</a>, Adyen documentation.</li>
+          <li><a href="https://bravenewgeek.com/you-cannot-have-exactly-once-delivery/">You Cannot Have Exactly-Once Delivery</a>, Tyler Treat, Brave New Geek (2015).</li>
+          <li><a href="https://blog.acolyer.org/2014/10/31/leases-an-efficient-fault-tolerant-mechanism-for-distributed-file-cache-consistency/">Leases: an efficient fault-tolerant mechanism for distributed file cache consistency</a>, Cary G. Gray and David R. Cheriton, SOSP (1989), summarised by Adrian Colyer, <em>the morning paper</em> (2014).</li>
+          <li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Pattern: Transactional outbox</a>, Chris Richardson, microservices.io.</li>
           <li><a href="https://brandur.org/idempotency-keys">Implementing Stripe-like Idempotency Keys in Postgres</a>, Brandur Leach (2017).</li>
           <li><a href="https://stripe.com/blog/idempotency">Designing robust and predictable APIs with idempotency</a>, Brandur Leach, Stripe blog (2017).</li>
           <li><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">Making retries safe with idempotent APIs</a>, Malcolm Featonby, Amazon Builders' Library.</li>

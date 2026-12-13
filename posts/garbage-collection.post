@@ -95,7 +95,7 @@ read: 14
         <p>Same marking, but instead of leaving holes, the collector slides all live objects together at one end of the heap and updates every reference to point at the new addresses. Now free memory is one big block. Allocation becomes trivial: keep a pointer to the start of the free space and bump it forward by the size of each new object. The price is the moving and pointer-fixing, which is real work.</p>
 
         <h3>Copying (semi-space)</h3>
-        <p>Split the heap into two halves. Allocate in one half only. When it's full, copy every live object into the other half, packed together, and then treat the whole first half as empty. No sweep, no holes.</p>
+        <p>Split the heap into two halves. Allocate in one half only. When it's full, copy every live object into the other half, packed together, and then treat the whole first half as empty. No sweep, no holes. (This is the semi-space design Fenichel and Yochelson published in 1969; <a href="https://en.wikipedia.org/wiki/Cheney%27s_algorithm">Cheney&rsquo;s algorithm</a> from 1970 is the version most collectors build on.)</p>
         <p>The interesting part: the work is proportional to the <em>live</em> objects, not the size of the heap. If 95% of the half is garbage, you copy the 5% that survived and the garbage costs nothing. The downside is that half your memory sits empty. That's a bad trade for a whole heap, but a perfect one for a small area where almost everything dies, which brings us to the most important idea in modern collectors.</p>
 
         <h2 id="generations">Most objects die young</h2>
@@ -164,7 +164,7 @@ read: 14
               <tr><td>JVM (HotSpot)</td><td>Generational, with several collectors to choose from. <a href="https://openjdk.org/jeps/248">G1 has been the default on server-class machines since Java 9</a> and aims at a pause-time target. Parallel GC goes for throughput. ZGC and Shenandoah do almost everything concurrently and aim for very short pauses, even on large heaps.</td><td><code>-Xmx</code>, <code>-XX:+UseZGC</code>, <code>-XX:MaxGCPauseMillis</code></td></tr>
               <tr><td>.NET</td><td>Generational: gen 0, 1 and 2, plus a large object heap for big allocations. Workstation GC suits desktop apps; <a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/workstation-server-gc">server GC uses a heap and a GC thread per core</a> for throughput. Background GC collects gen 2 concurrently.</td><td>Server GC and concurrent GC settings in the project file</td></tr>
               <tr><td>Go</td><td><a href="https://go.dev/blog/ismmkeynote">Concurrent mark and sweep, tri-color</a>. Not generational and doesn't move objects. Leans on escape analysis to keep many short-lived values on the stack.</td><td><code>GOGC</code>, <code>GOMEMLIMIT</code> (Go 1.19+)</td></tr>
-              <tr><td>JavaScript (V8)</td><td>Generational. The young generation is collected by a copying &ldquo;scavenger&rdquo;; the old generation by mark-compact, with much of the marking done concurrently and in parallel.</td><td><code>--max-old-space-size</code> in Node.js</td></tr>
+              <tr><td>JavaScript (V8)</td><td>Generational. The young generation is collected by a copying <a href="https://v8.dev/blog/trash-talk">&ldquo;scavenger&rdquo;</a>; the old generation by mark-compact, with much of the marking done concurrently and in parallel.</td><td><code>--max-old-space-size</code> in Node.js</td></tr>
               <tr><td>CPython</td><td>Reference counting for almost everything, plus a generational cycle collector for the cycles counting can't free.</td><td>The <a href="https://docs.python.org/3/library/gc.html"><code>gc</code> module</a>: <code>gc.collect()</code>, <code>gc.disable()</code>, <code>gc.freeze()</code></td></tr>
             </tbody>
           </table>
@@ -267,6 +267,7 @@ node --trace-gc server.js</code></pre>
         <ol class="sources">
           <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals#memory-release">Fundamentals of garbage collection</a>, Microsoft Learn.</li>
           <li><a href="http://www-formal.stanford.edu/jmc/recursive.html">Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I</a>, John McCarthy, Communications of the ACM (1960).</li>
+          <li><a href="https://en.wikipedia.org/wiki/Cheney%27s_algorithm">Cheney&rsquo;s algorithm</a>, Wikipedia (on C. J. Cheney, CACM 1970, and Fenichel and Yochelson&rsquo;s 1969 semi-space collector).</li>
           <li><a href="https://v8.dev/blog/trash-talk">Trash talk: the Orinoco garbage collector</a>, Peter Marshall, V8 blog (2019).</li>
           <li><a href="https://www.cs.utexas.edu/~EWD/transcriptions/EWD05xx/EWD520.html">On-the-fly garbage collection: an exercise in cooperation (EWD 520)</a>, Edsger W. Dijkstra et al. (1975; published in CACM 1978).</li>
           <li><a href="https://go.dev/doc/gc-guide">A Guide to the Go Garbage Collector</a>, The Go Authors.</li>

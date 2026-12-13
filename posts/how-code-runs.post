@@ -183,7 +183,7 @@ print(int((i % 3).sum()))</code></pre>
         <h2 id="deployment">What you actually ship</h2>
         <p>The execution model also decides what goes onto the server.</p>
         <p>A Go program usually compiles into a single self-contained binary: the machine code, the Go runtime and all your dependencies in one file. Deploying it can be as simple as copying that file. A container image for it can be nearly empty apart from the binary itself. The catch is that the binary is built for one operating system and CPU, so you build one per target (Go makes cross-compiling easy, which helps).</p>
-        <p>A Java, C# (without Native AOT), Python or Node.js program needs its runtime installed wherever it runs: a JVM, the .NET runtime, a Python interpreter, Node. In return, the same artifact runs on any CPU that has the runtime, which is the &ldquo;write once, run anywhere&rdquo; promise again. Containers mostly exist to bundle all of that together, which is also why these images tend to be bigger.</p>
+        <p>A Java, C# (without Native AOT), Python or Node.js program needs its runtime installed wherever it runs: a JVM, the .NET runtime, a Python interpreter, Node. In return, the same artifact runs on any CPU that has the runtime, which is the <a href="https://www.theregister.com/2025/05/23/30_years_ago_java_arrived/">&ldquo;write once, run anywhere&rdquo;</a> promise again. Containers mostly exist to bundle all of that together, which is also why these images tend to be bigger.</p>
         <p>None of this is a dealbreaker; plenty of services ship a runtime in a container. It's just a cost: bigger images, more to patch, one more version to keep in sync.</p>
 
         <h2 id="objection">&ldquo;Performance rarely matters&rdquo;</h2>
